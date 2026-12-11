@@ -6,7 +6,7 @@ name: Publish to Expo Go
 
 on:
   push:
-    branches: [main, feat/phase-1-foundation]
+    branches: [main, feat/phase-1-foundation, feat/phase-2-record]
     paths:
       - apps/mobile/**
       - packages/**
