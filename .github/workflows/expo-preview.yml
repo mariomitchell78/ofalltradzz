@@ -59,14 +59,12 @@ jobs:
         if: env.HAS_EXPO_TOKEN == 'true'
       - run: pnpm turbo run build --filter=./packages/*
         if: env.HAS_EXPO_TOKEN == 'true'
-      - name: Link the Expo project (creates it on first run)
+      - name: Check the Expo project link
         if: env.HAS_EXPO_TOKEN == 'true'
         working-directory: apps/mobile
         run: |
           eas whoami
-          eas init --non-interactive --force
-          eas update:configure --platform all --non-interactive
-          git --no-pager diff -- app.json
+          eas project:info
       - name: Publish update
         if: env.HAS_EXPO_TOKEN == 'true'
         working-directory: apps/mobile
@@ -78,7 +76,7 @@ jobs:
         if: env.HAS_EXPO_TOKEN == 'true'
         working-directory: apps/mobile
         run: |
-          export EXPO_OWNER="$(eas whoami | head -n1 | tr -d '[:space:]')"
+          export EXPO_OWNER="$(node -p "require('./app.json').expo.owner")"
           export PROJECT_ID="$(node -p "require('./app.json').expo.extra.eas.projectId")"
           node -e '
             const u = require(process.env.RUNNER_TEMP + "/update.json");
@@ -86,7 +84,7 @@ jobs:
             const lines = ["## Open in Expo Go", ""];
             lines.push(`Update page (has the QR code): https://expo.dev/accounts/${process.env.EXPO_OWNER}/projects/ofalltradzz/updates/${g}`);
             lines.push(`Expo Go link: exp://u.expo.dev/${process.env.PROJECT_ID}/group/${g}`);
-            lines.push("", `Project ID (commit to app.json extra.eas.projectId): ${process.env.PROJECT_ID}`, "");
+            lines.push("");
             for (const x of u) lines.push(`- ${x.platform}: runtime ${x.runtimeVersion}`);
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
           '

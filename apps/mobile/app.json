@@ -38,6 +38,15 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "mariomitchell78s-team",
+    "extra": {
+      "eas": {
+        "projectId": "b5523506-9600-4870-8382-ba10b4c48ee6"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b5523506-9600-4870-8382-ba10b4c48ee6"
     }
   }
 }
