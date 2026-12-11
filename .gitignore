@@ -1,0 +1,12 @@
+node_modules/
+.turbo/
+dist/
+.next/
+.expo/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+coverage/
+supabase/.temp/
+supabase/.branches/
