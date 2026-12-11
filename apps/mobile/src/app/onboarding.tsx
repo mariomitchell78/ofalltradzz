@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+import { backend } from '@/lib/backend';
 import { Banner, Button, Screen, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -13,19 +13,18 @@ const choices = [
 
 export default function Onboarding() {
   const t = useTheme();
-  const { session } = useAuth();
+  const { user } = useAuth();
   const [role, setRole] = useState<'client' | 'provider'>('client');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!session) return <Redirect href="/sign-in" />;
+  if (!user) return <Redirect href="/sign-in" />;
 
   async function submit() {
     setBusy(true);
     setError(null);
-    const { error: e } = await supabase.rpc('select_role', { p_role: role });
-    if (!e) await supabase.auth.refreshSession(); // picks up the new role claim
+    const message = await backend.selectRole(role);
     setBusy(false);
-    if (e) return setError('We could not save that. Please try again.');
+    if (message) return setError(message);
     router.replace('/');
   }
 

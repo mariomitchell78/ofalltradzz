@@ -6,8 +6,8 @@ import { tabScreenOptions } from '@/ui/tabs';
 /** Client navigation, fixed by the Phase 0 baseline: Home, Discover, My Beauty, Visits, Inbox. */
 export default function ClientTabs() {
   const t = useTheme();
-  const { ready, session } = useAuth();
-  if (ready && !session) return <Redirect href="/sign-in" />;
+  const { ready, user } = useAuth();
+  if (ready && !user) return <Redirect href="/sign-in" />;
   return (
     <Tabs screenOptions={tabScreenOptions(t)}>
       <Tabs.Screen name="home" options={{ title: 'Home' }} />

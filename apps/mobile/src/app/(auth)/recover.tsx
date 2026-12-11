@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { recoverSchema } from '@ofalltradzz/schemas';
-import { supabase } from '@/lib/supabase';
+import { backend } from '@/lib/backend';
 import { Banner, Button, Screen, Text, TextField } from '@/ui/components';
 
 export default function Recover() {
@@ -11,7 +11,7 @@ export default function Recover() {
   async function submit() {
     const parsed = recoverSchema.safeParse({ email });
     if (!parsed.success) return setError('Enter a valid email address');
-    await supabase.auth.resetPasswordForEmail(parsed.data.email);
+    await backend.recover(parsed.data.email);
     setSent(true);
   }
 

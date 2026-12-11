@@ -2,7 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { signUpSchema } from '@ofalltradzz/schemas';
-import { supabase } from '@/lib/supabase';
+import { backend } from '@/lib/backend';
 import { Banner, Button, Screen, Text, TextField } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -24,14 +24,10 @@ export default function SignUp() {
     }
     setErrors({});
     setBusy(true);
-    const { error } = await supabase.auth.signUp({
-      email: parsed.data.email,
-      password: parsed.data.password,
-      options: { data: { display_name: parsed.data.displayName } },
-    });
+    const result = await backend.signUp(parsed.data.displayName, parsed.data.email, parsed.data.password);
     setBusy(false);
-    if (error && error.status !== 422) return setFailure('We could not create your account. Please try again.');
-    setDone(true);
+    if (result.error) return setFailure(result.error);
+    if (result.needsConfirmation) setDone(true);
   }
 
   if (done) {

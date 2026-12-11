@@ -4,7 +4,7 @@ The beauty record that follows you. A client-owned beauty record for every trade
 
 - **Clickable prototype:** https://mariomitchell78.github.io/ofalltradzz/ (served from `index.html` at the repo root)
 - **Phase 0 baseline:** `docs/phase-0/` (on the docs branch until merged)
-- **Phase 1 status:** `docs/phase-1/report.md`
+- **Try the app on your phone:** `docs/run-on-your-phone.md` (Expo Go, demo mode, no accounts)
 
 ## Monorepo
 

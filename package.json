@@ -2,7 +2,9 @@
   "name": "ofalltradzz",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
@@ -10,7 +12,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check:secrets": "node scripts/check-client-secrets.mjs",
-    "db:test": "bash supabase/tests/run-local.sh"
+    "db:test": "bash supabase/tests/run-local.sh",
+    "mobile": "turbo run build --filter=./packages/* && pnpm --filter @ofalltradzz/mobile start"
   },
   "devDependencies": {
     "turbo": "^2.11.14",

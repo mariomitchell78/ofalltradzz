@@ -6,9 +6,9 @@ import { tabScreenOptions } from '@/ui/tabs';
 /** Provider navigation, fixed by the Phase 0 baseline: Today, Clients, Calendar, Inbox, Studio. */
 export default function ProviderTabs() {
   const t = useTheme();
-  const { ready, session, roles } = useAuth();
-  if (ready && !session) return <Redirect href="/sign-in" />;
-  if (ready && !roles.includes('provider')) return <Redirect href="/" />;
+  const { ready, user } = useAuth();
+  if (ready && !user) return <Redirect href="/sign-in" />;
+  if (ready && !user?.roles.includes('provider')) return <Redirect href="/" />;
   return (
     <Tabs screenOptions={tabScreenOptions(t)}>
       <Tabs.Screen name="today" options={{ title: 'Today' }} />
