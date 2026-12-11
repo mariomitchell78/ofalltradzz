@@ -47,3 +47,17 @@ The mobile app runs in **demo mode** whenever no Supabase project is configured.
 ## Later: real accounts
 
 When a Supabase project exists (its free tier works for testing), put its URL and publishable key in `apps/mobile/.env` (see `.env.example`). The app then uses the real backend instead of demo mode, with no code change.
+
+## Option without a computer: publish to Expo Go
+
+The `Publish to Expo Go` workflow (`.github/workflows/expo-preview.yml`) bundles the
+app with EAS Update and publishes it to the `preview` branch of an Expo project.
+
+1. Create an access token at expo.dev (Account settings > Access tokens).
+2. Save it as the repository secret `EXPO_TOKEN` (GitHub > Settings > Secrets and variables > Actions).
+3. Run the workflow from the Actions tab, or push a change under `apps/mobile` or `packages`.
+4. Open the run summary. It links the update page with a QR code to scan in Expo Go.
+   If you are signed in to Expo Go with the same account, the project also appears there.
+
+Without the secret the workflow skips publishing. No Supabase values are set, so the
+published app runs in demo mode. Expo's free plan covers 1,000 update users a month.
