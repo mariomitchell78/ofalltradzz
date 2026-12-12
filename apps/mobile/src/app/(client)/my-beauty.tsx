@@ -42,7 +42,10 @@ export default function MyBeauty() {
         <Text tone="secondary" accessibilityLabel={`Record ${percent} percent complete, ${done} of ${total} sections`}>Your record is {percent}% complete · {done} of {total} sections</Text>
         {error ? <Banner tone="danger">We could not load your record. Pull down or try again shortly.</Banner> : null}
 
-        <Button label="Share my record" onPress={() => router.push('/share')} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}><Button label="Share my record" onPress={() => router.push('/share')} /></View>
+          <PillButton label="Invites" onPress={() => router.push('/invite')} />
+        </View>
 
         <Card tone="warning">
           <Text variant="callout" style={{ color: t.colors.warning.text, fontFamily: fontFiles.bold }}>Sensitivities</Text>

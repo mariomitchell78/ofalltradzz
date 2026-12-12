@@ -11,6 +11,7 @@ type EntryKind = 'profile' | 'note';
 type ShareDuration = 'visit' | '30d' | 'until_revoked';
 type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
 type PhotoAngle = 'front' | 'back' | 'left' | 'right';
+type InviteKind = 'claim' | 'stylist';
 
 type Timestamp = string;
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -52,6 +53,13 @@ export type Database = {
         Update: never;
         Relationships: [{ foreignKeyName: 'progress_photos_entry_id_fkey'; columns: ['entry_id']; isOneToOne: false; referencedRelation: 'journey_entries'; referencedColumns: ['id'] }];
       };
+      provider_clients: {
+        Row: { id: string; provider_id: string; display_name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite'; client_id: string | null; created_at: Timestamp };
+        Insert: { provider_id: string; display_name: string; email?: string | null; phone?: string | null; source: 'manual' };
+        Update: { display_name?: string; email?: string | null; phone?: string | null };
+        Relationships: [];
+      };
+      invites: Table<{ id: string; kind: InviteKind; inviter_id: string; provider_client_id: string | null; expires_at: Timestamp; accepted_at: Timestamp | null; created_at: Timestamp }, never, never>;
     };
     Views: {
       record_entries_current: { Row: { id: string; client_id: string; section_key: RecordSectionKey; is_flagged: boolean; kind: EntryKind; author_id: string | null; author_role: AuthorRole; source: EntrySource; verified: boolean; current_version: number; data: Json; note: string | null; created_at: Timestamp; updated_at: Timestamp }; Relationships: [] };
@@ -74,10 +82,14 @@ export type Database = {
       export_my_data: { Args: Record<string, never>; Returns: Json };
       provider_save_visit_note: { Args: { p_grant: string; p_section: RecordSectionKey; p_data: Json; p_entry_id?: string | null }; Returns: string };
       record_note_authors: { Args: Record<string, never>; Returns: { author_id: string; name: string | null }[] };
+      provider_import_clients: { Args: { p_rows: Json }; Returns: { inserted: number; skipped: number }[] };
+      create_invite: { Args: { p_kind: InviteKind; p_provider_client?: string | null }; Returns: { code: string; expires_at: Timestamp }[] };
+      accept_invite: { Args: { p_code: string }; Returns: { kind: InviteKind; inviter_id: string; inviter_name: string | null }[] };
+      client_list_connections: { Args: Record<string, never>; Returns: { provider_id: string; provider_name: string | null; since: Timestamp }[] };
       has_photo_grant: { Args: { p_client: string }; Returns: boolean };
       provider_read_journey: { Args: { p_grant: string }; Returns: { entry_id: string; taken_on: string; length_in: number | null; note: string | null; photos: Json }[] };
     };
-    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle };
+    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind };
     CompositeTypes: Record<string, never>;
   };
 };

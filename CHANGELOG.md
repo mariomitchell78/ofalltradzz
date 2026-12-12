@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 6: import and invites)
+- Providers import a client list from CSV. The file is parsed on the phone (Square, contacts and spreadsheet headers), previewed, and only confirmed rows are saved, with a 2,000-row cap and duplicate emails skipped.
+- Claim-your-record invites (provider to client) and bring-your-stylist invites (client to provider): single-use, 30-day codes stored as hashes, shared through the phone's share sheet. Accepting links the two people but never shares record data.
+- Clients see which providers have them on their list. 17 pgTAP tests and 3 CSV parser tests.
+- Email delivery of invites needs an email provider, which is not set up yet, so codes go through the share sheet for now.
+
 ### Added (Phase 2, slice 5: visit notes)
 - Providers with an active grant add structured visit notes (service, summary, products, formula, come back in N weeks) to a shared section. Notes are record entries labelled provider-entered. Corrections create new versions, and the client can hide a note but not rewrite it.
 - Client Visits tab shows visit history from notes. My Beauty shows notes per section, and the access log records each note written.
