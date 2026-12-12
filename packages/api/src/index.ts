@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient, type SupabaseClientOptions } from '@
 import { appRoles, type AppRole } from '@ofalltradzz/schemas';
 import type { Database } from './database.js';
 
-export type { AppointmentStatus, Database } from './database.js';
+export type { AppointmentStatus, Database, ProductCategory, RevenueKind } from './database.js';
 export type AppSupabaseClient = SupabaseClient<Database>;
 
 /**

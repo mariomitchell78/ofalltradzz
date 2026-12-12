@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useHours, useProviderProfile, useServices } from '@/lib/use-booking';
+import { useProInterest } from '@/lib/use-pro-tools';
 import { Banner, Screen, Text } from '@/ui/components';
 import { AccountCard } from '@/ui/account-card';
 import { Overline } from '@/ui/record';
@@ -11,6 +12,7 @@ export default function Studio() {
   const profile = useProviderProfile();
   const services = useServices(undefined, true);
   const hours = useHours();
+  const pro = useProInterest();
   const p = profile.data;
   const activeServices = (services.data ?? []).filter((s) => s.active).length;
   const hourBlocks = hours.data?.length ?? 0;
@@ -28,6 +30,10 @@ export default function Studio() {
       <Row href="/business/profile" title="Profile" detail={p?.businessName ? `${p.businessName}${p.isPublic ? ' · Live' : ' · Hidden'}` : 'Add your business name and bio'} done={!!p?.businessName} />
       <Row href="/business/services" title="Services" detail={activeServices ? `${activeServices} offered` : 'Add what you offer'} done={activeServices > 0} />
       <Row href="/business/hours" title="Hours and time off" detail={hourBlocks ? `${hourBlocks} weekly ${hourBlocks === 1 ? 'block' : 'blocks'}` : 'Set when clients can book'} done={hourBlocks > 0} />
+      <Overline>Grow</Overline>
+      <Row href="/business/link" title="Booking link and QR code" detail={p?.handle ? `Your link: /p/#${p.handle}` : 'Get a link clients can open to book you'} done={!!p?.handle} />
+      <Row href="/business/revenue" title="Earnings (estimated)" detail="From your listed prices, plus tips and cash you record" done={false} />
+      <Row href="/business/pro" title="OFALLTRADZZ Pro" detail={pro.data ? 'You are on the list for the free trial' : 'Coming soon. Get on the list for a free trial'} done={!!pro.data} />
       <AccountCard current="provider" />
     </Screen>
   );

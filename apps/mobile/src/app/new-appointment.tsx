@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDuration } from '@ofalltradzz/schemas';
 import { bookingErrorMessage } from '@/lib/booking';
 import { useBookingActions, useServices, useSlots } from '@/lib/use-booking';
@@ -21,9 +21,16 @@ export default function NewAppointment() {
   const services = useServices();
   const today = useMemo(() => startOfDay(new Date()), []);
   const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(today, i)), [today]);
-  const [clientId, setClientId] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ pc?: string; date?: string }>();
+  const initialDay = useMemo(() => {
+    const m = params.date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return today;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return days.find((x) => sameDay(x, d)) ?? today;
+  }, [params.date, days, today]);
+  const [clientId, setClientId] = useState<string | null>(params.pc ?? null);
   const [serviceId, setServiceId] = useState<string | null>(null);
-  const [day, setDay] = useState(today);
+  const [day, setDay] = useState(initialDay);
   const [pick, setPick] = useState<string | null>(null);
   const [custom, setCustom] = useState('');
   const [note, setNote] = useState('');

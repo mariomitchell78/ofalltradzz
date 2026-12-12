@@ -12,6 +12,8 @@ import { shareAppointmentToCalendar } from '@/lib/calendar-file';
 import { scheduleAppointmentReminders } from '@/lib/reminders';
 import { messagingErrorMessage } from '@/lib/messaging';
 import { useOpenConversation } from '@/lib/use-messaging';
+import { RebookCard } from '@/ui/rebook';
+import { PillButton } from '@/ui/record';
 
 /** One appointment, with the actions that fit the viewer's role and its status. */
 export default function AppointmentScreen() {
@@ -93,6 +95,17 @@ export default function AppointmentScreen() {
             <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. Add a visit note from their shared record.')} />
             <Button label="Mark no-show" variant="secondary" onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'no_show' }), 'Marked as a no-show.')} />
           </View>
+        ) : null}
+
+        {as === 'provider' && a.status === 'completed' ? (
+          <>
+            <RebookCard a={a} />
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {a.providerClientId ? <PillButton label="Add formula" onPress={() => router.push({ pathname: '/clients/formula', params: { pc: a.providerClientId!, appt: a.id } })} /> : null}
+              <PillButton label="Record a tip" onPress={() => router.push({ pathname: '/business/revenue', params: { add: 'tip', appt: a.id } })} />
+              {a.providerClientId ? <PillButton label="Client profile" onPress={() => router.push({ pathname: '/clients/[id]', params: { id: a.providerClientId! } })} /> : null}
+            </View>
+          </>
         ) : null}
 
         {as === 'client' && a.status === 'confirmed' && upcoming ? (

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 /** Provider verification queue. Only admins can change verification; support can view. */
 export default async function Providers() {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('admin_list_providers');
+  const [{ data, error }, interest] = await Promise.all([supabase.rpc('admin_list_providers'), supabase.rpc('admin_pro_interest')]);
   return (
     <main className="shell wide stack">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -17,6 +17,13 @@ export default async function Providers() {
       </div>
       <h1>Providers</h1>
       <p className="muted">Verified means OFALLTRADZZ checked identity and licence. Specialties and years are self-reported.</p>
+      {!interest.error ? (
+        <Card>
+          <h2>Pro interest test</h2>
+          <p className="muted">Providers who tapped &quot;Start free trial&quot;. Nothing is charged; this only counts interest.</p>
+          <p>Pro: {interest.data?.find((r) => r.plan === 'pro')?.count ?? 0} · Studio: {interest.data?.find((r) => r.plan === 'studio')?.count ?? 0}</p>
+        </Card>
+      ) : null}
       <Card>
         {error ? <p className="muted">Only staff can view providers.</p> : (
           <table className="table">

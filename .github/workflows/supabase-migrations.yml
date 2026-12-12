@@ -7,7 +7,7 @@ name: Supabase migrations (hosted test project)
 
 on:
   push:
-    branches: [feat/phase-2-record, feat/phase-3-booking]
+    branches: [feat/phase-2-record, feat/phase-3-booking, feat/phase-4-provider-tools]
     paths: ['supabase/migrations/**', '.github/workflows/supabase-migrations.yml']
   workflow_dispatch:
     inputs:

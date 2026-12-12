@@ -1,0 +1,62 @@
+# Deploys GitHub Pages from main: the prototype (index.html at the repo root) and the
+# public booking page at /p/. Takes effect only after Settings > Pages > Source is set
+# to "GitHub Actions". Until then the existing branch-based Pages site keeps serving
+# the prototype and this workflow's deploy step fails harmlessly.
+name: Pages (prototype and booking page)
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'apps/booking-page/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_REF: krrspwqgaodqeewmivgr
+    steps:
+      - uses: actions/checkout@v7
+      - name: Assemble the site
+        run: |
+          set -eo pipefail
+          mkdir -p _site/p
+          cp index.html _site/index.html
+          cp apps/booking-page/index.html _site/p/index.html
+          touch _site/.nojekyll
+      # Only the project URL and the publishable key, both public by design.
+      - name: Write the booking page config
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -eo pipefail
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo 'window.OFT_CONFIG = {};' > _site/p/config.js; echo "::warning::No SUPABASE_ACCESS_TOKEN, the booking page will show 'not set up'."; exit 0; fi
+          code=$(curl -s -o "$RUNNER_TEMP/keys.json" -w '%{http_code}' -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys")
+          if [ "$code" != 200 ]; then echo "api-keys returned $code"; exit 1; fi
+          key=$(jq -r '([.[] | select(.type == "publishable")] + [.[] | select(.name == "anon")]) | .[0].api_key // empty' "$RUNNER_TEMP/keys.json")
+          rm -f "$RUNNER_TEMP/keys.json"
+          if [ -z "$key" ]; then echo "No publishable key found"; exit 1; fi
+          case "$key" in sb_secret_*) echo "Refusing a secret key"; exit 1;; esac
+          case "$key" in eyJ*) role=$(echo "$key" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq -r .role || true); [ "$role" = "service_role" ] && { echo "Refusing a service_role key"; exit 1; };; esac
+          printf 'window.OFT_CONFIG = { url: "https://%s.supabase.co", key: "%s" };\n' "$PROJECT_REF" "$key" > _site/p/config.js
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
