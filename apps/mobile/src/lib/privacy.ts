@@ -8,6 +8,7 @@ import { readDemo, updateDemo } from './demo-db';
 import { sharingApi } from './sharing';
 import { bookingApi } from './booking';
 import { deleteDemoTools, demoToolsExport } from './pro-tools';
+import { deleteDemoGrowth, demoGrowthExport } from './growth';
 import { supabase } from './supabase';
 
 type ExportVersion = { version: number; data: SectionData; note: string | null; author_role: string; created_at: string };
@@ -45,6 +46,7 @@ export async function buildExport(user: AppUser): Promise<ExportDoc> {
     messages_sent: ((d as { messaging?: { messages: { senderId: string; conversationId: string; kind: string; body: string | null; createdAt: string }[] } }).messaging?.messages ?? [])
       .filter((m) => m.senderId === user.id).map((m) => ({ conversation_id: m.conversationId, kind: m.kind, body: m.body, created_at: m.createdAt })),
     ...(await demoToolsExport(user.id)),
+    ...(await demoGrowthExport(user.id)),
   };
 }
 
@@ -131,6 +133,7 @@ export async function deleteAccount(user: AppUser): Promise<void> {
       m.messages = m.messages.filter((x) => !gone.has(x.conversationId));
     }
     deleteDemoTools(d, user.id);
+    deleteDemoGrowth(d, user.id);
   });
   await demoRemoveAccount(user.id);
 }

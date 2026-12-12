@@ -15,7 +15,7 @@ export function useProviderProfile(providerId?: string) {
 export function useSaveProfile() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (p: ProfilePatch) => bookingApi.saveProfile(user!.id, p), onSuccess: () => { qc.invalidateQueries({ queryKey: ['provider-profile'] }); qc.invalidateQueries({ queryKey: ['directory'] }); } });
+  return useMutation({ mutationFn: (p: ProfilePatch) => bookingApi.saveProfile(user!.id, p), onSuccess: () => { qc.invalidateQueries({ queryKey: ['provider-profile'] }); qc.invalidateQueries({ queryKey: ['directory'] }); qc.invalidateQueries({ queryKey: ['my-plan'] }); qc.invalidateQueries({ queryKey: ['referrals'] }); } });
 }
 export function useServices(providerId?: string, includeInactive = false) {
   const { user } = useAuth();

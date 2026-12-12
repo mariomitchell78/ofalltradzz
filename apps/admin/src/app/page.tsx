@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button, Card, Logo } from '@/components/ui';
 import { createClient } from '@/lib/supabase/server';
-import { setFlag, signOut } from './actions';
+import { setFlag, setSetting, signOut } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +23,8 @@ export default async function AdminHome() {
       <nav className="row" aria-label="Staff tools">
         <Link className="btn btn-secondary" href="/moderation">Reports</Link>
         <Link className="btn btn-secondary" href="/providers">Providers</Link>
+        <Link className="btn btn-secondary" href="/users">Users</Link>
+        <Link className="btn btn-secondary" href="/metrics">Pilot metrics</Link>
       </nav>
 
       <h2>Feature flags</h2>
@@ -37,10 +39,12 @@ export default async function AdminHome() {
                   <td className="muted">{f.description}</td>
                   <td>{f.enabled ? 'On' : 'Off'}</td>
                   <td>
-                    <form action={setFlag}>
+                    <form action={setFlag} className="row" style={{ alignItems: 'center' }}>
                       <input type="hidden" name="key" value={f.key} />
                       <input type="hidden" name="enabled" value={String(!f.enabled)} />
                       <input type="hidden" name="rolloutPercent" value={f.enabled ? 0 : 100} />
+                      <label className="sr-only" htmlFor={`flag-reason-${f.key}`}>Reason</label>
+                      <input id={`flag-reason-${f.key}`} name="reason" placeholder="Reason (required)" required minLength={3} maxLength={300} />
                       <Button variant="ghost" type="submit">Turn {f.enabled ? 'off' : 'on'}</Button>
                     </form>
                   </td>
@@ -54,10 +58,22 @@ export default async function AdminHome() {
       <h2>Platform settings</h2>
       <Card>
         <table className="table">
-          <thead><tr><th scope="col">Key</th><th scope="col">Value</th><th scope="col">Description</th><th scope="col">Public</th></tr></thead>
+          <thead><tr><th scope="col">Key</th><th scope="col">Description</th><th scope="col">Public</th><th scope="col">Value (JSON, same type)</th></tr></thead>
           <tbody>
             {(settings ?? []).map((s) => (
-              <tr key={s.key}><td><code>{s.key}</code></td><td><code>{JSON.stringify(s.value)}</code></td><td className="muted">{s.description}</td><td>{s.is_public ? 'Yes' : 'No'}</td></tr>
+              <tr key={s.key}>
+                <td><code>{s.key}</code></td><td className="muted">{s.description}</td><td>{s.is_public ? 'Yes' : 'No'}</td>
+                <td>
+                  <form action={setSetting} className="row" style={{ alignItems: 'center' }}>
+                    <input type="hidden" name="key" value={s.key} />
+                    <label className="sr-only" htmlFor={`val-${s.key}`}>Value for {s.key}</label>
+                    <input id={`val-${s.key}`} name="value" defaultValue={JSON.stringify(s.value)} required style={{ fontFamily: 'monospace', minWidth: 120 }} />
+                    <label className="sr-only" htmlFor={`reason-${s.key}`}>Reason</label>
+                    <input id={`reason-${s.key}`} name="reason" placeholder="Reason (required)" required minLength={3} maxLength={300} />
+                    <Button variant="ghost" type="submit">Save</Button>
+                  </form>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>

@@ -3,6 +3,7 @@ import type { AppointmentStatus } from '@ofalltradzz/api';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
 import { supabase } from './supabase';
+import { demoRewardReferral } from './growth';
 
 export type { AppointmentStatus };
 export type ProviderProfile = {
@@ -271,12 +272,16 @@ const demoBooking: BookingApi = {
     return getB(structuredClone(await readDemo())).profiles[providerId] ?? defaultProfile(providerId);
   },
   async saveProfile(providerId, patch) {
-    await updateDemo((d) => {
+    const wentLive = await updateDemo((d) => {
       const b = getB(d);
       const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
       if (patch.handle && Object.values(b.profiles).some((p) => p.userId !== providerId && p.handle === patch.handle)) throw err('handle_taken');
+      const was = !!b.profiles[providerId]?.isPublic;
       b.profiles[providerId] = { ...(b.profiles[providerId] ?? defaultProfile(providerId)), ...clean };
+      return !was && !!b.profiles[providerId].isPublic;
     });
+    // Same as the server trigger: going live rewards a pending referral.
+    if (wentLive) await demoRewardReferral(providerId);
   },
   async listServices(providerId, includeInactive) {
     return getB(structuredClone(await readDemo())).services.filter((s) => s.providerId === providerId && (includeInactive || s.active)).sort((a, b) => a.sort - b.sort);
