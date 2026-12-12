@@ -77,3 +77,7 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 - `apps/mobile/eas.json`: a `pilot` internal build that follows the live channel, and a `production` store build on its own channel.
 - `app.json`: camera permission text covers every camera use, microphone blocked, export compliance answered.
 - Blocked on Rio: the logo for the icon and splash (the icon is still Expo's placeholder), the Apple and Google accounts (E4), the support email, and the lawyer review (E6).
+
+## Launch slice 7: beta and crash reports
+- [Beta plan](beta-plan.md): internal stage on Expo Go now, then a closed pilot with store test builds, a weekly triage routine, and exit criteria.
+- Our own crash reports (E3): migration `20261217000400_client_errors` (masked, rate limited, 30-day retention, in the export, deleted with the account), a crash screen with Try again, global error reporting in the app, and admin > App errors. pgTAP 19 (11 tests). The export is version 10.

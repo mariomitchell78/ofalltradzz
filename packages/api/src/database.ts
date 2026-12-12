@@ -132,6 +132,8 @@ export type Database = {
       client_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; provider_id: string; provider_name: string | null; business_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean; last_viewed_at: Timestamp | null; view_count: number }[] };
       has_active_grant: { Args: { p_client: string; p_section: RecordSectionKey }; Returns: boolean };
       export_my_data: { Args: Record<string, never>; Returns: Json };
+      report_client_error: { Args: { p_kind: string; p_message: string; p_stack?: string | null; p_screen?: string | null; p_app_version?: string | null; p_platform?: string | null; p_fatal?: boolean }; Returns: undefined };
+      admin_list_client_errors: { Args: { p_days?: number }; Returns: { message: string; kind: string; fatal: boolean; reports: number; people: number; first_seen: Timestamp; last_seen: Timestamp; versions: string[] | null; platforms: string[] | null; screens: string[] | null; sample_stack: string | null }[] };
       provider_save_visit_note: { Args: { p_grant: string; p_section: RecordSectionKey; p_data: Json; p_entry_id?: string | null }; Returns: string };
       record_note_authors: { Args: Record<string, never>; Returns: { author_id: string; name: string | null }[] };
       provider_import_clients: { Args: { p_rows: Json }; Returns: { inserted: number; skipped: number }[] };

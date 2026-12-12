@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Crash reports and fixes (Phase 6 launch slices 6 and 7)
+- When a screen crashes, the app shows "Something went wrong" with Try again, and sends a short report with no personal data. Staff see them in admin > App errors.
+- Fixed: tapping a booking alert as a provider showed "Not found".
+- Fixed: a provider's own visit notes showed as "Another provider" on the live app.
+- Added "Add a visit note" on a completed visit.
+- Fixed: saving a profile set to Live before it was ready threw away the other changes.
+- Visit rows show the date, not only the weekday.
+- Store builds are configured (not submitted).
+
 ### Accessibility (Phase 6 launch slice 5)
 - On/off settings are now whole-row switches that screen readers announce with their state.
 - Record sections are announced as tabs; day buttons and calendar days read what they show.

@@ -47,7 +47,7 @@ select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'
       and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['analytics_events', 'notification_outbox', 'share_redeem_attempts', 'test_seed_rows'],
+  array['analytics_events', 'client_errors', 'notification_outbox', 'share_redeem_attempts', 'test_seed_rows'],
   'only the known internal tables have no policies');
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -75,7 +75,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')),
   array['bookable_slots', 'has_app_role', 'is_staff', 'normalize_share_code', 'provider_ratings', 'provider_reviews',
-        'session_has_mfa', 'testing_enabled', 'valid_event_props', 'valid_formula_items', 'valid_tags', 'valid_timezone'],
+        'report_client_error', 'session_has_mfa', 'testing_enabled', 'valid_event_props', 'valid_formula_items', 'valid_tags', 'valid_timezone'],
   'signed-out callers can run only the intended public functions');
 
 -- ---------- Staff need MFA ----------
