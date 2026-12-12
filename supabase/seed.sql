@@ -1,0 +1,2 @@
+-- Local/staging seed only. Never applied to production.
+-- Demo users are created through Supabase Auth sign-up so the profile trigger runs.

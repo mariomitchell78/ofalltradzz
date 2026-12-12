@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  apps:
+    name: Build, typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build typecheck lint test
+      - name: Bundle the mobile app (iOS and Android JS)
+        run: |
+          pnpm --filter @ofalltradzz/mobile exec expo export --platform ios --output-dir "$RUNNER_TEMP/expo-ios"
+          pnpm --filter @ofalltradzz/mobile exec expo export --platform android --output-dir "$RUNNER_TEMP/expo-android"
+      - name: No secret keys in client bundles
+        run: node scripts/check-client-secrets.mjs apps/web/.next/static apps/admin/.next/static "$RUNNER_TEMP/expo-ios" "$RUNNER_TEMP/expo-android"
+
+  db-permissions:
+    name: Database permission tests (PostgreSQL + pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pgTAP
+        run: |
+          PGV=$(ls /usr/lib/postgresql | sort -V | tail -1)
+          sudo apt-get update -q
+          sudo apt-get install -y -q "postgresql-${PGV}-pgtap" libtap-parser-sourcehandler-pgtap-perl
+      - run: bash supabase/tests/run-local.sh
+
+  supabase:
+    name: Migrations and tests on Supabase local stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - run: supabase db start
+      - run: supabase test db
