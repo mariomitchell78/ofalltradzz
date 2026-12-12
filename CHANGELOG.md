@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added (Phase 3, slice 8: admin basics and hardening)
+- Admin web: a Moderation page (open reports, with only the reported message shown, resolved as actioned or dismissed with a required note) and a Providers page (admins mark a provider verified or remove it, with a required reason). Every action is written to the audit log. Support staff can moderate but cannot verify.
+- The data export now includes services, weekly hours, appointments, messages you sent, people you blocked and reports you filed. Account deletion also removes your message photos.
+- 16 more pgTAP tests (217 in total), including account deletion for a client and a provider with bookings and messages.
+
 ### Added (Phase 3, slice 6: messaging)
 - One-to-one threads between a client and a provider, opened only for a connected pair (a booking, a client-list link or a share). Start one from any appointment.
 - Text, appointment cards and photos (private `message-photos` bucket, members only). Live updates through Supabase Realtime, unread counts in the Inbox.

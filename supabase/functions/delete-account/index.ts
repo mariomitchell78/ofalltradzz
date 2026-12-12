@@ -36,6 +36,18 @@ Deno.serve(async (req) => {
     if (rmErr) return json({ error: 'could not delete photos' }, 500);
   }
 
+  // Threads the person is in are deleted with them, so remove those threads' photos too.
+  const { data: convs } = await admin.from('conversations').select('id').or(`client_id.eq.${uid},provider_id.eq.${uid}`);
+  const convIds = (convs ?? []).map((c) => c.id as string);
+  if (convIds.length) {
+    const { data: msgPhotos } = await admin.from('messages').select('photo_path').in('conversation_id', convIds).not('photo_path', 'is', null);
+    const mpaths = (msgPhotos ?? []).map((m) => m.photo_path as string);
+    for (let i = 0; i < mpaths.length; i += 100) {
+      const { error: rmErr } = await admin.storage.from('message-photos').remove(mpaths.slice(i, i + 100));
+      if (rmErr) return json({ error: 'could not delete message photos' }, 500);
+    }
+  }
+
   const { error } = await admin.auth.admin.deleteUser(uid);
   if (error) return json({ error: 'could not delete account' }, 500);
   return json({ ok: true }, 200);

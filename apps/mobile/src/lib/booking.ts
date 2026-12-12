@@ -329,6 +329,8 @@ const demoBooking: BookingApi = {
       if (s.providerId === userId) throw err('you cannot book yourself');
       const p = b.profiles[s.providerId];
       if (!p?.isPublic) throw err('that provider is not taking bookings');
+      const blocks = ((d.messaging as { blocks?: { blocker: string; blocked: string }[] } | undefined)?.blocks ?? []);
+      if (blocks.some((x) => x.blocker === s.providerId && x.blocked === userId)) throw err('that provider is not taking bookings');
       const ok = demoSlots(b, s, new Date(new Date(startsAt).getTime() - 86_400_000), 3).some((x) => x.start.toISOString() === startsAt);
       if (!ok) throw err('slot_taken');
       const start = new Date(startsAt).getTime();

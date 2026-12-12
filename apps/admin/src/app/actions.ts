@@ -55,3 +55,25 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect('/sign-in');
 }
+
+/** Staff resolve a report. The database checks the role, requires a note and writes the audit log. */
+export async function resolveReport(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const status = form.get('status') === 'actioned' ? 'actioned' : 'dismissed';
+  const note = String(form.get('note') ?? '').trim();
+  if (!id || note.length < 3) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_resolve_report', { p_report: id, p_status: status, p_note: note });
+  revalidatePath('/moderation');
+}
+
+/** Admins mark a provider verified (or remove it). The database checks the role and audits it. */
+export async function setVerified(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const verified = form.get('verified') === 'true';
+  const reason = String(form.get('reason') ?? '').trim();
+  if (!id || reason.length < 3) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_set_verified', { p_provider: id, p_verified: verified, p_reason: reason });
+  revalidatePath('/providers');
+}

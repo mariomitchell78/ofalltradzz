@@ -123,6 +123,10 @@ export type Database = {
       list_conversations: { Args: Record<string, never>; Returns: { conversation_id: string; other_id: string; other_name: string; my_side: string; last_body: string | null; last_kind: string | null; last_at: Timestamp | null; unread: number; blocked: boolean }[] };
       report_user: { Args: { p_reported: string; p_reason: ReportReason; p_details?: string | null; p_conversation?: string | null; p_message?: string | null }; Returns: string };
       is_conversation_member: { Args: { p_conversation: string }; Returns: boolean };
+      admin_list_providers: { Args: Record<string, never>; Returns: { user_id: string; business_name: string | null; display_name: string | null; city: string | null; region: string | null; is_public: boolean; verified_at: Timestamp | null; service_count: number; created_at: Timestamp }[] };
+      admin_set_verified: { Args: { p_provider: string; p_verified: boolean; p_reason: string }; Returns: undefined };
+      admin_list_reports: { Args: { p_status?: string }; Returns: { id: string; created_at: Timestamp; reason: ReportReason; details: string | null; status: string; reporter_name: string | null; reported_id: string | null; reported_name: string | null; message_body: string | null; message_kind: string | null; reports_against: number; resolution_note: string | null; handled_at: Timestamp | null }[] };
+      admin_resolve_report: { Args: { p_report: string; p_status: 'actioned' | 'dismissed'; p_note: string }; Returns: undefined };
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };
