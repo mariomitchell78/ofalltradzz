@@ -20,6 +20,8 @@ type Json = string | number | boolean | null | { [key: string]: Json | undefined
 
 export type ProductCategory = 'color' | 'developer' | 'lightener' | 'treatment' | 'styling' | 'care' | 'lash' | 'nail' | 'skin' | 'other';
 export type RevenueKind = 'tip' | 'cash' | 'product' | 'other';
+export type PaidPlan = 'pro' | 'studio';
+export type Plan = 'free' | PaidPlan;
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -30,7 +32,7 @@ type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
 export type Database = {
   public: {
     Tables: {
-      profiles: Table<{ id: string; display_name: string | null; avatar_path: string | null; created_at: Timestamp; updated_at: Timestamp }, never, { display_name?: string | null; avatar_path?: string | null }>;
+      profiles: Table<{ id: string; display_name: string | null; avatar_path: string | null; analytics_opt_out: boolean; created_at: Timestamp; updated_at: Timestamp }, never, { display_name?: string | null; avatar_path?: string | null; analytics_opt_out?: boolean }>;
       user_roles: Table<{ user_id: string; role: AppRole; granted_by: string | null; granted_at: Timestamp }, never, never>;
       client_profiles: Table<{ user_id: string; service_interests: string[]; onboarding_completed_at: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, { service_interests?: string[]; onboarding_completed_at?: Timestamp | null }>;
       provider_profiles: Table<
@@ -56,6 +58,13 @@ export type Database = {
       waitlist: Table<{ id: string; provider_id: string; client_id: string; service_id: string; from_date: string; to_date: string; note: string | null; opened_at: Timestamp | null; created_at: Timestamp }, never, never>;
       revenue_entries: Table<{ id: string; provider_id: string; kind: RevenueKind; amount_cents: number; occurred_on: string; note: string | null; appointment_id: string | null; created_at: Timestamp }, { provider_id: string; kind: RevenueKind; amount_cents: number; occurred_on: string; note?: string | null; appointment_id?: string | null }, never>;
       pro_interest: Table<{ user_id: string; plan: 'pro' | 'studio'; created_at: Timestamp }, { user_id: string; plan: 'pro' | 'studio' }, never>;
+      plan_grants: Table<{ id: string; user_id: string; plan: PaidPlan; source: 'trial' | 'admin' | 'referral'; starts_at: Timestamp; ends_at: Timestamp; granted_by: string | null; reason: string | null; created_at: Timestamp }, never, never>;
+      push_tokens: Table<{ token: string; user_id: string; platform: 'ios' | 'android'; created_at: Timestamp; last_seen_at: Timestamp }, never, never>;
+      notification_prefs: Table<{ user_id: string; booking: boolean; messages: boolean; waitlist: boolean; rebook: boolean; updated_at: Timestamp }, { user_id: string; booking?: boolean; messages?: boolean; waitlist?: boolean; rebook?: boolean }, { booking?: boolean; messages?: boolean; waitlist?: boolean; rebook?: boolean; updated_at?: Timestamp }>;
+      account_suspensions: Table<{ user_id: string; reason: string; suspended_by: string | null; suspended_at: Timestamp }, never, never>;
+      referral_codes: Table<{ user_id: string; code: string; created_at: Timestamp }, never, never>;
+      referrals: Table<{ id: string; referrer_id: string | null; referred_id: string; code: string; status: 'pending' | 'rewarded' | 'capped'; created_at: Timestamp; rewarded_at: Timestamp | null }, never, never>;
+      survey_responses: Table<{ id: string; user_id: string | null; survey: 'client_value_v1'; answers: Json; created_at: Timestamp }, never, never>;
       user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
       platform_settings: Table<{ key: string; value: Json; description: string; is_public: boolean; updated_at: Timestamp; updated_by: string | null }, { key: string; value: Json; description: string; is_public?: boolean }>;
       feature_flags: Table<{ key: string; enabled: boolean; rollout_percent: number; description: string; updated_at: Timestamp; updated_by: string | null }, { key: string; description: string; enabled?: boolean; rollout_percent?: number }>;
@@ -138,6 +147,27 @@ export type Database = {
       join_waitlist: { Args: { p_service: string; p_from: string; p_to: string; p_note?: string | null }; Returns: Database['public']['Tables']['waitlist']['Row'] };
       admin_pro_interest: { Args: Record<string, never>; Returns: { plan: 'pro' | 'studio'; count: number }[] };
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean };
+      current_plan: { Args: Record<string, never>; Returns: Plan };
+      has_entitlement: { Args: { p_feature: string }; Returns: boolean };
+      my_plan: { Args: Record<string, never>; Returns: { plan: Plan; trial_used: boolean; ends_at: Timestamp | null; source: 'trial' | 'admin' | 'referral' | null; pilot_all_free: boolean }[] };
+      start_trial: { Args: { p_plan: PaidPlan }; Returns: Database['public']['Tables']['plan_grants']['Row'] };
+      admin_grant_plan: { Args: { p_user: string; p_plan: PaidPlan; p_days: number; p_reason: string }; Returns: Database['public']['Tables']['plan_grants']['Row'] };
+      register_push_token: { Args: { p_token: string; p_platform: 'ios' | 'android' }; Returns: undefined };
+      queue_rebook_digests: { Args: Record<string, never>; Returns: number };
+      admin_set_setting: { Args: { p_key: string; p_value: Json; p_reason: string }; Returns: undefined };
+      admin_set_flag: { Args: { p_key: string; p_enabled: boolean; p_reason: string }; Returns: undefined };
+      admin_suspend_user: { Args: { p_user: string; p_reason: string }; Returns: undefined };
+      admin_restore_user: { Args: { p_user: string; p_reason: string }; Returns: undefined };
+      admin_list_users: { Args: { p_query?: string | null }; Returns: { user_id: string; email: string; display_name: string | null; roles: string[]; created_at: Timestamp; plan: Plan; plan_ends_at: Timestamp | null; is_public: boolean | null; suspended_at: Timestamp | null; suspended_reason: string | null }[] };
+      my_suspension: { Args: Record<string, never>; Returns: { reason: string; suspended_at: Timestamp }[] };
+      track_event: { Args: { p_name: string; p_props?: Json }; Returns: undefined };
+      admin_pilot_metrics: { Args: { p_days?: number }; Returns: Json };
+      my_referral_code: { Args: Record<string, never>; Returns: string };
+      redeem_referral_code: { Args: { p_code: string }; Returns: undefined };
+      my_referrals: { Args: Record<string, never>; Returns: { code: string | null; joined: number; rewarded: number; capped: number; days_earned: number; used_code: string | null; reward_days: number; cap: number }[] };
+      submit_survey: { Args: { p_survey: 'client_value_v1'; p_answers: Json }; Returns: undefined };
+      admin_survey_summary: { Args: { p_survey?: string }; Returns: Json };
+      admin_referral_summary: { Args: Record<string, never>; Returns: Json };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };
     CompositeTypes: Record<string, never>;

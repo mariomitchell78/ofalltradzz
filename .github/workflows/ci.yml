@@ -30,6 +30,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build typecheck lint test
+      - name: Push sender logic (notify Edge Function)
+        run: node --test --experimental-strip-types supabase/functions/notify/lib.test.ts
       - name: Bundle the mobile app (iOS and Android JS)
         run: |
           pnpm --filter @ofalltradzz/mobile exec expo export --platform ios --output-dir "$RUNNER_TEMP/expo-ios"
@@ -84,7 +86,7 @@ jobs:
           node e2e/serve.cjs "$RUNNER_TEMP/web" &
           sleep 1
           mkdir -p e2e-shots
-          for t in record share journey notes invites booking messaging provider-tools; do
+          for t in record share journey notes invites booking messaging provider-tools growth; do
             echo "::group::$t"
             node "e2e/$t.web.cjs"
             echo "::endgroup::"

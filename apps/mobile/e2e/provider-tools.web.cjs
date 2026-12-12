@@ -1,5 +1,5 @@
 // Phase 4 provider tools in demo mode: booking link, client profile, rebook, formula with an
-// allergy warning, earnings, dashboard, waitlist and the Pro interest test.
+// allergy warning, earnings, dashboard, waitlist and the free Pro trial.
 const { chromium } = require('playwright');
 const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({ path: `./e2e-shots/${n}.png` }); };
 (async () => {
@@ -180,11 +180,11 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.goBack();
   });
 
-  await step('Pro interest is recorded without any charge', async () => {
+  await step('a free Pro trial starts without any charge', async () => {
     await tab('Studio');
     await p.getByRole('button', { name: /^OFALLTRADZZ Pro\./ }).click();
-    await p.getByRole('button', { name: 'Start free trial of Pro' }).click();
-    await p.getByText(/on the list for the Pro free trial.*Nothing has been charged/).waitFor();
+    await p.getByRole('button', { name: 'Start 30-day free trial of Pro' }).click();
+    await p.getByText(/You're on Pro \(free trial\)\. 30 days left\. Nothing will be charged\./).waitFor();
     await p.goBack();
   });
 

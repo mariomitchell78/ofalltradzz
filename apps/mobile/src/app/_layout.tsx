@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '@/lib/auth';
+import { AppEffects } from '@/ui/app-effects';
 import { Loading } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
@@ -16,6 +17,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <AppEffects />
         <StatusBar style={t.scheme === 'light' ? 'dark' : 'light'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.bg.screen } }} />
       </AuthProvider>

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added (Phase 5: plans, trials, push, admin and pilot metrics, no Stripe)
+- Plans and entitlements: Free, Pro and Studio features in settings, one `has_entitlement` check, and every feature free while the pilot switch is on.
+- Free 30-day Pro or Studio trials, once per provider, with no card. Admins can give free days with a reason, and each grant is audited.
+- Push notifications for bookings, messages, waitlist openings and a provider rebook digest, each of which can be turned off. They never include record data or message text. The sender (`notify` Edge Function) is written and tested but not deployed yet.
+- Admin: Users search, suspend and restore with a reason, free days, settings and flags edited with a reason, and a Pilot metrics page with the pilot gate, rebook rate, weekly active clients and the survey results.
+- First-party usage stats with an opt-out that also deletes past events. No third-party analytics.
+- Provider referrals: both sides get 30 free Pro days when the invited provider goes live, up to 12 rewards a year. The terms are shown in the app.
+- An optional four-question client value survey.
+- Export version 4 covers everything above. 100 new pgTAP tests (359 in total), 5 unit tests, 8 push-sender tests and a 6-step web end-to-end test.
+
 ### Added (Phase 4: provider tools, no payments)
 - Client profiles: visits, no-shows, last and next visit, shared sensitivities, private notes and tags the client never sees. The client list has search and filters (due to rebook, new, lapsed).
 - Products and formulas: a shared product catalog with ingredients, formulas per client with amounts and processing time, one-tap reuse, and a warning when a product contains an allergy the client has shared with you.

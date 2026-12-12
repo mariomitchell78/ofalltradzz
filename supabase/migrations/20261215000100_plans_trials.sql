@@ -17,7 +17,7 @@ create function public.setting(p_key text) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select value from public.platform_settings where key = p_key
 $$;
-revoke execute on function public.setting(text) from public, anon;
+revoke execute on function public.setting(text) from public, anon, authenticated;
 
 -- One row per period of access to a paid plan. Never charged in this phase.
 create table public.plan_grants (

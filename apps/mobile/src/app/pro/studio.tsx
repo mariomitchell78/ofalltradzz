@@ -1,7 +1,8 @@
 import { Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useHours, useProviderProfile, useServices } from '@/lib/use-booking';
-import { useProInterest } from '@/lib/use-pro-tools';
+import { daysLeft } from '@ofalltradzz/schemas';
+import { useMyPlan, useReferrals } from '@/lib/use-growth';
 import { Banner, Screen, Text } from '@/ui/components';
 import { AccountCard } from '@/ui/account-card';
 import { Overline } from '@/ui/record';
@@ -12,7 +13,9 @@ export default function Studio() {
   const profile = useProviderProfile();
   const services = useServices(undefined, true);
   const hours = useHours();
-  const pro = useProInterest();
+  const plan = useMyPlan();
+  const refs = useReferrals();
+  const onPaid = !!plan.data && plan.data.plan !== 'free';
   const p = profile.data;
   const activeServices = (services.data ?? []).filter((s) => s.active).length;
   const hourBlocks = hours.data?.length ?? 0;
@@ -33,7 +36,8 @@ export default function Studio() {
       <Overline>Grow</Overline>
       <Row href="/business/link" title="Booking link and QR code" detail={p?.handle ? `Your link: /p/#${p.handle}` : 'Get a link clients can open to book you'} done={!!p?.handle} />
       <Row href="/business/revenue" title="Earnings (estimated)" detail="From your listed prices, plus tips and cash you record" done={false} />
-      <Row href="/business/pro" title="OFALLTRADZZ Pro" detail={pro.data ? 'You are on the list for the free trial' : 'Coming soon. Get on the list for a free trial'} done={!!pro.data} />
+      <Row href="/business/pro" title="OFALLTRADZZ Pro" detail={onPaid ? `${plan.data!.plan === 'studio' ? 'Studio' : 'Pro'} · ${daysLeft(plan.data!.endsAt)} days left, no charge` : plan.data?.trialUsed ? 'Free plan. Your trial has ended' : 'Try Pro free for 30 days. No card'} done={onPaid} />
+      <Row href="/business/referrals" title="Invite providers" detail={refs.data?.rewarded ? `${refs.data.daysEarned} free Pro days earned` : 'You both get free Pro days when they go live'} done={!!refs.data?.rewarded} />
       <AccountCard current="provider" />
     </Screen>
   );

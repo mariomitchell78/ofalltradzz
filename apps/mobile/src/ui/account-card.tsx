@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { backend, isDemo } from '@/lib/backend';
+import { useAnalyticsOptOut, useSetAnalyticsOptOut, useSuspension } from '@/lib/use-growth';
 import { Banner, Button, Text } from './components';
 import { useTheme } from './theme';
 
@@ -14,6 +15,9 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
   const [error, setError] = useState<string | null>(null);
   const other = current === 'client' ? 'provider' : 'client';
   const hasOther = !!user?.roles.includes(other);
+  const suspension = useSuspension();
+  const optOut = useAnalyticsOptOut();
+  const setOptOut = useSetAnalyticsOptOut();
 
   // Adding a role refreshes the session; navigate once the new role shows up.
   useEffect(() => {
@@ -35,6 +39,7 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
 
   return (
     <View style={{ gap: 12, padding: 16, borderRadius: t.radius.lg, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default }}>
+      {suspension.data ? <Banner tone="danger">Your account is suspended: {suspension.data.reason}. You can still see, export or delete your own data. Contact support to appeal.</Banner> : null}
       {isDemo && <Banner tone="info">Demo mode: nothing leaves this phone.</Banner>}
       <Text variant="callout" tone="secondary">Signed in as {user.displayName ?? user.email}</Text>
       <Button
@@ -43,6 +48,16 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
         onPress={switchRole}
       />
       {error ? <Banner tone="danger">{error}</Banner> : null}
+      <Button variant="secondary" label="Notifications" onPress={() => router.push('/notifications')} />
+      {current === 'client' ? <Button variant="secondary" label="Take the quick survey" onPress={() => router.push('/survey')} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="callout">Share usage stats</Text>
+          <Text variant="footnote" tone="secondary">Which screens are used, counted by us only. Never your record, names or messages.</Text>
+        </View>
+        <Switch value={optOut.data === false} disabled={optOut.isLoading || setOptOut.isPending} accessibilityLabel="Share usage stats"
+          onValueChange={(on) => setOptOut.mutate(!on)} trackColor={{ true: t.colors.accent.fill, false: t.colors.border.strong }} />
+      </View>
       <Button variant="secondary" label="Sign out" onPress={() => backend.signOut().then(() => router.replace('/sign-in'))} />
     </View>
   );
