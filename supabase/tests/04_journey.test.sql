@@ -68,7 +68,8 @@ insert into ent select 'g_yes', grant_id from public.redeem_share_code((select c
 select is((select count(*)::int from storage.objects where bucket_id = 'progress-photos'), 1, 'a grant with photos can read the photo files');
 select is((select count(*)::int from public.provider_read_journey((select id from ent where name='g_yes'))), 1, 'a grant with photos can read the journey');
 select is((select count(*)::int from public.journey_entries), 0, 'a provider still cannot read journey tables directly');
-delete from storage.objects where bucket_id = 'progress-photos';
+-- Hosted Supabase also blocks direct deletes with a trigger; either way nothing may be removed.
+do $$ begin delete from storage.objects where bucket_id = 'progress-photos'; exception when others then null; end $$;
 reset role;
 select is((select count(*)::int from storage.objects where bucket_id = 'progress-photos'), 1, 'a provider cannot delete a client''s photos');
 

@@ -59,3 +59,40 @@ jobs:
           version: 3.6.0
       - run: supabase db start
       - run: supabase test db
+
+  web-e2e:
+    name: Demo-mode smoke tests (web build, Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=./packages/*
+      - name: Build the web version of the app
+        working-directory: apps/mobile
+        run: pnpm exec expo export --platform web --output-dir "$RUNNER_TEMP/web"
+      - name: Install Chromium for Playwright
+        working-directory: apps/mobile
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run the smoke tests
+        working-directory: apps/mobile
+        run: |
+          node e2e/serve.cjs "$RUNNER_TEMP/web" &
+          sleep 1
+          mkdir -p e2e-shots
+          for t in record share journey notes invites; do
+            echo "::group::$t"
+            node "e2e/$t.web.cjs"
+            echo "::endgroup::"
+          done
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots
+          path: apps/mobile/e2e-shots
+          if-no-files-found: ignore

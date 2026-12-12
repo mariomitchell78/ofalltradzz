@@ -1,6 +1,6 @@
 -- Client import and invites (Phase 2, slice 6).
 begin;
-select plan(17);
+select plan(20);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -71,6 +71,13 @@ select is((select display_name from public.provider_clients where source = 'invi
 select throws_ok(format($$ select * from public.provider_read_record(%L) $$, gen_random_uuid()), '42501', null,
   'being on a list gives no record access without a share');
 reset role;
+
+select tests.login((select id from ids where name = 'bob'));
+select is((select jsonb_array_length(public.export_my_data() -> 'client_list')), 2, 'a provider''s export includes their client list');
+select throws_ok($$ select * from public.purge_expired_sharing_data() $$, '42501', null, 'only staff can purge sharing data');
+reset role;
+select set_config('request.jwt.claims', '', true);
+select lives_ok($$ select * from public.purge_expired_sharing_data() $$, 'a scheduled job (no user) can purge sharing data');
 
 select * from finish();
 rollback;

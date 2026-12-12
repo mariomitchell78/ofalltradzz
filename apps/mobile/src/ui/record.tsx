@@ -25,7 +25,7 @@ export function Chip({ label, selected, onPress, tone = 'accent' }: { label: str
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: selected ? 'transparent' : t.colors.border.default, backgroundColor: selected ? on.bg : t.colors.surface[2], opacity: pressed ? 0.85 : 1 })}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: selected ? 'transparent' : t.colors.border.default, backgroundColor: selected ? on.bg : t.colors.surface[2], opacity: pressed ? 0.85 : 1 })}
     >
       <Text variant="callout" style={{ color: selected ? on.fg : t.colors.text.secondary, fontFamily: fontFiles.bold }}>{label}</Text>
     </Pressable>

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { scheduleVisitReminder } from '@/lib/reminders';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { recordCompleteness, recordSections, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
@@ -8,7 +10,7 @@ import { useNoteAuthors, useRecord } from '@/lib/use-record';
 import { useClientGrants } from '@/lib/use-sharing';
 import { AccountCard } from '@/ui/account-card';
 import { Text } from '@/ui/components';
-import { Card, Overline, formatDate } from '@/ui/record';
+import { Card, Overline, PillButton, formatDate } from '@/ui/record';
 import { Ring } from '@/ui/ring';
 import { VisitNoteCard } from '@/ui/visit-note';
 import { fontFiles, useTheme } from '@/ui/theme';
@@ -26,6 +28,7 @@ export default function Home() {
   const grants = useClientGrants();
   const authors = useNoteAuthors();
   const name = user?.displayName ?? user?.email ?? '';
+  const [reminder, setReminder] = useState<string | null>(null);
 
   const profiles = (record.data ?? []).filter((e) => e.kind === 'profile');
   const filled = Object.fromEntries(profiles.map((e) => [e.section, e.data])) as Partial<Record<RecordSectionKey, SectionData>>;
@@ -83,6 +86,13 @@ export default function Home() {
                 <>
                   <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{(latest!.data as { service?: string }).service ?? 'Next visit'} due around {formatDate(due.toISOString())}</Text>
                   <Text variant="footnote" tone="secondary">{latest!.authorId ? authors.data?.get(latest!.authorId) ?? 'Your provider' : 'Your provider'} suggested {weeks} weeks</Text>
+                  <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                    <PillButton label="Remind me" onPress={async () => {
+                      const r = await scheduleVisitReminder(new Date(due), (latest!.data as { service?: string }).service ?? 'visit');
+                      setReminder({ scheduled: "We'll remind you 3 days before.", denied: 'Allow notifications in Settings to get a reminder.', past: 'That date has passed.', unsupported: 'Reminders work in the phone app.' }[r]);
+                    }} />
+                  </View>
+                  {reminder ? <Text variant="footnote" tone="secondary" style={{ marginTop: 6 }}>{reminder}</Text> : null}
                 </>
               ) : null}
               {activeShares.length ? <Text variant="footnote" style={{ color: t.colors.accent.text, marginTop: due ? 6 : 0 }}>✓ Record shared with {activeShares.map((g) => g.otherName ?? 'a provider').join(', ')}</Text> : null}

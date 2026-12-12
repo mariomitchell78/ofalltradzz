@@ -123,4 +123,5 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   });
   await b.close();
   console.log('errors', errors);
+  if (errors.length) process.exit(1);
 })();

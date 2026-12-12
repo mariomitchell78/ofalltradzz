@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 8: hardening)
+- Visit reminders: "Remind me" on the Home next-visit card schedules a local notification 3 days before the suggested date (no server push).
+- `purge_expired_sharing_data()` clears expired share codes, old redeem attempts and expired invites. Only staff or a server job can run it.
+- The data export now also includes your provider client list and the invites you sent. 3 more pgTAP tests (145 in total).
+- CI runs the 5 web end-to-end scripts in Chromium against a fresh web build and fails on any console error.
+
+### Fixed
+- The Supabase CI job failed because hosted Supabase blocks direct deletes from storage tables. The test now checks that the provider's delete has no effect.
+- Chips are now at least 44 points tall, so they are easier to tap.
+
 ### Added (Phase 2, slice 7: home with real data)
 - Client Home follows the prototype: greeting, a record card with a completeness ring and the next thing to add, Check in, Book and Add photo actions, the next visit (from the provider's come-back-in suggestion) and the latest note.
 - Provider Today: share, joined and invited counts, active shares with sensitivity and photo flags, and import prompts. The schedule and rebooking arrive with booking in Phase 3 and 4.
