@@ -71,3 +71,9 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 ## Design audit fixes
 - The design audit (separate thread) found 1 high and 6 medium bugs. Fixed here: push links for providers (with a new unit test, `apps/mobile/unit/`), own visit notes on the live backend (migration `20261217000300_qa_fixes`, pgTAP 05 +2), an "Add a visit note" button after a visit, profile saves that keep other changes when Live isn't possible yet, dates on visit rows, and the onboarding step label.
 - Left for Rio (design decisions, D-15 to D-17 in the defect log): address during a pending request, the Book screen's record-sharing line, and light mode.
+
+## Launch slice 6: store readiness (nothing submitted)
+- [Readiness checklist](store/readiness.md), [store listing](store/listing.md), [privacy labels and data safety](store/privacy-labels.md), and drafts of the [privacy policy](store/privacy-policy-draft.md) and [terms](store/terms-draft.md) for the lawyer.
+- `apps/mobile/eas.json`: a `pilot` internal build that follows the live channel, and a `production` store build on its own channel.
+- `app.json`: camera permission text covers every camera use, microphone blocked, export compliance answered.
+- Blocked on Rio: the logo for the icon and splash (the icon is still Expo's placeholder), the Apple and Google accounts (E4), the support email, and the lawyer review (E6).
