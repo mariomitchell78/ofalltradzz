@@ -1,10 +1,5 @@
-import { EmptyState, Screen, Text } from '@/ui/components';
+import { InboxScreen } from '@/ui/inbox';
 
-export default function ProInbox() {
-  return (
-    <Screen>
-      <Text variant="title1" accessibilityRole="header">Inbox</Text>
-      <EmptyState title="No messages yet" body="Client conversations will show here." />
-    </Screen>
-  );
+export default function ProviderInbox() {
+  return <InboxScreen side="provider" />;
 }

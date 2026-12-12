@@ -1,10 +1,5 @@
-import { EmptyState, Screen, Text } from '@/ui/components';
+import { InboxScreen } from '@/ui/inbox';
 
 export default function ClientInbox() {
-  return (
-    <Screen>
-      <Text variant="title1" accessibilityRole="header">Inbox</Text>
-      <EmptyState title="No messages yet" body="Messages with your providers will show here." />
-    </Screen>
-  );
+  return <InboxScreen side="client" />;
 }

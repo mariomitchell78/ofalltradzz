@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added (Phase 3, slice 6: messaging)
+- One-to-one threads between a client and a provider, opened only for a connected pair (a booking, a client-list link or a share). Start one from any appointment.
+- Text, appointment cards and photos (private `message-photos` bucket, members only). Live updates through Supabase Realtime, unread counts in the Inbox.
+- Block and report from the thread menu. Blocking stops messages and bookings both ways. Reports go to a staff-only queue. Sending is limited to 20 messages a minute.
+- Messages are written only through `send_message`, which checks membership, blocks and the rate limit. Messages never carry record data.
+- 22 pgTAP tests and a 4-step web end-to-end test.
+
 ### Added (Phase 3, slices 1 to 5 and 7: booking without payments)
 - Provider Studio: business profile (name, bio, city, specialties, cancellation policy), booking rules (approve each request or instant booking, minimum notice) and a Hidden or Live switch that requires a name, a service and hours.
 - Services with duration, buffer and a displayed price. No payments are taken.

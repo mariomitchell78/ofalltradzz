@@ -10,6 +10,8 @@ import { formatDay, formatTime, StatusTag } from '@/ui/booking';
 import { fontFiles, useTheme } from '@/ui/theme';
 import { shareAppointmentToCalendar } from '@/lib/calendar-file';
 import { scheduleAppointmentReminders } from '@/lib/reminders';
+import { messagingErrorMessage } from '@/lib/messaging';
+import { useOpenConversation } from '@/lib/use-messaging';
 
 /** One appointment, with the actions that fit the viewer's role and its status. */
 export default function AppointmentScreen() {
@@ -23,6 +25,7 @@ export default function AppointmentScreen() {
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const openConv = useOpenConversation();
   const a = (list.data ?? []).find((x) => x.id === id);
   const profile = useProviderProfile(a?.providerId);
 
@@ -64,6 +67,17 @@ export default function AppointmentScreen() {
           </View>
         </Card>
         {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
+        {(as === 'client' || a.clientId) && a.status !== 'declined' ? (
+          <Button label={`Message ${as === 'client' ? a.providerName : a.clientName}`} variant="secondary" loading={openConv.isPending} onPress={async () => {
+            setMsg(null);
+            try {
+              const conv = await openConv.mutateAsync({ otherId: as === 'client' ? a.providerId : a.clientId!, as });
+              router.push({ pathname: '/thread/[id]', params: { id: conv } });
+            } catch (e) {
+              setMsg({ tone: 'danger', text: messagingErrorMessage(e) });
+            }
+          }} />
+        ) : null}
 
         {as === 'provider' && a.status === 'pending' ? (
           <View style={{ gap: 10 }}>

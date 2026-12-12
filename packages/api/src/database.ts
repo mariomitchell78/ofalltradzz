@@ -12,6 +12,7 @@ type ShareDuration = 'visit' | '30d' | 'until_revoked';
 type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
 type PhotoAngle = 'front' | 'back' | 'left' | 'right';
 type InviteKind = 'claim' | 'stylist';
+type ReportReason = 'spam' | 'harassment' | 'inappropriate' | 'safety' | 'other';
 export type AppointmentStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed' | 'no_show';
 
 type Timestamp = string;
@@ -44,6 +45,10 @@ export type Database = {
       time_off: Table<{ id: string; provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note: string | null }, { provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note?: string | null }, never>;
       appointments: Table<{ id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: Timestamp; ends_at: Timestamp; blocked_until: Timestamp; status: AppointmentStatus; client_note: string | null; created_by: string | null; cancelled_by: string | null; cancel_reason: string | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
       appointment_status_history: Table<{ id: number; appointment_id: string; status: AppointmentStatus; starts_at: Timestamp; changed_by: string | null; note: string | null; created_at: Timestamp }, never, never>;
+      conversations: Table<{ id: string; client_id: string; provider_id: string; created_at: Timestamp; last_message_at: Timestamp | null }, never, never>;
+      messages: Table<{ id: string; conversation_id: string; sender_id: string | null; kind: 'text' | 'appointment' | 'photo'; body: string | null; appointment_id: string | null; photo_path: string | null; created_at: Timestamp }, never, never>;
+      conversation_reads: Table<{ conversation_id: string; user_id: string; last_read_at: Timestamp }, never, never>;
+      reports: Table<{ id: string; reporter_id: string | null; reported_id: string | null; conversation_id: string | null; message_id: string | null; reason: ReportReason; details: string | null; status: 'open' | 'actioned' | 'dismissed'; resolution_note: string | null; handled_by: string | null; handled_at: Timestamp | null; created_at: Timestamp }, never, never>;
       user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
       platform_settings: Table<{ key: string; value: Json; description: string; is_public: boolean; updated_at: Timestamp; updated_by: string | null }, { key: string; value: Json; description: string; is_public?: boolean }>;
       feature_flags: Table<{ key: string; enabled: boolean; rollout_percent: number; description: string; updated_at: Timestamp; updated_by: string | null }, { key: string; description: string; enabled?: boolean; rollout_percent?: number }>;
@@ -112,6 +117,12 @@ export type Database = {
       reschedule_booking: { Args: { p_id: string; p_starts_at: Timestamp }; Returns: AppointmentRow };
       finish_booking: { Args: { p_id: string; p_status: AppointmentStatus }; Returns: AppointmentRow };
       appointment_people: { Args: { p_ids: string[] }; Returns: { appointment_id: string; provider_name: string; client_name: string }[] };
+      open_conversation: { Args: { p_other: string; p_as: string }; Returns: string };
+      send_message: { Args: { p_conversation: string; p_body?: string | null; p_kind?: string; p_appointment?: string | null; p_photo_path?: string | null }; Returns: Database['public']['Tables']['messages']['Row'] };
+      mark_conversation_read: { Args: { p_conversation: string }; Returns: undefined };
+      list_conversations: { Args: Record<string, never>; Returns: { conversation_id: string; other_id: string; other_name: string; my_side: string; last_body: string | null; last_kind: string | null; last_at: Timestamp | null; unread: number; blocked: boolean }[] };
+      report_user: { Args: { p_reported: string; p_reason: ReportReason; p_details?: string | null; p_conversation?: string | null; p_message?: string | null }; Returns: string };
+      is_conversation_member: { Args: { p_conversation: string }; Returns: boolean };
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };
