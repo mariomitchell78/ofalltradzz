@@ -56,7 +56,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase link --project-ref "$PROJECT_REF" --debug 2>&1 | grep -viE "token|password|authorization|bearer"
+        run: supabase link --project-ref "$PROJECT_REF" --debug 2>&1 | grep -viE "token|password|authorization|bearer|postgres(ql)?://|apikey|secret"
         shell: bash -eo pipefail {0}
 
       - name: Dry run (lists pending migrations, changes nothing)
