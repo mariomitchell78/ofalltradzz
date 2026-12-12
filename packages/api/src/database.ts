@@ -1,9 +1,17 @@
 /**
- * Database types for the Phase 1 schema (supabase/migrations/2026121100*).
+ * Database types for supabase/migrations (Phase 1 identity, Phase 2 record).
  * Hand-written until a Supabase project exists; then replaced by
  * `supabase gen types typescript` in CI, which fails on drift.
  */
-import type { AppRole } from '@ofalltradzz/schemas';
+import type { AppRole, RecordSectionKey } from '@ofalltradzz/schemas';
+
+type AuthorRole = 'client' | 'provider';
+type EntrySource = 'client' | 'provider' | 'import';
+type EntryKind = 'profile' | 'note';
+type ShareDuration = 'visit' | '30d' | 'until_revoked';
+type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
+type PhotoAngle = 'front' | 'back' | 'left' | 'right';
+type InviteKind = 'claim' | 'stylist';
 
 type Timestamp = string;
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -25,16 +33,63 @@ export type Database = {
       platform_settings: Table<{ key: string; value: Json; description: string; is_public: boolean; updated_at: Timestamp; updated_by: string | null }, { key: string; value: Json; description: string; is_public?: boolean }>;
       feature_flags: Table<{ key: string; enabled: boolean; rollout_percent: number; description: string; updated_at: Timestamp; updated_by: string | null }, { key: string; description: string; enabled?: boolean; rollout_percent?: number }>;
       admin_audit_logs: Table<{ id: number; actor_id: string | null; action: string; target_table: string | null; target_id: string | null; before: Json | null; after: Json | null; reason: string | null; created_at: Timestamp }, never, never>;
+      beauty_records: Table<{ id: string; client_id: string; created_at: Timestamp; updated_at: Timestamp }, never, never>;
+      record_sections: Table<{ id: string; record_id: string; section_key: RecordSectionKey; is_flagged: boolean; created_at: Timestamp }, never, never>;
+      record_entries: Table<{ id: string; section_id: string; client_id: string; kind: EntryKind; author_id: string | null; author_role: AuthorRole; source: EntrySource; verified: boolean; current_version: number; archived_at: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
+      record_entry_versions: Table<{ id: string; entry_id: string; client_id: string; version: number; data: Json; note: string | null; author_id: string | null; author_role: AuthorRole; created_at: Timestamp }, never, never>;
+      share_codes: Table<{ id: string; client_id: string; sections: RecordSectionKey[]; include_photos: boolean; duration: ShareDuration; expires_at: Timestamp; used_at: Timestamp | null; grant_id: string | null; created_at: Timestamp }, never, never>;
+      share_grants: Table<{ id: string; client_id: string; provider_id: string; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; created_at: Timestamp }, never, never>;
+      share_grant_sections: Table<{ grant_id: string; section_key: RecordSectionKey }, never, never>;
+      access_logs: Table<{ id: number; grant_id: string | null; client_id: string; provider_id: string | null; action: AccessAction; sections: RecordSectionKey[]; created_at: Timestamp }, never, never>;
+      journey_entries: {
+        Row: { id: string; client_id: string; section_key: RecordSectionKey; taken_on: string; length_in: number | null; note: string | null; created_at: Timestamp };
+        Insert: { client_id: string; section_key?: RecordSectionKey; taken_on?: string; length_in?: number | null; note?: string | null };
+        Update: { taken_on?: string; length_in?: number | null; note?: string | null };
+        Relationships: [];
+      };
+      progress_photos: {
+        Row: { id: string; entry_id: string; client_id: string; angle: PhotoAngle; storage_path: string; created_at: Timestamp };
+        Insert: { entry_id: string; client_id: string; angle: PhotoAngle; storage_path: string };
+        Update: never;
+        Relationships: [{ foreignKeyName: 'progress_photos_entry_id_fkey'; columns: ['entry_id']; isOneToOne: false; referencedRelation: 'journey_entries'; referencedColumns: ['id'] }];
+      };
+      provider_clients: {
+        Row: { id: string; provider_id: string; display_name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite'; client_id: string | null; created_at: Timestamp };
+        Insert: { provider_id: string; display_name: string; email?: string | null; phone?: string | null; source: 'manual' };
+        Update: { display_name?: string; email?: string | null; phone?: string | null };
+        Relationships: [];
+      };
+      invites: Table<{ id: string; kind: InviteKind; inviter_id: string; provider_client_id: string | null; expires_at: Timestamp; accepted_at: Timestamp | null; created_at: Timestamp }, never, never>;
     };
-    Views: Record<string, never>;
+    Views: {
+      record_entries_current: { Row: { id: string; client_id: string; section_key: RecordSectionKey; is_flagged: boolean; kind: EntryKind; author_id: string | null; author_role: AuthorRole; source: EntrySource; verified: boolean; current_version: number; data: Json; note: string | null; created_at: Timestamp; updated_at: Timestamp }; Relationships: [] };
+    };
     Functions: {
       select_role: { Args: { p_role: AppRole }; Returns: undefined };
       has_app_role: { Args: { p_role: AppRole }; Returns: boolean };
       is_staff: { Args: Record<string, never>; Returns: boolean };
       admin_grant_role: { Args: { p_user: string; p_role: AppRole; p_reason: string }; Returns: undefined };
       admin_revoke_role: { Args: { p_user: string; p_role: AppRole; p_reason: string }; Returns: undefined };
+      save_record_entry: { Args: { p_section: RecordSectionKey; p_data: Json; p_note?: string | null; p_entry_id?: string | null; p_kind?: EntryKind }; Returns: string };
+      archive_record_entry: { Args: { p_entry_id: string }; Returns: undefined };
+      issue_share_code: { Args: { p_sections: RecordSectionKey[]; p_include_photos: boolean; p_duration: ShareDuration }; Returns: { code: string; expires_at: Timestamp }[] };
+      redeem_share_code: { Args: { p_code: string }; Returns: { grant_id: string; client_id: string; client_name: string | null; sections: RecordSectionKey[]; expires_at: Timestamp | null }[] };
+      revoke_share_grant: { Args: { p_grant: string }; Returns: undefined };
+      provider_read_record: { Args: { p_grant: string }; Returns: { entry_id: string; section_key: RecordSectionKey; is_flagged: boolean; kind: EntryKind; author_role: AuthorRole; source: EntrySource; version: number; data: Json; note: string | null; updated_at: Timestamp }[] };
+      provider_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; client_id: string; client_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean }[] };
+      client_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; provider_id: string; provider_name: string | null; business_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean; last_viewed_at: Timestamp | null; view_count: number }[] };
+      has_active_grant: { Args: { p_client: string; p_section: RecordSectionKey }; Returns: boolean };
+      export_my_data: { Args: Record<string, never>; Returns: Json };
+      provider_save_visit_note: { Args: { p_grant: string; p_section: RecordSectionKey; p_data: Json; p_entry_id?: string | null }; Returns: string };
+      record_note_authors: { Args: Record<string, never>; Returns: { author_id: string; name: string | null }[] };
+      provider_import_clients: { Args: { p_rows: Json }; Returns: { inserted: number; skipped: number }[] };
+      create_invite: { Args: { p_kind: InviteKind; p_provider_client?: string | null }; Returns: { code: string; expires_at: Timestamp }[] };
+      accept_invite: { Args: { p_code: string }; Returns: { kind: InviteKind; inviter_id: string; inviter_name: string | null }[] };
+      client_list_connections: { Args: Record<string, never>; Returns: { provider_id: string; provider_name: string | null; since: Timestamp }[] };
+      has_photo_grant: { Args: { p_client: string }; Returns: boolean };
+      provider_read_journey: { Args: { p_grant: string }; Returns: { entry_id: string; taken_on: string; length_in: number | null; note: string | null; photos: Json }[] };
     };
-    Enums: { app_role: AppRole };
+    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind };
     CompositeTypes: Record<string, never>;
   };
 };

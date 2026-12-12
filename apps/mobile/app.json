@@ -31,7 +31,23 @@
       "expo-secure-store",
       "expo-font",
       "expo-web-browser",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "OFALLTRADZZ uses the camera to scan a client's share code.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "OFALLTRADZZ lets you add progress photos to your private beauty record.",
+          "cameraPermission": "OFALLTRADZZ uses the camera for progress photos and to scan share codes.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

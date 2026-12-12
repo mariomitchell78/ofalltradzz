@@ -6,7 +6,7 @@ name: Publish to Expo Go
 
 on:
   push:
-    branches: [main, feat/phase-1-foundation]
+    branches: [main, feat/phase-1-foundation, feat/phase-2-record]
     paths:
       - apps/mobile/**
       - packages/**
@@ -86,5 +86,79 @@ jobs:
             lines.push(`Expo Go link: exp://u.expo.dev/${process.env.PROJECT_ID}/group/${g}`);
             lines.push("");
             for (const x of u) lines.push(`- ${x.platform}: runtime ${x.runtimeVersion}`);
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          '
+
+  # Same app, connected to the hosted Supabase test project. Uses only the
+  # project URL and the publishable key, both of which are public by design.
+  # Never the secret or service-role key.
+  publish-live:
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKENS: ${{ secrets.EXPO_TOKEN != '' && secrets.SUPABASE_ACCESS_TOKEN != '' }}
+      UPDATE_MESSAGE: ${{ inputs.message || github.event.head_commit.message || 'Live' }}
+      PROJECT_REF: krrspwqgaodqeewmivgr
+    steps:
+      - name: Check for tokens
+        if: env.HAS_TOKENS != 'true'
+        run: echo "::notice::Skipping the live publish. It needs EXPO_TOKEN and SUPABASE_ACCESS_TOKEN."
+      - uses: actions/checkout@v7
+        if: env.HAS_TOKENS == 'true'
+      - uses: pnpm/action-setup@v6
+        if: env.HAS_TOKENS == 'true'
+      - uses: actions/setup-node@v7
+        if: env.HAS_TOKENS == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: expo/expo-github-action@v9
+        if: env.HAS_TOKENS == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: env.HAS_TOKENS == 'true'
+      - run: pnpm turbo run build --filter=./packages/*
+        if: env.HAS_TOKENS == 'true'
+      - name: Get the publishable key
+        if: env.HAS_TOKENS == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -eo pipefail
+          code=$(curl -s -o "$RUNNER_TEMP/keys.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys")
+          if [ "$code" != 200 ]; then echo "api-keys returned $code"; head -c 300 "$RUNNER_TEMP/keys.json"; exit 1; fi
+          key=$(jq -r '([.[] | select(.type == "publishable")] + [.[] | select(.name == "anon")]) | .[0].api_key // empty' "$RUNNER_TEMP/keys.json")
+          rm -f "$RUNNER_TEMP/keys.json"
+          if [ -z "$key" ]; then echo "No publishable or anon key found"; exit 1; fi
+          case "$key" in sb_secret_*) echo "Refusing a secret key"; exit 1;; esac
+          echo "::add-mask::$key"
+          echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "EXPO_PUBLIC_SUPABASE_URL=https://$PROJECT_REF.supabase.co" >> "$GITHUB_ENV"
+      - name: Publish live update
+        if: env.HAS_TOKENS == 'true'
+        working-directory: apps/mobile
+        run: |
+          eas update --branch live --environment preview \
+            --message "$(printf %s "$UPDATE_MESSAGE" | head -n1)" --non-interactive --json > "$RUNNER_TEMP/update.json"
+          cat "$RUNNER_TEMP/update.json"
+      - name: No secret keys in the live bundle
+        if: env.HAS_TOKENS == 'true'
+        run: |
+          d=$(ls -d apps/mobile/dist 2>/dev/null || true)
+          if [ -n "$d" ]; then node scripts/check-client-secrets.mjs "$d"; else echo "No dist folder to scan"; fi
+      - name: Write links to the run summary
+        if: env.HAS_TOKENS == 'true'
+        working-directory: apps/mobile
+        run: |
+          export PROJECT_ID="$(node -p "require('./app.json').expo.extra.eas.projectId")"
+          node -e '
+            const u = require(process.env.RUNNER_TEMP + "/update.json");
+            const g = u[0].group;
+            const lines = ["## Live (Supabase) build in Expo Go", "", `Expo Go link: exp://u.expo.dev/${process.env.PROJECT_ID}/group/${g}`];
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
           '

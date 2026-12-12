@@ -13,6 +13,10 @@ if (dirs.length === 0) {
 }
 const JWT = /eyJ[A-Za-z0-9_-]{8,}\.(eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}/g;
 const SECRET_KEY = /sb_secret_[A-Za-z0-9_-]{20,}/g;
+// Hermes packs string literals back to back, so our own "sb_secret_" guard string can sit
+// next to an identifier (e.g. "sb_secret__fbBatchedBridgeConfig"). A real key body is random
+// base64url: it does not start with "_" and contains digits.
+const looksRandom = (body) => !body.startsWith('_') && /[0-9]/.test(body.slice(0, 32));
 const TEXT = /\.(js|mjs|cjs|html|json|map|hbc|txt|css)$/;
 
 let scanned = 0;
@@ -23,7 +27,7 @@ function walk(p) {
   if (!TEXT.test(p)) return;
   scanned++;
   const body = readFileSync(p, 'latin1');
-  for (const m of body.matchAll(SECRET_KEY)) findings.push(`${p}: Supabase secret key ${m[0].slice(0, 14)}…`);
+  for (const m of body.matchAll(SECRET_KEY)) if (looksRandom(m[0].slice(10))) findings.push(`${p}: Supabase secret key ${m[0].slice(0, 14)}…`);
   for (const m of body.matchAll(JWT)) {
     try {
       const payload = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8'));

@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 8: hardening)
+- Visit reminders: "Remind me" on the Home next-visit card schedules a local notification 3 days before the suggested date (no server push).
+- `purge_expired_sharing_data()` clears expired share codes, old redeem attempts and expired invites. Only staff or a server job can run it.
+- The data export now also includes your provider client list and the invites you sent. 3 more pgTAP tests (145 in total).
+- CI runs the 5 web end-to-end scripts in Chromium against a fresh web build and fails on any console error.
+
+### Fixed
+- Live build: after choosing a role, onboarding did not move on. The app read roles only from a token claim that the hosted project does not add yet. It now falls back to reading the person's own roles from the database, waits for them before leaving onboarding, and shows an error with the reason instead of failing silently.
+- The Supabase CI job failed because hosted Supabase blocks direct deletes from storage tables. The test now checks that the provider's delete has no effect.
+- Chips are now at least 44 points tall, so they are easier to tap.
+
+### Added (Phase 2, slice 7: home with real data)
+- Client Home follows the prototype: greeting, a record card with a completeness ring and the next thing to add, Check in, Book and Add photo actions, the next visit (from the provider's come-back-in suggestion) and the latest note.
+- Provider Today: share, joined and invited counts, active shares with sensitivity and photo flags, and import prompts. The schedule and rebooking arrive with booking in Phase 3 and 4.
+
+### Added (Phase 2, slice 6: import and invites)
+- Providers import a client list from CSV. The file is parsed on the phone (Square, contacts and spreadsheet headers), previewed, and only confirmed rows are saved, with a 2,000-row cap and duplicate emails skipped.
+- Claim-your-record invites (provider to client) and bring-your-stylist invites (client to provider): single-use, 30-day codes stored as hashes, shared through the phone's share sheet. Accepting links the two people but never shares record data.
+- Clients see which providers have them on their list. 17 pgTAP tests and 3 CSV parser tests.
+- Email delivery of invites needs an email provider, which is not set up yet, so codes go through the share sheet for now.
+
+### Added (Phase 2, slice 5: visit notes)
+- Providers with an active grant add structured visit notes (service, summary, products, formula, come back in N weeks) to a shared section. Notes are record entries labelled provider-entered. Corrections create new versions, and the client can hide a note but not rewrite it.
+- Client Visits tab shows visit history from notes. My Beauty shows notes per section, and the access log records each note written.
+- 13 pgTAP tests.
+
+### Fixed
+- Cached data from one account could show briefly after signing in as another account on the same phone. The cache is now cleared whenever the signed-in person changes.
+
+### Added (Phase 2, slice 4: hair journey)
+- Journey entries with date, length and note, and guided photos from four angles. Photos are resized and re-encoded to JPEG, which strips EXIF and GPS.
+- Private `progress-photos` storage bucket: owners manage their own folder. Providers can read only with an active grant that includes photos, and `provider_read_journey` logs each read.
+- Timeline with length change, side-by-side compare, a progress strip in My Beauty, and progress photos in the provider's shared view.
+- 16 pgTAP tests, including storage policies and revocation. The export now includes the journey, and account deletion also removes photo files.
+
+### Added (Phase 2, slice 3: privacy center)
+- Privacy screen: who can see your record (with view counts), turn off access, full access history, export as PDF or JSON, delete account.
+- `export_my_data()` returns profile, roles, every record version, shares and the access log. 8 pgTAP tests.
+- `delete-account` Edge Function (admin API, server side only, requires a confirmation phrase). Written but not yet deployed or tested against a live project.
+
+### Added (Phase 2, slice 2: sharing)
+- Share codes: 10 characters, 5 minutes, single use, stored only as a SHA-256 hash, shown as a QR and as text. Redeem attempts are rate limited per provider.
+- Share grants scoped by section, photo flag and duration (this visit, 30 days, until revoked). Revocation takes effect on the next read.
+- Providers read records only through `provider_read_record`, which checks the grant and writes an access log row on every read. The access log is append-only.
+- 33 pgTAP tests for sharing. Deliberately breaking the section scope or the revocation check fails them.
+- Screens: Share my record (client), Scan a client with camera or typed code (provider), the shared record view, and the provider client list.
+
+### Added (Phase 2, slice 1: beauty record)
+- Beauty record schema: records, sections (8 categories plus flagged sensitivities), entries with author and source, and an append-only version history. Writes go through `save_record_entry` and `archive_record_entry`.
+- 25 pgTAP tests: owner read and write, other clients, providers, admins and anon denied, history cannot be rewritten even by the database owner, account deletion still removes everything.
+- Typed field definitions and validation for every section in `@ofalltradzz/schemas`.
+- My Beauty screen, section editor, and per-entry history with changes highlighted, working in demo mode with on-device storage.
+- Expo Go preview also publishes from the Phase 2 branch.
+
 ### Added (Phase 1 foundation)
 - pnpm + Turborepo monorepo with Expo mobile, Next.js web and admin apps.
 - Design tokens package with dark and light schemes and WCAG contrast tests.

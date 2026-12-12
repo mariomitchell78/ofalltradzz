@@ -1,0 +1,4 @@
+Name,Email,Phone
+"Lee, Ana",ana@example.com,555-0101
+Krit,,555-0102
+Bad Row,not-an-email,
