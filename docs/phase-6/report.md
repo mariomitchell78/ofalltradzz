@@ -50,3 +50,8 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 - CI: Semgrep, `pnpm audit --audit-level high`, Dependabot, pinned third-party actions.
 - Open critical or high findings: none. 5 moderate advisories in Expo build-time dependencies remain, with no fix in the current SDK.
 - Needs Rio in the hosted dashboard: minimum password length 10.
+
+## Launch slice 3: QA pass
+- [Test plan](qa/test-plan.md), [phone checklist for Rio](qa/phone-checklist.md), and [defect log](qa/defects.md) (14 open: 2 high, both push and account deletion waiting on slice 2; 4 closed this phase).
+- CI now records which screens the browser tests open and prints the ones none reached: 54 of 55. The live camera is the only gap, because a browser can't run it.
+- New browser test `auth.web.cjs`: sign-up checks and the role choice.

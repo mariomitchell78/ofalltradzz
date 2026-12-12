@@ -88,11 +88,13 @@ jobs:
           node e2e/serve.cjs "$RUNNER_TEMP/web" &
           sleep 1
           mkdir -p e2e-shots
-          for t in record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign; do
+          export E2E_ROUTES="$RUNNER_TEMP/e2e-routes.txt"
+          for t in auth record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign; do
             echo "::group::$t"
-            node "e2e/$t.web.cjs"
+            node -r ./e2e/route-hook.cjs "e2e/$t.web.cjs"
             echo "::endgroup::"
           done
+          node e2e/route-coverage.cjs "$E2E_ROUTES" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "::group::booking page"
           NODE_PATH="$PWD/node_modules" node ../booking-page/page.test.cjs
           echo "::endgroup::"
