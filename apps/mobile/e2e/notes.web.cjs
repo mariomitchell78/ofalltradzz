@@ -65,6 +65,22 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByRole('button', { name: 'Privacy' }).click();
     await p.getByText('nafeeza added a visit note').first().waitFor();
   });
+  await step('home shows the record ring, next visit and latest note', async () => {
+    await p.goBack();
+    await p.getByText('Home', { exact: true }).last().click();
+    await p.getByText('Your beauty record').waitFor();
+    await p.getByText(/Retwist due around/).waitFor();
+    await p.getByText('Latest note').waitFor();
+    await p.getByText(/Record shared with nafeeza/).waitFor();
+  });
+  await shot(p, 'client-home');
+  await step('provider Today lists the active share', async () => {
+    await signOut('Home');
+    await signIn('nafeeza@example.com');
+    await p.getByText('Shared with you now').first().waitFor();
+    await p.getByText('Sensitivity flag').first().waitFor();
+  });
+  await shot(p, 'provider-today');
   await b.close();
   console.log('errors', errors);
 })();

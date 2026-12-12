@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 7: home with real data)
+- Client Home follows the prototype: greeting, a record card with a completeness ring and the next thing to add, Check in, Book and Add photo actions, the next visit (from the provider's come-back-in suggestion) and the latest note.
+- Provider Today: share, joined and invited counts, active shares with sensitivity and photo flags, and import prompts. The schedule and rebooking arrive with booking in Phase 3 and 4.
+
 ### Added (Phase 2, slice 6: import and invites)
 - Providers import a client list from CSV. The file is parsed on the phone (Square, contacts and spreadsheet headers), previewed, and only confirmed rows are saved, with a 2,000-row cap and duplicate emails skipped.
 - Claim-your-record invites (provider to client) and bring-your-stylist invites (client to provider): single-use, 30-day codes stored as hashes, shared through the phone's share sheet. Accepting links the two people but never shares record data.

@@ -6,7 +6,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   const errors = [];
   p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   p.on('pageerror', (e) => errors.push(String(e)));
-  const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, String(e).split('\n')[0]); await shot(p, 'fail'); console.log((await p.locator('body').innerText()).slice(0, 800)); await b.close(); process.exit(1); } };
+  const step = async (name, fn) => { try { await fn(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, String(e).split('\n').slice(0,14).join(' | ')); await shot(p, 'fail'); console.log((await p.locator('body').innerText()).slice(0, 800)); await b.close(); process.exit(1); } };
   const signIn = async (email, role) => {
     await p.getByLabel('Email').last().fill(email);
     await p.getByLabel('Password').last().fill('password123');
@@ -70,8 +70,8 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   });
   await step('client appears in the provider client list', async () => {
     await p.getByRole('button', { name: 'Back' }).click();
-    await p.getByText('Shared with you now').waitFor();
-    await p.getByText('alice', { exact: true }).waitFor();
+    await p.getByText('Shared with you now').last().waitFor();
+    await p.getByText('alice', { exact: true }).last().waitFor();
   });
   await shot(p, 'provider-clients');
   await step('client sees who looked, in Privacy', async () => {
