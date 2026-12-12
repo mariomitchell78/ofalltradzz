@@ -106,6 +106,18 @@ export async function setReviewHidden(form: FormData) {
   revalidatePath('/reviews');
 }
 
+/** Approve or reject a license submission. Admins only; approval sets the verified badge. */
+export async function reviewLicense(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const approve = form.get('approve') === 'true';
+  const note = String(form.get('note') ?? '').trim();
+  if (!id || note.length < 3) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_review_license', { p_id: id, p_approve: approve, p_note: note });
+  revalidatePath('/licenses');
+  revalidatePath('/providers');
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

@@ -8,7 +8,10 @@
 - Ratings on Discover and on provider profiles. Discover now sorts providers whose specialties match your record first, then by rating.
 - Provider portfolio: up to 30 public photos with a caption and service, and the provider must confirm the client agreed. Shown on the profile and as the Discover thumbnail.
 - "Year you started" on the provider profile, shown as years of experience.
-- The data export is now version 6 and includes reviews and portfolio entries.
+- Verified badge: providers send their state, license type, number and a photo. An admin checks it with the state board and approves or rejects it on the admin License checks page, and each decision is audited. The photo is private to the provider and staff.
+- Visit reminder details on an upcoming visit: "I'll be there" (shown to the provider), "Before you go" with the service's prep note, record-shared status and a journey photo shortcut, plus the studio address and Directions. Only clients with an upcoming booking can see the address.
+- Providers can add a studio address, arrival tips and a "before you come" note for each service.
+- The data export is now version 7 and includes reviews, portfolio entries and license submissions.
 
 ### Added (Phase 6 slice A: testing kit, test project only)
 - Testing kit, switched on only by the test project's seed (`testing.enabled`); off in production and in demo mode.

@@ -38,16 +38,16 @@ export type Database = {
       provider_profiles: Table<
         { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; country: string; is_public: boolean; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; verified_at: Timestamp | null; verified_by: string | null; handle: string | null; started_year: number | null; created_at: Timestamp; updated_at: Timestamp },
         never,
-        { business_name?: string | null; bio?: string | null; city?: string | null; region?: string | null; country?: string; is_public?: boolean; specialties?: RecordSectionKey[]; cancellation_policy?: string | null; timezone?: string; instant_book?: boolean; min_notice_minutes?: number; booking_window_days?: number; handle?: string | null; started_year?: number | null }
+        { business_name?: string | null; bio?: string | null; city?: string | null; region?: string | null; country?: string; is_public?: boolean; specialties?: RecordSectionKey[]; cancellation_policy?: string | null; timezone?: string; instant_book?: boolean; min_notice_minutes?: number; booking_window_days?: number; handle?: string | null; started_year?: number | null; address_line?: string | null; arrival_note?: string | null }
       >;
       services: Table<
-        { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; created_at: Timestamp; updated_at: Timestamp },
-        { provider_id: string; name: string; description?: string | null; category?: RecordSectionKey | null; duration_minutes: number; buffer_minutes?: number; price_cents?: number | null; price_from?: boolean; active?: boolean; sort?: number },
-        { name?: string; description?: string | null; category?: RecordSectionKey | null; duration_minutes?: number; buffer_minutes?: number; price_cents?: number | null; price_from?: boolean; active?: boolean; sort?: number; updated_at?: Timestamp }
+        { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; prep_note: string | null; created_at: Timestamp; updated_at: Timestamp },
+        { provider_id: string; name: string; prep_note?: string | null; description?: string | null; category?: RecordSectionKey | null; duration_minutes: number; buffer_minutes?: number; price_cents?: number | null; price_from?: boolean; active?: boolean; sort?: number },
+        { name?: string; description?: string | null; category?: RecordSectionKey | null; duration_minutes?: number; buffer_minutes?: number; price_cents?: number | null; price_from?: boolean; active?: boolean; sort?: number; prep_note?: string | null; updated_at?: Timestamp }
       >;
       availability_rules: Table<{ id: string; provider_id: string; weekday: number; start_time: string; end_time: string }, never, never>;
       time_off: Table<{ id: string; provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note: string | null }, { provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note?: string | null }, never>;
-      appointments: Table<{ id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: Timestamp; ends_at: Timestamp; blocked_until: Timestamp; status: AppointmentStatus; client_note: string | null; created_by: string | null; cancelled_by: string | null; cancel_reason: string | null; price_cents: number | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
+      appointments: Table<{ id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: Timestamp; ends_at: Timestamp; blocked_until: Timestamp; status: AppointmentStatus; client_note: string | null; created_by: string | null; cancelled_by: string | null; cancel_reason: string | null; price_cents: number | null; client_confirmed_at: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
       appointment_status_history: Table<{ id: number; appointment_id: string; status: AppointmentStatus; starts_at: Timestamp; changed_by: string | null; note: string | null; created_at: Timestamp }, never, never>;
       conversations: Table<{ id: string; client_id: string; provider_id: string; created_at: Timestamp; last_message_at: Timestamp | null }, never, never>;
       messages: Table<{ id: string; conversation_id: string; sender_id: string | null; kind: 'text' | 'appointment' | 'photo'; body: string | null; appointment_id: string | null; photo_path: string | null; created_at: Timestamp }, never, never>;
@@ -71,6 +71,7 @@ export type Database = {
         { id: string; provider_id: string; storage_path: string; caption?: string | null; category?: RecordSectionKey | null; consent_confirmed: boolean },
         { caption?: string | null; category?: RecordSectionKey | null }
       >;
+      license_submissions: Table<{ id: string; provider_id: string; state: string; license_type: string; license_number: string; photo_path: string | null; insured: boolean; status: 'pending' | 'approved' | 'rejected'; staff_note: string | null; reviewed_by: string | null; reviewed_at: Timestamp | null; created_at: Timestamp }, never, never>;
       feedback: Table<{ id: string; user_id: string | null; screen: string | null; note: string; app_version: string | null; platform: 'ios' | 'android' | 'web' | null; status: 'new' | 'seen' | 'fixed'; created_at: Timestamp }, never, never>;
       test_sample_accounts: Table<{ user_id: string; created_at: Timestamp }, never, never>;
       user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
@@ -190,6 +191,12 @@ export type Database = {
       my_reviewable_visits: { Args: Record<string, never>; Returns: { appointment_id: string; provider_id: string; business_name: string | null; service_name: string; starts_at: Timestamp; review_id: string | null; rating: number | null; body: string | null; tags: string[] | null }[] };
       admin_hide_review: { Args: { p_id: string; p_hide: boolean; p_reason: string }; Returns: undefined };
       admin_list_reviews: { Args: { p_hidden?: boolean | null }; Returns: { id: string; created_at: Timestamp; business_name: string | null; reviewer: string | null; rating: number; body: string | null; reply: string | null; hidden_at: Timestamp | null; hidden_reason: string | null }[] };
+      submit_license: { Args: { p_state: string; p_type: string; p_number: string; p_photo_path?: string | null; p_insured?: boolean }; Returns: string };
+      admin_list_license_submissions: { Args: { p_status?: string | null }; Returns: { id: string; provider_id: string; business_name: string | null; display_name: string | null; state: string; license_type: string; license_number: string; photo_path: string | null; insured: boolean; status: 'pending' | 'approved' | 'rejected'; staff_note: string | null; created_at: Timestamp; verified: boolean }[] };
+      admin_review_license: { Args: { p_id: string; p_approve: boolean; p_note: string }; Returns: undefined };
+      appointment_details: { Args: { p_appointment: string }; Returns: { address_line: string | null; arrival_note: string | null; prep_note: string | null; client_confirmed_at: Timestamp | null; record_shared: boolean }[] };
+      my_studio_details: { Args: Record<string, never>; Returns: { address_line: string | null; arrival_note: string | null }[] };
+      confirm_attendance: { Args: { p_appointment: string }; Returns: undefined };
       admin_set_feedback_status: { Args: { p_id: string; p_status: 'new' | 'seen' | 'fixed' }; Returns: undefined };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };

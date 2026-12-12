@@ -34,6 +34,7 @@ export default function Studio() {
       <Row href="/business/services" title="Services" detail={activeServices ? `${activeServices} offered` : 'Add what you offer'} done={activeServices > 0} />
       <Row href="/business/hours" title="Hours and time off" detail={hourBlocks ? `${hourBlocks} weekly ${hourBlocks === 1 ? 'block' : 'blocks'}` : 'Set when clients can book'} done={hourBlocks > 0} />
       <Overline>Grow</Overline>
+      <Row href="/business/verify" title="Verified badge" detail={p?.verified ? 'Verified' : 'Send your license to get the badge'} done={!!p?.verified} />
       <Row href="/business/portfolio" title="Portfolio" detail="Photos of your work on your profile and in Discover" done={false} />
       <Row href="/business/reviews" title="Reviews" detail="See what clients said and reply" done={false} />
       <Row href="/business/link" title="Booking link and QR code" detail={p?.handle ? `Your link: /p/#${p.handle}` : 'Get a link clients can open to book you'} done={!!p?.handle} />

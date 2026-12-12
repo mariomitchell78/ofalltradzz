@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Linking, Platform, ScrollView, View } from 'react-native';
+import { useConfirmAttendance, useVisitDetails, visitErrorMessage } from '@/lib/visit';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { bookingErrorMessage, isUpcoming, statusLabel } from '@/lib/booking';
@@ -30,6 +31,8 @@ export default function AppointmentScreen() {
   const openConv = useOpenConversation();
   const a = (list.data ?? []).find((x) => x.id === id);
   const profile = useProviderProfile(a?.providerId);
+  const details = useVisitDetails(a && a.clientId ? a.id : undefined);
+  const confirm = useConfirmAttendance();
 
   if (list.isLoading) return <Loading />;
   if (!a) {
@@ -69,6 +72,38 @@ export default function AppointmentScreen() {
           </View>
         </Card>
         {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
+        {as === 'provider' && upcoming && details.data?.clientConfirmedAt ? <Banner tone="success">{a.clientName} confirmed they're coming.</Banner> : null}
+        {as === 'client' && upcoming && a.status === 'confirmed' ? (
+          details.data?.clientConfirmedAt
+            ? <Banner tone="success">You told {a.providerName} you'll be there.</Banner>
+            : <Button label="I'll be there" loading={confirm.isPending} onPress={() => void confirm.mutateAsync(a.id).then(() => setMsg(null)).catch((e) => setMsg({ tone: 'danger', text: visitErrorMessage(e) }))} />
+        ) : null}
+        {as === 'client' && upcoming && details.data ? (
+          <Card>
+            <View style={{ gap: 8 }}>
+              <Overline>Before you go</Overline>
+              {details.data.prepNote ? <Text>{details.data.prepNote}</Text> : null}
+              <Text tone={details.data.recordShared ? 'primary' : 'secondary'}>{details.data.recordShared ? `Record shared with ${a.providerName}` : 'Your record is not shared yet. Share it at check-in.'}</Text>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {!details.data.recordShared ? <PillButton label="Share my record" onPress={() => router.push('/share')} /> : null}
+                <PillButton label="Take this week's journey photos" onPress={() => router.push('/journey/new')} />
+              </View>
+            </View>
+          </Card>
+        ) : null}
+        {as === 'client' && upcoming && details.data?.addressLine ? (
+          <Card>
+            <View style={{ gap: 8 }}>
+              <Overline>Where</Overline>
+              <Text>{details.data.addressLine}</Text>
+              {details.data.arrivalNote ? <Text variant="footnote" tone="secondary">{details.data.arrivalNote}</Text> : null}
+              <PillButton label="Directions" onPress={() => {
+                const q = encodeURIComponent(details.data!.addressLine!);
+                void Linking.openURL(Platform.OS === 'ios' ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
+              }} />
+            </View>
+          </Card>
+        ) : null}
         {(as === 'client' || a.clientId) && a.status !== 'declined' ? (
           <Button label={`Message ${as === 'client' ? a.providerName : a.clientName}`} variant="secondary" loading={openConv.isPending} onPress={async () => {
             setMsg(null);
@@ -110,7 +145,7 @@ export default function AppointmentScreen() {
 
         {as === 'client' && a.status === 'confirmed' && upcoming ? (
           <View style={{ gap: 10 }}>
-            <Button label="Add to calendar" variant="secondary" onPress={() => shareAppointmentToCalendar({ id: a.id, title: `${a.serviceName} with ${a.providerName}`, start: new Date(a.startsAt), end: new Date(a.endsAt), location: [profile.data?.city, profile.data?.region].filter(Boolean).join(', ') || null })} />
+            <Button label="Add to calendar" variant="secondary" onPress={() => shareAppointmentToCalendar({ id: a.id, title: `${a.serviceName} with ${a.providerName}`, start: new Date(a.startsAt), end: new Date(a.endsAt), location: details.data?.addressLine ?? ([profile.data?.city, profile.data?.region].filter(Boolean).join(', ') || null) })} />
             <Button label="Remind me" variant="secondary" onPress={async () => {
               const r = await scheduleAppointmentReminders(new Date(a.startsAt), a.serviceName, a.providerName);
               setMsg({ tone: r === 'scheduled' ? 'success' : 'danger', text: { scheduled: "We'll remind you the evening before and 2 hours before.", denied: 'Allow notifications in Settings to get reminders.', past: 'It is too close to remind you.', unsupported: 'Reminders work in the phone app.' }[r] });
