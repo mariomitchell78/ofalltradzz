@@ -67,3 +67,7 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 - New CI scan (`a11y.web.cjs`): axe-core WCAG 2.1 A/AA and touch target sizes on 24 screens in dark and light mode. The first run found 31 problems; all are fixed and the scan now passes.
 - Fixes include a shared `SwitchRow` (whole-row targets), on/off states for screen readers, section tabs, day names that match what is shown, a dark-mode text color bug in multi-line fields, and two light-mode contrast fixes.
 - Waiting on Rio: A1, a stronger outline color for text fields and switches (WCAG 1.4.11).
+
+## Design audit fixes
+- The design audit (separate thread) found 1 high and 6 medium bugs. Fixed here: push links for providers (with a new unit test, `apps/mobile/unit/`), own visit notes on the live backend (migration `20261217000300_qa_fixes`, pgTAP 05 +2), an "Add a visit note" button after a visit, profile saves that keep other changes when Live isn't possible yet, dates on visit rows, and the onboarding step label.
+- Left for Rio (design decisions, D-15 to D-17 in the defect log): address during a pending request, the Book screen's record-sharing line, and light mode.

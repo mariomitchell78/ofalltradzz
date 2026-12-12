@@ -37,7 +37,7 @@ export default function BusinessProfile() {
   const [instant, setInstant] = useState(false);
   const [notice, setNotice] = useState(120);
   const [isPublic, setIsPublic] = useState(false);
-  const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'success' | 'warning' | 'danger'; text: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -67,16 +67,21 @@ export default function BusinessProfile() {
 
   async function onSave() {
     setMsg(null);
-    if (isPublic && missing.length) return setMsg({ tone: 'danger', text: `To go live, add ${missing.join(', ')} first.` });
+    // Not ready to go live yet: still save everything else, and keep the profile hidden.
+    const blocked = isPublic && missing.length > 0;
+    const live = isPublic && !blocked;
     const year = since.trim() ? Number(since.trim()) : null;
     if (year != null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear())) return setMsg({ tone: 'danger', text: 'Enter the year you started as four digits, like 2016.' });
     try {
       await save.mutateAsync({
         businessName: name.trim() || null, bio: bio.trim() || null, city: city.trim() || null, region: region.trim() || null,
-        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic, startedYear: year,
+        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic: live, startedYear: year,
       });
       await saveStudio.mutateAsync({ addressLine: address.trim() || null, arrivalNote: arrival.trim() || null });
-      setMsg({ tone: 'success', text: isPublic ? 'Saved. Your profile is live.' : 'Saved. Your profile is hidden from clients.' });
+      if (blocked) {
+        setIsPublic(false);
+        setMsg({ tone: 'warning', text: `Saved, but still hidden. To go live, add ${missing.join(', ')}.` });
+      } else setMsg({ tone: 'success', text: live ? 'Saved. Your profile is live.' : 'Saved. Your profile is hidden from clients.' });
     } catch (e) {
       setMsg({ tone: 'danger', text: `We could not save your profile. (${(e as Error).message})` });
     }

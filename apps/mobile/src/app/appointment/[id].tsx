@@ -15,6 +15,7 @@ import { messagingErrorMessage } from '@/lib/messaging';
 import { useOpenConversation } from '@/lib/use-messaging';
 import { RebookCard } from '@/ui/rebook';
 import { PillButton } from '@/ui/record';
+import { useProviderGrants } from '@/lib/use-sharing';
 
 /** One appointment, with the actions that fit the viewer's role and its status. */
 export default function AppointmentScreen() {
@@ -25,6 +26,7 @@ export default function AppointmentScreen() {
   const list = useAppointments(as);
   const history = useAppointmentHistory(id);
   const actions = useBookingActions();
+  const grants = useProviderGrants();
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
@@ -127,7 +129,7 @@ export default function AppointmentScreen() {
           <View style={{ gap: 10 }}>
             <Overline>At the visit</Overline>
             <Button label="Check in with their code" onPress={() => router.push('/scan')} />
-            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. Add a visit note from their shared record.')} />
+            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. You can add a visit note below.')} />
             <Button label="Mark no-show" variant="secondary" onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'no_show' }), 'Marked as a no-show.')} />
           </View>
         ) : null}
@@ -135,6 +137,12 @@ export default function AppointmentScreen() {
         {as === 'provider' && a.status === 'completed' ? (
           <>
             <RebookCard a={a} />
+            {(() => {
+              const g = a.clientId ? (grants.data ?? []).find((x) => x.isActive && x.otherId === a.clientId) : undefined;
+              return g
+                ? <Button label="Add a visit note" onPress={() => router.push({ pathname: '/shared/[grant]', params: { grant: g.id } })} />
+                : a.clientId ? <Text variant="footnote" tone="secondary">To add a visit note, ask {a.clientName} to share their record with you.</Text> : null;
+            })()}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {a.providerClientId ? <PillButton label="Add formula" onPress={() => router.push({ pathname: '/clients/formula', params: { pc: a.providerClientId!, appt: a.id } })} /> : null}
               {a.clientId ? <PillButton label="Before and after" onPress={() => router.push({ pathname: '/business/before-after', params: { client: a.clientId!, name: a.clientName, appt: a.id } })} /> : null}

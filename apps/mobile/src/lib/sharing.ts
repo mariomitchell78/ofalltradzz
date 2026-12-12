@@ -61,10 +61,10 @@ const supabaseSharing: SharingApi = {
     if (error) throw error;
     return (data ?? []).map((g) => ({ id: g.grant_id, otherId: g.client_id, otherName: g.client_name, sections: g.sections ?? [], includePhotos: g.include_photos, duration: g.duration, startsAt: g.starts_at, expiresAt: g.expires_at, revokedAt: g.revoked_at, isActive: g.is_active }));
   },
-  async providerRead(_p, grantId) {
+  async providerRead(providerId, grantId) {
     const { data, error } = await supabase.rpc('provider_read_record', { p_grant: grantId });
     if (error) throw error;
-    return (data ?? []).map((r) => ({ id: r.entry_id, clientId: '', section: r.section_key, kind: r.kind, authorRole: r.author_role, source: r.source, version: r.version, data: r.data as RecordEntry['data'], note: r.note, updatedAt: r.updated_at }));
+    return (data ?? []).map((r) => ({ id: r.entry_id, clientId: '', section: r.section_key, kind: r.kind, authorRole: r.author_role, source: r.source, version: r.version, data: r.data as RecordEntry['data'], note: r.note, updatedAt: r.updated_at, authorId: r.is_mine ? providerId : null }));
   },
   async clientGrants() {
     const { data, error } = await supabase.rpc('client_list_grants');

@@ -50,7 +50,6 @@ export default function Onboarding() {
 
   return (
     <Screen>
-      <Text variant="caption" tone="secondary">Step 1 of 3</Text>
       <Text variant="title1" accessibilityRole="header">How will you use OFALLTRADZZ?</Text>
       <Text tone="secondary">You can add the other role later.</Text>
       {error && <Banner tone="danger">{error}</Banner>}
@@ -61,7 +60,8 @@ export default function Onboarding() {
             <Pressable
               key={c.role}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
               onPress={() => setRole(c.role)}
               style={{ padding: 16, borderRadius: t.radius.lg, borderWidth: 1, borderColor: selected ? t.colors.accent.fill : t.colors.border.default, backgroundColor: selected ? t.colors.accent.tint : t.colors.surface[2], gap: 4 }}
             >

@@ -17,6 +17,10 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | D-12 | Low | Push | Expo push receipts aren't checked, only the first ticket | Slice 2 |
 | D-13 | Info | Dependencies | 5 moderate advisories in Expo build-time packages | Dependabot, next Expo SDK |
 | D-14 | Info | Settings | Hosted minimum password length is 6; the app requires 10 | Rio, in the Supabase dashboard |
+| D-15 | Medium | Design | The address shows while a booking is still a pending request (design shows it only once confirmed) | Rio's decision |
+| D-16 | Medium | Design | Book says the record isn't shared yet; the design says it goes with you | Rio's decision |
+| D-17 | Low | Design | Light mode follows the phone setting; the design is dark only | Rio's decision |
+| D-18 | Medium | Accessibility | Text field and switch outlines are under 3:1 (WCAG 1.4.11) | Rio's decision A1 |
 
 ## Closed in Phase 6
 
@@ -28,3 +32,10 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | C-04 | Medium | Third-party GitHub Actions weren't pinned to a commit | Slice 1, PR 8 |
 | C-05 | High | Appointment and client lists were silently cut off at 1,000 rows by the hosted API | Slice 4, PR 8 |
 | C-06 | Medium | The app downloaded every appointment ever, and 41 foreign keys had no index | Slice 4, PR 8 |
+| C-07 | High | Tapping a booking push as a provider opened the client view ("Not found") | Design audit fix, PR 8 |
+| C-08 | Medium | A provider's own visit notes showed as "Another provider", with no Correct button, on the live backend | Design audit fix, PR 8 |
+| C-09 | Medium | After "Mark completed" there was no way to add the visit note from the visit | Design audit fix, PR 8 |
+| C-10 | Medium | Saving a profile set to Live before a service and hours existed threw away every other change | Design audit fix, PR 8 |
+| C-11 | Medium | Visit rows showed only the weekday, with no date | Design audit fix, PR 8 |
+| C-12 | Low | Onboarding said "Step 1 of 3" with no steps 2 and 3 | Design audit fix, PR 8 |
+| C-13 | Medium | 31 accessibility problems from the first automated scan | Slice 5, PR 8 |

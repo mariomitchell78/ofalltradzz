@@ -32,6 +32,8 @@ jobs:
       - run: pnpm turbo run build typecheck lint test
       - name: Push sender logic (notify Edge Function)
         run: node --test --experimental-strip-types supabase/functions/notify/lib.test.ts
+      - name: Mobile pure logic (notification links)
+        run: node --test --experimental-strip-types apps/mobile/unit/*.test.ts
       - name: Bundle the mobile app (iOS and Android JS)
         run: |
           pnpm --filter @ofalltradzz/mobile exec expo export --platform ios --output-dir "$RUNNER_TEMP/expo-ios"

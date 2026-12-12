@@ -37,9 +37,9 @@ export function AppointmentRow({ a, as }: { a: Appointment; as: 'client' | 'prov
       onPress={() => router.push({ pathname: '/appointment/[id]', params: { id: a.id, as } })}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 14, padding: 14, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: a.status === 'pending' ? 'rgba(245,181,74,0.45)' : t.colors.border.default, opacity: pressed ? 0.85 : 1 })}
     >
-      <View style={{ width: 64 }}>
+      <View style={{ width: 84 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.display }}>{formatTime(a.startsAt)}</Text>
-        <Text variant="footnote" tone="secondary">{formatDay(a.startsAt).split(',')[0]}</Text>
+        <Text variant="footnote" tone="secondary">{formatDay(a.startsAt)}</Text>
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{a.serviceName}</Text>
