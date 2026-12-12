@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { backend, isDemo } from '@/lib/backend';
@@ -9,13 +10,27 @@ import { useTheme } from './theme';
 export function AccountCard({ current }: { current: 'client' | 'provider' }) {
   const t = useTheme();
   const { user } = useAuth();
-  if (!user) return null;
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const other = current === 'client' ? 'provider' : 'client';
-  const hasOther = user.roles.includes(other);
+  const hasOther = !!user?.roles.includes(other);
+
+  // Adding a role refreshes the session; navigate once the new role shows up.
+  useEffect(() => {
+    if (waiting && hasOther) {
+      setWaiting(false);
+      router.replace(other === 'provider' ? '/pro/today' : '/home');
+    }
+  }, [waiting, hasOther, other]);
+
+  if (!user) return null;
 
   async function switchRole() {
-    if (!hasOther) await backend.selectRole(other);
-    router.replace(other === 'provider' ? '/pro/today' : '/home');
+    setError(null);
+    if (hasOther) return router.replace(other === 'provider' ? '/pro/today' : '/home');
+    const message = await backend.selectRole(other);
+    if (message) return setError(message);
+    setWaiting(true);
   }
 
   return (
@@ -27,6 +42,7 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
         label={other === 'provider' ? (hasOther ? 'Switch to provider view' : 'I also provide services') : (hasOther ? 'Switch to client view' : 'I also get services')}
         onPress={switchRole}
       />
+      {error ? <Banner tone="danger">{error}</Banner> : null}
       <Button variant="secondary" label="Sign out" onPress={() => backend.signOut().then(() => router.replace('/sign-in'))} />
     </View>
   );

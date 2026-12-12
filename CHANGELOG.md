@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added (Phase 3, slices 1 to 5 and 7: booking without payments)
+- Provider Studio: business profile (name, bio, city, specialties, cancellation policy), booking rules (approve each request or instant booking, minimum notice) and a Hidden or Live switch that requires a name, a service and hours.
+- Services with duration, buffer and a displayed price. No payments are taken.
+- Weekly hours and time off. `bookable_slots` turns them into open times every 15 minutes in the provider's time zone, skipping booked times, buffers and time off.
+- Booking: clients request a time (or book instantly), providers approve or decline, either side moves or cancels with the policy shown first, and providers mark completed or no-show. Providers can also book anyone on their client list at any free time.
+- Double booking is impossible: a database exclusion constraint rejects overlapping live appointments, including buffers. Every change is kept in an append-only history.
+- Provider Calendar and Today show requests and the day's schedule. Client Home shows the next appointment, Visits lists upcoming and past ones, and appointments can be added to a calendar app (.ics) with local reminders the evening before and 2 hours before.
+- Find a provider: a plain directory of live profiles, filtered by specialty and city.
+- Blocking: a blocked client cannot book the provider who blocked them.
+- 34 pgTAP tests, 4 unit tests and a 7-step web end-to-end test for booking.
+
+### Fixed
+- Switching to the other role from the account card could bounce back on the live build before the new role loaded. It now waits for the role and shows an error if saving fails.
+
 ### Added (Phase 2, slice 8: hardening)
 - Visit reminders: "Remind me" on the Home next-visit card schedules a local notification 3 days before the suggested date (no server push).
 - `purge_expired_sharing_data()` clears expired share codes, old redeem attempts and expired invites. Only staff or a server job can run it.

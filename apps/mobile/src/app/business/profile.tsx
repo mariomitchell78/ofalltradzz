@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { sectionByKey, serviceCategories, type RecordSectionKey } from '@ofalltradzz/schemas';
+import { useHours, useProviderProfile, useSaveProfile, useServices } from '@/lib/use-booking';
+import { Banner, Button, Text, TextField } from '@/ui/components';
+import { Card, Chip, Header, Overline } from '@/ui/record';
+import { useTheme } from '@/ui/theme';
+
+const notices = [
+  { label: 'No notice', mins: 0 },
+  { label: '2 hours', mins: 120 },
+  { label: '1 day', mins: 1440 },
+  { label: '2 days', mins: 2880 },
+];
+
+/** Business profile: what clients see, and the rules for booking. */
+export default function BusinessProfile() {
+  const t = useTheme();
+  const profile = useProviderProfile();
+  const services = useServices();
+  const hours = useHours();
+  const save = useSaveProfile();
+  const [name, setName] = useState('');
+  const [bio, setBio] = useState('');
+  const [city, setCity] = useState('');
+  const [region, setRegion] = useState('');
+  const [policy, setPolicy] = useState('');
+  const [specialties, setSpecialties] = useState<RecordSectionKey[]>([]);
+  const [instant, setInstant] = useState(false);
+  const [notice, setNotice] = useState(120);
+  const [isPublic, setIsPublic] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const p = profile.data;
+    if (!p || loaded) return;
+    setName(p.businessName ?? '');
+    setBio(p.bio ?? '');
+    setCity(p.city ?? '');
+    setRegion(p.region ?? '');
+    setPolicy(p.cancellationPolicy ?? '');
+    setSpecialties(p.specialties);
+    setInstant(p.instantBook);
+    setNotice(p.minNoticeMinutes);
+    setIsPublic(p.isPublic);
+    setLoaded(true);
+  }, [profile.data, loaded]);
+
+  const missing = [!name.trim() && 'a business name', !(services.data ?? []).length && 'a service', !(hours.data ?? []).length && 'your hours'].filter(Boolean) as string[];
+
+  async function onSave() {
+    setMsg(null);
+    if (isPublic && missing.length) return setMsg({ tone: 'danger', text: `To go live, add ${missing.join(', ')} first.` });
+    try {
+      await save.mutateAsync({
+        businessName: name.trim() || null, bio: bio.trim() || null, city: city.trim() || null, region: region.trim() || null,
+        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic,
+      });
+      setMsg({ tone: 'success', text: isPublic ? 'Saved. Your profile is live.' : 'Saved. Your profile is hidden from clients.' });
+    } catch (e) {
+      setMsg({ tone: 'danger', text: `We could not save your profile. (${(e as Error).message})` });
+    }
+  }
+
+  const toggle = (k: RecordSectionKey) => setSpecialties((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <Header title="Profile" />
+        <TextField label="Business name" value={name} onChangeText={setName} maxLength={120} placeholder="e.g. Crown & Coil Studio" />
+        <TextField label="About you" value={bio} onChangeText={setBio} maxLength={2000} multiline style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} placeholder="What you do best, and what clients can expect" />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><TextField label="City" value={city} onChangeText={setCity} maxLength={80} /></View>
+          <View style={{ width: 110 }}><TextField label="State" value={region} onChangeText={setRegion} maxLength={40} autoCapitalize="characters" /></View>
+        </View>
+        <Overline>Specialties</Overline>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {serviceCategories.map((k) => <Chip key={k} label={sectionByKey[k].label} selected={specialties.includes(k)} onPress={() => toggle(k)} />)}
+        </View>
+        <TextField label="Cancellation policy" value={policy} onChangeText={setPolicy} maxLength={1000} multiline style={{ minHeight: 72, textAlignVertical: 'top', paddingTop: 12 }} placeholder="e.g. Please cancel at least 24 hours ahead." />
+        <Text variant="footnote" tone="secondary">Clients see this before they book or cancel. No fees are charged in the app.</Text>
+
+        <Overline>Booking rules</Overline>
+        <Card>
+          <Text variant="callout">How do new requests work?</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            <Chip label="I approve each one" selected={!instant} onPress={() => setInstant(false)} />
+            <Chip label="Instant booking" selected={instant} onPress={() => setInstant(true)} />
+          </View>
+          <Text variant="callout" style={{ marginTop: 14 }}>Minimum notice</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {notices.map((n) => <Chip key={n.mins} label={n.label} selected={notice === n.mins} onPress={() => setNotice(n.mins)} />)}
+          </View>
+        </Card>
+
+        <Overline>Visibility</Overline>
+        <Card>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label="Hidden" selected={!isPublic} onPress={() => setIsPublic(false)} />
+            <Chip label="Live: take bookings" selected={isPublic} onPress={() => setIsPublic(true)} />
+          </View>
+          <Text variant="footnote" tone="secondary" style={{ marginTop: 10 }}>
+            {missing.length ? `Before going live, add ${missing.join(', ')}.` : 'Live profiles appear in Find a provider and can be booked.'}
+          </Text>
+        </Card>
+        {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
+        <Button label="Save profile" loading={save.isPending} onPress={onSave} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

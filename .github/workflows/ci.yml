@@ -84,7 +84,7 @@ jobs:
           node e2e/serve.cjs "$RUNNER_TEMP/web" &
           sleep 1
           mkdir -p e2e-shots
-          for t in record share journey notes invites; do
+          for t in record share journey notes invites booking; do
             echo "::group::$t"
             node "e2e/$t.web.cjs"
             echo "::endgroup::"

@@ -20,3 +20,23 @@ export async function scheduleVisitReminder(due: Date, service: string): Promise
   });
   return 'scheduled';
 }
+
+/** Two local reminders for a booked appointment: the evening before (6 PM) and two hours before. */
+export async function scheduleAppointmentReminders(startsAt: Date, title: string, withWhom: string): Promise<'scheduled' | 'denied' | 'past' | 'unsupported'> {
+  if (Platform.OS === 'web') return 'unsupported';
+  const N = await import('expo-notifications');
+  const perm = await N.requestPermissionsAsync();
+  if (!perm.granted) return 'denied';
+  const eve = new Date(startsAt.getFullYear(), startsAt.getMonth(), startsAt.getDate() - 1, 18, 0);
+  const soon = new Date(startsAt.getTime() - 2 * 3600_000);
+  const time = startsAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const times = [
+    { at: eve, body: `Tomorrow at ${time}: ${title} with ${withWhom}.` },
+    { at: soon, body: `In 2 hours: ${title} with ${withWhom}. Open the app to check in with your record.` },
+  ].filter((x) => x.at.getTime() > Date.now());
+  if (!times.length) return 'past';
+  for (const x of times) {
+    await N.scheduleNotificationAsync({ content: { title: 'Upcoming appointment', body: x.body }, trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: x.at } });
+  }
+  return 'scheduled';
+}

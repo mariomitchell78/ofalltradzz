@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { bookingErrorMessage, isUpcoming, statusLabel } from '@/lib/booking';
+import { useAppointmentHistory, useAppointments, useBookingActions, useProviderProfile } from '@/lib/use-booking';
+import { Banner, Button, EmptyState, Loading, Text, TextField } from '@/ui/components';
+import { Card, Header, Overline } from '@/ui/record';
+import { formatDay, formatTime, StatusTag } from '@/ui/booking';
+import { fontFiles, useTheme } from '@/ui/theme';
+import { shareAppointmentToCalendar } from '@/lib/calendar-file';
+import { scheduleAppointmentReminders } from '@/lib/reminders';
+
+/** One appointment, with the actions that fit the viewer's role and its status. */
+export default function AppointmentScreen() {
+  const t = useTheme();
+  const router = useRouter();
+  const { id, as: asParam, fresh } = useLocalSearchParams<{ id: string; as?: string; fresh?: string }>();
+  const as = asParam === 'provider' ? 'provider' : 'client';
+  const list = useAppointments(as);
+  const history = useAppointmentHistory(id);
+  const actions = useBookingActions();
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState('');
+  const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const a = (list.data ?? []).find((x) => x.id === id);
+  const profile = useProviderProfile(a?.providerId);
+
+  if (list.isLoading) return <Loading />;
+  if (!a) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen, padding: 20 }}>
+        <Header title="Appointment" />
+        <EmptyState title="Not found" body="This appointment is not available." />
+      </SafeAreaView>
+    );
+  }
+
+  const upcoming = isUpcoming(a);
+  const dueToFinish = a.status === 'confirmed' && new Date(a.startsAt).getTime() < Date.now() + 24 * 3600_000;
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setMsg(null);
+    try {
+      await fn();
+      setMsg({ tone: 'success', text: ok });
+    } catch (e) {
+      setMsg({ tone: 'danger', text: bookingErrorMessage(e) });
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <Header title="Appointment" />
+        {fresh ? <Banner tone="success">{a.status === 'pending' ? 'Request sent. You will see here when it is confirmed.' : 'You are booked.'}</Banner> : null}
+        <Card>
+          <View style={{ gap: 6 }}>
+            <StatusTag status={a.status} />
+            <Text variant="title2" style={{ fontFamily: fontFiles.display }}>{a.serviceName}</Text>
+            <Text>{formatDay(a.startsAt)}, {formatTime(a.startsAt)} to {formatTime(a.endsAt)}</Text>
+            <Text tone="secondary">{as === 'client' ? `with ${a.providerName}` : a.clientName}</Text>
+            {a.clientNote ? <Text variant="footnote" tone="secondary">Note: {a.clientNote}</Text> : null}
+            {a.status === 'cancelled' && a.cancelReason ? <Text variant="footnote" tone="secondary">Reason: {a.cancelReason}</Text> : null}
+          </View>
+        </Card>
+        {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
+
+        {as === 'provider' && a.status === 'pending' ? (
+          <View style={{ gap: 10 }}>
+            <Button label="Approve request" loading={actions.respond.isPending} onPress={() => run(() => actions.respond.mutateAsync({ id: a.id, accept: true }), 'Approved. The client sees it as confirmed.')} />
+            <Button label="Decline" variant="secondary" onPress={() => run(() => actions.respond.mutateAsync({ id: a.id, accept: false }), 'Declined.')} />
+          </View>
+        ) : null}
+
+        {as === 'provider' && dueToFinish ? (
+          <View style={{ gap: 10 }}>
+            <Overline>At the visit</Overline>
+            <Button label="Check in with their code" onPress={() => router.push('/scan')} />
+            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. Add a visit note from their shared record.')} />
+            <Button label="Mark no-show" variant="secondary" onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'no_show' }), 'Marked as a no-show.')} />
+          </View>
+        ) : null}
+
+        {as === 'client' && a.status === 'confirmed' && upcoming ? (
+          <View style={{ gap: 10 }}>
+            <Button label="Add to calendar" variant="secondary" onPress={() => shareAppointmentToCalendar({ id: a.id, title: `${a.serviceName} with ${a.providerName}`, start: new Date(a.startsAt), end: new Date(a.endsAt), location: [profile.data?.city, profile.data?.region].filter(Boolean).join(', ') || null })} />
+            <Button label="Remind me" variant="secondary" onPress={async () => {
+              const r = await scheduleAppointmentReminders(new Date(a.startsAt), a.serviceName, a.providerName);
+              setMsg({ tone: r === 'scheduled' ? 'success' : 'danger', text: { scheduled: "We'll remind you the evening before and 2 hours before.", denied: 'Allow notifications in Settings to get reminders.', past: 'It is too close to remind you.', unsupported: 'Reminders work in the phone app.' }[r] });
+            }} />
+          </View>
+        ) : null}
+
+        {upcoming && !cancelling ? (
+          <View style={{ gap: 10 }}>
+            <Button label="Move to another time" variant="secondary" onPress={() => a.serviceId && router.push({ pathname: '/book', params: { service: a.serviceId, provider: a.providerId, reschedule: a.id, as } })} />
+            <Button label="Cancel appointment" variant="secondary" onPress={() => setCancelling(true)} />
+          </View>
+        ) : null}
+        {cancelling ? (
+          <Card>
+            <View style={{ gap: 10 }}>
+              {as === 'client' ? <Text variant="footnote" tone="secondary">{profile.data?.cancellationPolicy ?? 'No cancellation policy listed.'}</Text> : null}
+              <TextField label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={300} />
+              <Button label="Confirm cancellation" loading={actions.cancel.isPending} onPress={() => run(async () => { await actions.cancel.mutateAsync({ id: a.id, reason: reason.trim() || null }); setCancelling(false); }, 'Cancelled.')} />
+              <Button label="Keep appointment" variant="secondary" onPress={() => setCancelling(false)} />
+            </View>
+          </Card>
+        ) : null}
+
+        {as === 'client' && (a.status === 'completed' || a.status === 'cancelled' || a.status === 'declined') && a.serviceId ? (
+          <Button label="Book again" onPress={() => router.push({ pathname: '/book', params: { service: a.serviceId!, provider: a.providerId } })} />
+        ) : null}
+
+        <Overline>History</Overline>
+        {(history.data ?? []).map((h, i) => (
+          <Text key={i} variant="footnote" tone="secondary">
+            {formatDay(h.at)} {formatTime(h.at)}: {statusLabel[h.status]}{i > 0 ? ` for ${formatDay(h.startsAt)} ${formatTime(h.startsAt)}` : ''}{h.byMe ? ' (you)' : ''}
+          </Text>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

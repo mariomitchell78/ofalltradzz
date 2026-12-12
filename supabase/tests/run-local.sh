@@ -26,4 +26,4 @@ for f in "$ROOT"/migrations/*.sql; do
   echo "migrate: $(basename "$f")"
   "${PSQL[@]}" -d app -f "$f"
 done
-pg_prove -h "$WORK" -p "$PORT" -U postgres -d app "$ROOT"/tests/*.test.sql
+pg_prove -h "$WORK" -p "$PORT" -U postgres -d app ${TESTS:-"$ROOT"/tests/*.test.sql}
