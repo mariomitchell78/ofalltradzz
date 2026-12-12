@@ -84,6 +84,17 @@ export async function grantPlan(form: FormData) {
   revalidatePath('/users');
 }
 
+/** Mark a tester's problem report as new, seen or fixed. Staff only (checked by the database). */
+export async function setFeedbackStatus(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const raw = String(form.get('status') ?? '');
+  const status = raw === 'new' || raw === 'seen' || raw === 'fixed' ? raw : null;
+  if (!id || !status) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_set_feedback_status', { p_id: id, p_status: status });
+  revalidatePath('/feedback');
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

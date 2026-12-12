@@ -65,6 +65,8 @@ export type Database = {
       referral_codes: Table<{ user_id: string; code: string; created_at: Timestamp }, never, never>;
       referrals: Table<{ id: string; referrer_id: string | null; referred_id: string; code: string; status: 'pending' | 'rewarded' | 'capped'; created_at: Timestamp; rewarded_at: Timestamp | null }, never, never>;
       survey_responses: Table<{ id: string; user_id: string | null; survey: 'client_value_v1'; answers: Json; created_at: Timestamp }, never, never>;
+      feedback: Table<{ id: string; user_id: string | null; screen: string | null; note: string; app_version: string | null; platform: 'ios' | 'android' | 'web' | null; status: 'new' | 'seen' | 'fixed'; created_at: Timestamp }, never, never>;
+      test_sample_accounts: Table<{ user_id: string; created_at: Timestamp }, never, never>;
       user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
       platform_settings: Table<{ key: string; value: Json; description: string; is_public: boolean; updated_at: Timestamp; updated_by: string | null }, { key: string; value: Json; description: string; is_public?: boolean }>;
       feature_flags: Table<{ key: string; enabled: boolean; rollout_percent: number; description: string; updated_at: Timestamp; updated_by: string | null }, { key: string; description: string; enabled?: boolean; rollout_percent?: number }>;
@@ -168,6 +170,13 @@ export type Database = {
       submit_survey: { Args: { p_survey: 'client_value_v1'; p_answers: Json }; Returns: undefined };
       admin_survey_summary: { Args: { p_survey?: string }; Returns: Json };
       admin_referral_summary: { Args: Record<string, never>; Returns: Json };
+      testing_enabled: { Args: Record<string, never>; Returns: boolean };
+      test_load_sample_data: { Args: Record<string, never>; Returns: Json };
+      test_reset_sample_data: { Args: Record<string, never>; Returns: undefined };
+      test_sample_scan: { Args: { p_code: string; p_provider?: string }; Returns: string };
+      submit_feedback: { Args: { p_note: string; p_screen?: string | null; p_app_version?: string | null; p_platform?: string | null }; Returns: string };
+      admin_list_feedback: { Args: { p_status?: string | null }; Returns: { id: string; created_at: Timestamp; display_name: string | null; screen: string | null; note: string; app_version: string | null; platform: string | null; status: 'new' | 'seen' | 'fixed' }[] };
+      admin_set_feedback_status: { Args: { p_id: string; p_status: 'new' | 'seen' | 'fixed' }; Returns: undefined };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };
     CompositeTypes: Record<string, never>;

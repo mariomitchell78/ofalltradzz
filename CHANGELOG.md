@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added (Phase 6 slice A: testing kit, test project only)
+- Testing kit, switched on only by the test project's seed (`testing.enabled`); off in production and in demo mode.
+- Three sample providers (Nafeeza, Krit, Nami) who confirm bookings right away, answer messages with sample replies and can "scan" a share code to open your record.
+- One-tap "Load sample data" and "Remove sample data": both roles, a filled record, journey entries, past visits with a note, an upcoming booking, a message thread, and five sample clients with bookings for the provider side.
+- A test tour (15 tasks with ticks), a floating test bar to switch between client and provider views, "Report a problem" with the screen and app version, and a version label on Home.
+- Admin "Tester feedback" page with new, seen and fixed. The data export is now version 5 and includes your problem reports.
+
 ### Added (Phase 5: plans, trials, push, admin and pilot metrics, no Stripe)
 - Plans and entitlements: Free, Pro and Studio features in settings, one `has_entitlement` check, and every feature free while the pilot switch is on.
 - Free 30-day Pro or Studio trials, once per provider, with no card. Admins can give free days with a reason, and each grant is audited.
