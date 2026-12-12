@@ -9,7 +9,7 @@ type AuthorRole = 'client' | 'provider';
 type EntrySource = 'client' | 'provider' | 'import';
 type EntryKind = 'profile' | 'note';
 type ShareDuration = 'visit' | '30d' | 'until_revoked';
-type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'revoke';
+type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
 type PhotoAngle = 'front' | 'back' | 'left' | 'right';
 
 type Timestamp = string;
@@ -72,6 +72,8 @@ export type Database = {
       client_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; provider_id: string; provider_name: string | null; business_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean; last_viewed_at: Timestamp | null; view_count: number }[] };
       has_active_grant: { Args: { p_client: string; p_section: RecordSectionKey }; Returns: boolean };
       export_my_data: { Args: Record<string, never>; Returns: Json };
+      provider_save_visit_note: { Args: { p_grant: string; p_section: RecordSectionKey; p_data: Json; p_entry_id?: string | null }; Returns: string };
+      record_note_authors: { Args: Record<string, never>; Returns: { author_id: string; name: string | null }[] };
       has_photo_grant: { Args: { p_client: string }; Returns: boolean };
       provider_read_journey: { Args: { p_grant: string }; Returns: { entry_id: string; taken_on: string; length_in: number | null; note: string | null; photos: Json }[] };
     };

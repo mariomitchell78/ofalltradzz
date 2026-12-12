@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 5: visit notes)
+- Providers with an active grant add structured visit notes (service, summary, products, formula, come back in N weeks) to a shared section. Notes are record entries labelled provider-entered. Corrections create new versions, and the client can hide a note but not rewrite it.
+- Client Visits tab shows visit history from notes. My Beauty shows notes per section, and the access log records each note written.
+- 13 pgTAP tests.
+
+### Fixed
+- Cached data from one account could show briefly after signing in as another account on the same phone. The cache is now cleared whenever the signed-in person changes.
+
 ### Added (Phase 2, slice 4: hair journey)
 - Journey entries with date, length and note, and guided photos from four angles. Photos are resized and re-encoded to JPEG, which strips EXIF and GPS.
 - Private `progress-photos` storage bucket: owners manage their own folder. Providers can read only with an active grant that includes photos, and `provider_read_journey` logs each read.

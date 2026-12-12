@@ -33,3 +33,13 @@ describe('beauty record definitions', () => {
     expect(recordCompleteness({ hair: { texture: '4C' }, skin: {} })).toEqual({ done: 1, total: 9, percent: 11 });
   });
 });
+
+describe('visit notes', () => {
+  it('requires a service and summary and bounds the rest', async () => {
+    const { visitNoteSchema } = await import('./index.js');
+    expect(visitNoteSchema.safeParse({ service: 'Retwist', summary: 'Low tension', next_visit_weeks: 6, products: [{ name: 'Aloe gel' }] }).success).toBe(true);
+    expect(visitNoteSchema.safeParse({ service: 'Retwist' }).success).toBe(false);
+    expect(visitNoteSchema.safeParse({ service: 'x', summary: 'y', next_visit_weeks: 80 }).success).toBe(false);
+    expect(visitNoteSchema.safeParse({ service: 'x', summary: 'y', secret: 1 }).success).toBe(false);
+  });
+});

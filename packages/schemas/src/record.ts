@@ -185,3 +185,13 @@ export function recordCompleteness(filled: Partial<Record<RecordSectionKey, Sect
   const done = recordSections.filter((s) => Object.values(filled[s.key] ?? {}).some((v) => formatFieldValue({ key: '', label: '', type: 'text' }, v) !== null)).length;
   return { done, total: recordSections.length, percent: Math.round((done / recordSections.length) * 100) };
 }
+
+/** Provider visit note (PROV-2). Stored as a record entry of kind 'note'. */
+export const visitNoteSchema = z.strictObject({
+  service: z.string().trim().min(1, 'Name the service').max(120),
+  summary: z.string().trim().min(1, 'Write a short summary').max(1000, 'Keep it under 1000 characters'),
+  products: z.array(z.strictObject({ name: z.string().trim().min(1).max(80), detail: z.string().trim().max(120).optional() })).max(10).optional(),
+  formula: z.string().trim().max(300).optional(),
+  next_visit_weeks: z.number({ message: 'Enter a number of weeks' }).int('Use whole weeks').min(1, 'Use 1 to 52 weeks').max(52, 'Use 1 to 52 weeks').optional(),
+});
+export type VisitNote = z.infer<typeof visitNoteSchema>;

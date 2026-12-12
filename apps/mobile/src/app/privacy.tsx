@@ -10,7 +10,7 @@ import { Banner, Button, Loading, Text, TextField } from '@/ui/components';
 import { Card, Header, Overline, PillButton, formatWhen } from '@/ui/record';
 import { fontFiles, useTheme } from '@/ui/theme';
 
-const actionLabel = { redeem: 'opened your code', view_record: 'viewed your record', view_photos: 'viewed your progress photos', revoke: 'lost access (you turned it off)' } as const;
+const actionLabel = { redeem: 'opened your code', view_record: 'viewed your record', view_photos: 'viewed your progress photos', add_note: 'added a visit note', revoke: 'lost access (you turned it off)' } as const;
 
 /** Client privacy center: who has access, every access, revoke, export, delete. */
 export default function Privacy() {

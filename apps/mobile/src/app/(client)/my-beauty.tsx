@@ -3,7 +3,8 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { formatFieldValue, recordCompleteness, recordSections, sectionByKey, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
-import { useRecord } from '@/lib/use-record';
+import { useNoteAuthors, useRecord } from '@/lib/use-record';
+import { VisitNoteCard } from '@/ui/visit-note';
 import { useJourney } from '@/lib/use-journey';
 import { PhotoBox } from '@/ui/journey';
 import { Banner, Button, Loading, Text } from '@/ui/components';
@@ -17,6 +18,7 @@ export default function MyBeauty() {
   const router = useRouter();
   const { data, isLoading, error } = useRecord();
   const journey = useJourney();
+  const authors = useNoteAuthors();
   const [active, setActive] = useState<RecordSectionKey>('hair');
   if (isLoading) return <Loading />;
 
@@ -87,6 +89,11 @@ export default function MyBeauty() {
             </View>
           </Card>
         )}
+
+        {(data ?? []).filter((e) => e.section === active && e.kind === 'note').length ? <Overline>Visit notes</Overline> : null}
+        {(data ?? []).filter((e) => e.section === active && e.kind === 'note').map((n) => (
+          <VisitNoteCard key={n.id} entry={n} author={n.authorId ? authors.data?.get(n.authorId) : null} />
+        ))}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
           <Overline>Progress</Overline>
