@@ -1,5 +1,5 @@
-import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { backend } from '@/lib/backend';
@@ -13,19 +13,39 @@ const choices = [
 
 export default function Onboarding() {
   const t = useTheme();
-  const { user } = useAuth();
+  const { user, home } = useAuth();
   const [role, setRole] = useState<'client' | 'provider'>('client');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => {
+      setWaiting(false);
+      setBusy(false);
+      setError('Your choice was saved, but the app did not pick it up. Close and reopen the app, or sign out and back in.');
+    }, 10000);
+    return () => clearTimeout(t);
+  }, [waiting]);
   if (!user) return <Redirect href="/sign-in" />;
+  // Leave as soon as the signed-in person has a role.
+  if (home !== 'onboarding') return <Redirect href="/" />;
 
   async function submit() {
     setBusy(true);
     setError(null);
-    const message = await backend.selectRole(role);
-    setBusy(false);
-    if (message) return setError(message);
-    router.replace('/');
+    let message: string | null;
+    try {
+      message = await backend.selectRole(role);
+    } catch (e) {
+      message = `We could not save that. Please try again. (${e instanceof Error ? e.message : String(e)})`;
+    }
+    if (message) {
+      setBusy(false);
+      return setError(message);
+    }
+    // Stay busy until the auth state shows the role, then the redirect above runs.
+    setWaiting(true);
   }
 
   return (

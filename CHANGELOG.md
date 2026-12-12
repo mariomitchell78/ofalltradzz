@@ -9,6 +9,7 @@
 - CI runs the 5 web end-to-end scripts in Chromium against a fresh web build and fails on any console error.
 
 ### Fixed
+- Live build: after choosing a role, onboarding did not move on. The app read roles only from a token claim that the hosted project does not add yet. It now falls back to reading the person's own roles from the database, waits for them before leaving onboarding, and shows an error with the reason instead of failing silently.
 - The Supabase CI job failed because hosted Supabase blocks direct deletes from storage tables. The test now checks that the provider's delete has no effect.
 - Chips are now at least 44 points tall, so they are easier to tap.
 

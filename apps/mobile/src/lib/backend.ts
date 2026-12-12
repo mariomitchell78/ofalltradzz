@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { rolesFromAccessToken } from '@ofalltradzz/api';
-import type { AppRole } from '@ofalltradzz/schemas';
+import { appRoles, type AppRole } from '@ofalltradzz/schemas';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 /**
@@ -26,10 +26,19 @@ const supabaseBackend: Backend = {
   mode: 'supabase',
   async getUser() {
     const { data } = await supabase.auth.getSession();
-    return toUser(data.session);
+    return withRoles(toUser(data.session));
   },
   onChange(cb) {
-    const { data } = supabase.auth.onAuthStateChange((_e, session) => cb(toUser(session)));
+    let latest = 0;
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => {
+      // Supabase calls made inside this callback can deadlock, so look up roles after it returns.
+      const n = ++latest;
+      setTimeout(() => {
+        void withRoles(toUser(session)).then((u) => {
+          if (n === latest) cb(u);
+        });
+      }, 0);
+    });
     return () => data.subscription.unsubscribe();
   },
   async signIn(email, password) {
@@ -46,14 +55,28 @@ const supabaseBackend: Backend = {
   },
   async selectRole(role) {
     const { error } = await supabase.rpc('select_role', { p_role: role });
-    if (error) return 'We could not save that. Please try again.';
-    await supabase.auth.refreshSession(); // picks up the new role claim
+    if (error) return `We could not save that. Please try again. (${error.message})`;
+    // Fires an auth change, which reloads the roles and moves the app on.
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) return `Saved, but we could not refresh your session. Sign out and back in. (${refreshError.message})`;
     return null;
   },
   async signOut() {
     await supabase.auth.signOut();
   },
 };
+
+/**
+ * Roles come from the JWT's app_roles claim when the access-token hook is on.
+ * When the claim is missing (hook off, or not refreshed yet) read them from
+ * user_roles, which RLS lets each person read for themselves.
+ */
+async function withRoles(user: AppUser | null): Promise<AppUser | null> {
+  if (!user || user.roles.length > 0) return user;
+  const { data, error } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
+  if (error || !data) return user;
+  return { ...user, roles: data.map((r) => r.role as AppRole).filter((r) => (appRoles as readonly string[]).includes(r)) };
+}
 
 function toUser(session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session']): AppUser | null {
   if (!session) return null;

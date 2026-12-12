@@ -37,7 +37,8 @@ export function rolesFromAccessToken(accessToken: string | undefined | null): Ap
   const part = accessToken.split('.')[1];
   if (!part) return [];
   try {
-    const claims = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { app_roles?: unknown };
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))) as { app_roles?: unknown };
     if (!Array.isArray(claims.app_roles)) return [];
     return claims.app_roles.filter((r): r is AppRole => (appRoles as readonly string[]).includes(r as string));
   } catch {
