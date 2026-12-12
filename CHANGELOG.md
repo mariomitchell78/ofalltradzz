@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Accessibility (Phase 6 launch slice 5)
+- On/off settings are now whole-row switches that screen readers announce with their state.
+- Record sections are announced as tabs; day buttons and calendar days read what they show.
+- Fixed: the rebook campaign message box showed black text in dark mode.
+- Light mode: teal tags and status chips now meet AA contrast.
+- CI runs an accessibility scan of 24 screens in dark and light mode.
+
 ### Speed (Phase 6 launch slice 4)
 - Fixed: lists longer than 1,000 rows (appointments, the client list) were cut off by the hosted API. They now load page by page.
 - Appointment lists load the last 18 months plus everything ahead. Visit totals on client profiles and the client list still count every visit.

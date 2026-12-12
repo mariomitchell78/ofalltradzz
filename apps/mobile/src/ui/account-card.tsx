@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { backend, isDemo } from '@/lib/backend';
 import { useAnalyticsOptOut, useSetAnalyticsOptOut, useSuspension } from '@/lib/use-growth';
 import { appVersion, useTestingEnabled } from '@/lib/testing';
-import { Banner, Button, Text } from './components';
+import { Banner, Button, Text, SwitchRow } from './components';
 import { useTheme } from './theme';
 
 /** Who is signed in, a role switcher, and sign-out. Lets testers try both experiences. */
@@ -53,14 +53,8 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
       {testing.data ? <Button label="Open the test tour" onPress={() => router.push('/test-tour')} /> : null}
       <Button variant="secondary" label="Notifications" onPress={() => router.push('/notifications')} />
       {current === 'client' ? <Button variant="secondary" label="Take the quick survey" onPress={() => router.push('/survey')} /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text variant="callout">Share usage stats</Text>
-          <Text variant="footnote" tone="secondary">Which screens are used, counted by us only. Never your record, names or messages.</Text>
-        </View>
-        <Switch value={optOut.data === false} disabled={optOut.isLoading || setOptOut.isPending} accessibilityLabel="Share usage stats"
-          onValueChange={(on) => setOptOut.mutate(!on)} trackColor={{ true: t.colors.accent.fill, false: t.colors.border.strong }} />
-      </View>
+      <SwitchRow label="Share usage stats" detail="Which screens are used, counted by us only. Never your record, names or messages."
+        value={optOut.data === false} disabled={optOut.isLoading || setOptOut.isPending} onValueChange={(on) => setOptOut.mutate(!on)} />
       <Button variant="secondary" label="Report a problem" onPress={() => router.push({ pathname: '/feedback', params: { from: current === 'client' ? '/home' : '/pro/studio' } })} />
       <Button variant="secondary" label="Sign out" onPress={() => backend.signOut().then(() => router.replace('/sign-in'))} />
       <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>Version {appVersion()}</Text>

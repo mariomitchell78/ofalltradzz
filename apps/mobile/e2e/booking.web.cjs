@@ -17,7 +17,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   };
   const signOut = async (tab) => { await p.getByText(tab, { exact: true }).last().click(); await p.getByRole('button', { name: 'Sign out' }).click(); await p.getByRole('button', { name: 'Sign in' }).waitFor(); };
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-  const dayLabel = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayLabel = (d) => new RegExp(`^${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { month: 'long' })}`);
   const timeChip = /^\d{1,2}:\d{2}\s?(AM|PM)$/;
   await p.goto('http://localhost:8123/');
 

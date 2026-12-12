@@ -58,7 +58,7 @@ export default function MyBeauty() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist" accessibilityLabel="Record sections">
           {categories.map((s) => (
-            <Chip key={s.key} label={bySection.has(s.key) ? `✓ ${s.label}` : s.label} selected={active === s.key} onPress={() => setActive(s.key)} />
+            <Chip key={s.key} label={bySection.has(s.key) ? `✓ ${s.label}` : s.label} selected={active === s.key} onPress={() => setActive(s.key)} role="tab" />
           ))}
         </ScrollView>
 

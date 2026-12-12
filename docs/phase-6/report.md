@@ -61,3 +61,9 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 - Fixed a silent cutoff: the hosted API returns at most 1,000 rows, and the appointment list (oldest first) would have dropped a busy provider's upcoming visits. Long lists now load page by page.
 - Appointment lists load 18 months plus everything ahead. Lifetime totals per client come from the new `provider_client_stats()`.
 - Migration `20261217000200_speed`: indexes on all 41 foreign key columns. pgTAP 18 (6 tests) fails if one is missing.
+
+## Launch slice 5: accessibility
+- Full write-up: [accessibility.md](accessibility.md).
+- New CI scan (`a11y.web.cjs`): axe-core WCAG 2.1 A/AA and touch target sizes on 24 screens in dark and light mode. The first run found 31 problems; all are fixed and the scan now passes.
+- Fixes include a shared `SwitchRow` (whole-row targets), on/off states for screen readers, section tabs, day names that match what is shown, a dark-mode text color bug in multi-line fields, and two light-mode contrast fixes.
+- Waiting on Rio: A1, a stronger outline color for text fields and switches (WCAG 1.4.11).

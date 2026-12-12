@@ -14,7 +14,7 @@ export function StatusTag({ status }: { status: AppointmentStatus }) {
   const t = useTheme();
   const tone =
     status === 'confirmed' || status === 'completed'
-      ? { bg: t.colors.accent.tint, fg: t.colors.accent.fill }
+      ? { bg: t.colors.accent.tint, fg: t.colors.accent.text }
       : status === 'pending'
         ? { bg: t.colors.warning.fill, fg: t.colors.warning.text }
         : { bg: t.colors.surface[3], fg: t.colors.text.secondary };
@@ -63,7 +63,8 @@ export function DayStrip({ days, selected, onSelect, marks }: { days: Date[]; se
             key={d.toDateString()}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={formatDay(d)}
+            // Starts with the visible text ("Sat 12") so voice control can say what it sees.
+            accessibilityLabel={`${label} ${d.getDate()}, ${d.toLocaleDateString(undefined, { month: 'long' })}${marks?.(d) ? ', has bookings' : ''}`}
             onPress={() => onSelect(d)}
             style={{ width: 56, paddingVertical: 10, borderRadius: 16, alignItems: 'center', backgroundColor: on ? t.colors.accent.fill : t.colors.surface[2], borderWidth: 1, borderColor: on ? 'transparent' : t.colors.border.default }}
           >

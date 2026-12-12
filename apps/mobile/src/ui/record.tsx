@@ -15,12 +15,13 @@ export function Card({ children, style, tone = 'default' }: { children: ReactNod
   );
 }
 
-export function Chip({ label, selected, onPress, tone = 'accent' }: { label: string; selected: boolean; onPress: () => void; tone?: 'accent' | 'warning' }) {
+export function Chip({ label, selected, onPress, tone = 'accent', role = 'button' }: { label: string; selected: boolean; onPress: () => void; tone?: 'accent' | 'warning'; role?: 'button' | 'tab' }) {
   const t = useTheme();
   const on = tone === 'warning' ? { bg: t.colors.warning.fill, fg: t.colors.warning.text } : { bg: t.colors.accent.fill, fg: t.colors.accent.onFill };
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
+      aria-selected={role === 'tab' ? selected : undefined}
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={onPress}

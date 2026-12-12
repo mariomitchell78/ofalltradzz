@@ -25,7 +25,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   };
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
   const today = new Date();
-  const dayLabel = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayLabel = (d) => new RegExp(`^${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { month: 'long' })}`);
   const timeChip = /^\d{1,2}:\d{2}\s?(AM|PM)$/;
   await p.goto('http://localhost:8123/');
 
@@ -172,7 +172,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await tab('Calendar');
     await vis(p.getByRole('button', { name: 'Week', exact: true })).click();
     await vis(p.getByText(/Waitlist \(1\)/)).waitFor();
-    await vis(p.getByRole('button', { name: /^Tomorrow|booked, open day/ })).waitFor();
+    await vis(p.getByRole('button', { name: /1 booked/ })).waitFor();
     await tab('Today');
     await vis(p.getByRole('button', { name: /Gloss with maya, .*Waiting for approval/ })).click();
     await p.getByRole('button', { name: 'Decline' }).click();

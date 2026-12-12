@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { notificationKinds, notificationLabels } from '@ofalltradzz/schemas';
 import { useAuth } from '@/lib/auth';
 import { DEFAULT_PREFS } from '@/lib/growth';
 import { enablePush, pushSupportNote, type PushState } from '@/lib/push';
 import { useNotificationPrefs, useSaveNotificationPrefs } from '@/lib/use-growth';
-import { Banner, Button, Loading, Text } from '@/ui/components';
+import { Banner, Button, Loading, Text, SwitchRow } from '@/ui/components';
 import { Card, Header, Overline } from '@/ui/record';
-import { fontFiles, useTheme } from '@/ui/theme';
+import { useTheme } from '@/ui/theme';
 
 const stateText: Record<PushState, { tone: 'success' | 'warning' | 'info' | 'danger'; text: string }> = {
   enabled: { tone: 'success', text: 'Notifications are on for this phone.' },
@@ -41,14 +41,7 @@ export default function Notifications() {
         <Overline>Send me</Overline>
         {kinds.map((k) => (
           <Card key={k}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{notificationLabels[k].title}</Text>
-                <Text variant="footnote" tone="secondary">{notificationLabels[k].detail}</Text>
-              </View>
-              <Switch value={p[k]} accessibilityLabel={notificationLabels[k].title} onValueChange={(v) => save.mutate({ ...p, [k]: v })}
-                trackColor={{ true: t.colors.accent.fill, false: t.colors.border.strong }} />
-            </View>
+            <SwitchRow label={notificationLabels[k].title} detail={notificationLabels[k].detail} value={p[k]} onValueChange={(v) => save.mutate({ ...p, [k]: v })} bold />
           </Card>
         ))}
         {save.error ? <Banner tone="danger">We couldn't save that. Please try again.</Banner> : null}

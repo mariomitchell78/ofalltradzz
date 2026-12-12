@@ -32,7 +32,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   await step('client adds two journey entries with photos', async () => {
     await signIn('jo@example.com', 'I get beauty services');
     await p.getByText('My Beauty').last().click();
-    await p.getByRole('button', { name: 'Start' }).click();
+    await p.getByRole('button', { name: 'Start', exact: true }).click();
     await addEntry('2026-09-01', '8', ['Front', 'Back']);
     await addEntry('2026-12-01', '9', ['Front', 'Left side', 'Right side', 'Back']);
     await p.getByText('+1').first().waitFor();

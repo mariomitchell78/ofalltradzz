@@ -28,6 +28,11 @@ Use the test tour: Home > Open the test tour (or the Tests button on the test ba
 - [ ] **Booking limit:** request 4 bookings with the same provider without waiting. The 4th says you already have 3 waiting.
 - [ ] **Remove sample data** from the test tour. The sample visits and messages go away.
 
+## Part 2b: accessibility (about 5 minutes)
+
+- [ ] Turn on **VoiceOver** (Settings > Accessibility). On Home, Book and Share, every button says what it does, and switches say on or off.
+- [ ] Set **Larger Text** to the biggest size. Home, Visits and Studio still fit, with nothing cut off.
+
 ## Part 3: the admin site (about 5 minutes, needs your authenticator app)
 
 - [ ] Sign in to the admin site. It asks for your 6-digit code before showing anything.

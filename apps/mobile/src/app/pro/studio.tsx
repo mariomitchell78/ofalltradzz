@@ -55,14 +55,14 @@ function Row({ href, title, detail, done }: { href: Href; title: string; detail:
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={() => router.push(href)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent.fill : t.colors.surface[3] }}>
+      <View aria-hidden style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent.fill : t.colors.surface[3] }}>
         <Text variant="footnote" style={{ color: done ? t.colors.accent.onFill : t.colors.text.secondary, fontFamily: fontFiles.bold }}>{done ? '✓' : '·'}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{title}</Text>
         <Text variant="footnote" tone="secondary">{detail}</Text>
       </View>
-      <Text tone="secondary">›</Text>
+      <Text aria-hidden tone="secondary">›</Text>
     </Pressable>
   );
 }

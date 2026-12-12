@@ -50,11 +50,12 @@ export const light: ColorScheme = {
   surface: { 1: '#FFFFFF', 2: '#F7F8FA', 3: '#F0F2F5', 4: '#E9ECF1' },
   border: { subtle: '#E9ECF1', default: '#D7DBE5', strong: '#A3ACC0' },
   text: { primary: '#0A0D14', secondary: '#4F5869', tertiary: '#5C6679', inverse: '#F4F5F7', link: brand.tealText },
-  accent: { fill: brand.teal, onFill: brand.onTeal, tint: 'rgba(68,229,194,0.16)', text: brand.tealText },
+  // Tint alpha 0.08 (was 0.16) so teal text on a tinted tag passes AA on cards too (Phase 6 slice 5).
+  accent: { fill: brand.teal, onFill: brand.onTeal, tint: 'rgba(68,229,194,0.08)', text: brand.tealText },
   info: { fill: 'rgba(123,155,255,0.15)', text: '#3550C4' }, // PROPOSED
   warning: { fill: 'rgba(245,181,74,0.18)', text: '#875300' }, // PROPOSED
   danger: { fill: 'rgba(255,138,138,0.18)', text: '#B42323' }, // PROPOSED
-  success: { fill: 'rgba(68,229,194,0.16)', text: brand.tealText },
+  success: { fill: 'rgba(68,229,194,0.08)', text: brand.tealText },
   focus: brand.tealText,
 };
 

@@ -62,7 +62,7 @@ export default function Home() {
           </View>
         </View>
 
-        <Pressable accessibilityRole="button" accessibilityLabel={`Your beauty record, ${percent} percent complete. ${hint}`} onPress={() => router.push('/my-beauty')}
+        <Pressable accessibilityRole="button" onPress={() => router.push('/my-beauty')}
           style={({ pressed }) => ({ padding: 20, borderRadius: 24, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default, opacity: pressed ? 0.9 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Ring percent={percent} />

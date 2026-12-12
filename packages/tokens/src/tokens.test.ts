@@ -24,6 +24,19 @@ describe.each([
   it('accent text passes AA on screen', () => {
     expect(contrast(s.accent.text, s.bg.screen)).toBeGreaterThanOrEqual(AA);
   });
+  it('chip and tag text passes AA on its own tinted fill, on screen and cards (surface 1 and 2)', () => {
+    // Tints are rgba; blend them over each background the way the phone draws them.
+    const blend = (rgba: string, bg: string) => {
+      const m = /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(rgba)!;
+      const a = Number(m[4]);
+      const b = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+      return '#' + [1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + b[k]! * (1 - a)).toString(16).padStart(2, '0')).join('');
+    };
+    for (const bg of [s.bg.screen, s.surface[1], s.surface[2]]) {
+      expect(contrast(s.accent.text, blend(s.accent.tint, bg))).toBeGreaterThanOrEqual(AA);
+      for (const k of ['info', 'warning', 'danger', 'success'] as const) expect(contrast(s[k].text, blend(s[k].fill, bg))).toBeGreaterThanOrEqual(AA);
+    }
+  });
   it('status text passes AA on screen', () => {
     for (const t of [s.info.text, s.warning.text, s.danger.text, s.success.text])
       expect(contrast(t, s.bg.screen)).toBeGreaterThanOrEqual(AA);

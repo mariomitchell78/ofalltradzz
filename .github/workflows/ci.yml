@@ -95,6 +95,9 @@ jobs:
             echo "::endgroup::"
           done
           node e2e/route-coverage.cjs "$E2E_ROUTES" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::group::accessibility"
+          node e2e/a11y.web.cjs
+          echo "::endgroup::"
           echo "::group::booking page"
           NODE_PATH="$PWD/node_modules" node ../booking-page/page.test.cjs
           echo "::endgroup::"

@@ -44,7 +44,7 @@ export function Button({ label, onPress, variant = 'primary', loading = false, d
   );
 }
 
-export function TextField({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
+export function TextField({ label, error, style, ...props }: TextInputProps & { label: string; error?: string }) {
   const t = useTheme();
   return (
     <View style={{ gap: 6 }}>
@@ -52,8 +52,9 @@ export function TextField({ label, error, ...props }: TextInputProps & { label: 
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={t.colors.text.tertiary}
-        style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: t.radius.md, borderWidth: 1, borderColor: error ? t.colors.danger.text : t.colors.border.strong, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16 }}
         {...props}
+        // Callers add to the base style (height, alignment); they never lose the colors.
+        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: t.radius.md, borderWidth: 1, borderColor: error ? t.colors.danger.text : t.colors.border.strong, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16 }, style]}
       />
       {error ? <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
@@ -87,3 +88,34 @@ export function Loading() {
 }
 
 const styles = StyleSheet.create({ button: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, borderWidth: 1 } });
+
+/**
+ * A labelled on/off row. The whole row is the touch target (at least 48 pt tall)
+ * and one switch for screen readers, with the detail read as a hint.
+ */
+export function SwitchRow({ label, detail, value, onValueChange, disabled = false, bold = false, labelLines }: {
+  label: string; detail?: string; value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; bold?: boolean; labelLines?: number;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      aria-checked={value}
+      accessibilityState={{ checked: value, disabled }}
+      accessibilityLabel={label}
+      accessibilityHint={detail}
+      disabled={disabled}
+      onPress={() => onValueChange(!value)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, opacity: disabled ? 0.6 : 1 }}
+    >
+      <View style={{ flex: 1 }}>
+        <Text variant="callout" numberOfLines={labelLines} style={bold ? { fontFamily: fontFiles.bold } : undefined}>{label}</Text>
+        {detail ? <Text variant="footnote" tone="secondary">{detail}</Text> : null}
+      </View>
+      <View style={{ width: 51, height: 31, borderRadius: 16, padding: 3, borderWidth: value ? 0 : 1, borderColor: t.colors.border.strong,
+        backgroundColor: value ? t.colors.accent.fill : t.colors.surface[4], alignItems: value ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>
+        <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: value ? t.colors.accent.onFill : t.colors.text.secondary }} />
+      </View>
+    </Pressable>
+  );
+}

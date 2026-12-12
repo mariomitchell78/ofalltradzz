@@ -1,13 +1,10 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
 import { signUpSchema } from '@ofalltradzz/schemas';
 import { backend } from '@/lib/backend';
-import { Banner, Button, Screen, Text, TextField } from '@/ui/components';
-import { useTheme } from '@/ui/theme';
+import { Banner, Button, Screen, Text, TextField, SwitchRow } from '@/ui/components';
 
 export default function SignUp() {
-  const t = useTheme();
   const [form, setForm] = useState({ displayName: '', email: '', password: '', acceptTerms: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
@@ -48,15 +45,7 @@ export default function SignUp() {
       <TextField label="Your name" value={form.displayName} onChangeText={(v) => setForm({ ...form, displayName: v })} error={errors.displayName} autoComplete="given-name" />
       <TextField label="Email" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <TextField label="Password (10+ characters)" value={form.password} onChangeText={(v) => setForm({ ...form, password: v })} error={errors.password} secureTextEntry autoComplete="new-password" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Switch
-          value={form.acceptTerms}
-          onValueChange={(v) => setForm({ ...form, acceptTerms: v })}
-          accessibilityLabel="I agree to the Terms and Privacy Policy"
-          trackColor={{ true: t.colors.accent.fill, false: t.colors.border.strong }}
-        />
-        <Text variant="callout" style={{ flex: 1 }}>I agree to the Terms and Privacy Policy</Text>
-      </View>
+      <SwitchRow label="I agree to the Terms and Privacy Policy" value={form.acceptTerms} onValueChange={(v) => setForm({ ...form, acceptTerms: v })} />
       {errors.acceptTerms && <Text variant="footnote" tone="danger">{errors.acceptTerms}</Text>}
       <Button label="Create account" onPress={submit} loading={busy} />
       <Link href="/sign-in"><Text tone="link">Already have an account? Sign in</Text></Link>
