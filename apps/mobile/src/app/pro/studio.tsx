@@ -6,6 +6,7 @@ import { useMyPlan, useReferrals } from '@/lib/use-growth';
 import { Banner, Screen, Text } from '@/ui/components';
 import { AccountCard } from '@/ui/account-card';
 import { Overline } from '@/ui/record';
+import { StudioMonth } from '@/ui/studio-month';
 import { fontFiles, useTheme } from '@/ui/theme';
 
 /** Studio: the business setup a provider needs before clients can book. */
@@ -29,6 +30,7 @@ export default function Studio() {
       ) : (
         <Banner tone="info">{ready ? 'Everything is set up. Turn on your profile to take bookings.' : 'Add your business name, at least one service and your hours to take bookings.'}</Banner>
       )}
+      {p?.isPublic ? <StudioMonth /> : null}
       <Overline>Your business</Overline>
       <Row href="/business/profile" title="Profile" detail={p?.businessName ? `${p.businessName}${p.isPublic ? ' · Live' : ' · Hidden'}` : 'Add your business name and bio'} done={!!p?.businessName} />
       <Row href="/business/services" title="Services" detail={activeServices ? `${activeServices} offered` : 'Add what you offer'} done={activeServices > 0} />

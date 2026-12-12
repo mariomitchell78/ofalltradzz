@@ -73,6 +73,12 @@ export type Database = {
       >;
       license_submissions: Table<{ id: string; provider_id: string; state: string; license_type: string; license_number: string; photo_path: string | null; insured: boolean; status: 'pending' | 'approved' | 'rejected'; staff_note: string | null; reviewed_by: string | null; reviewed_at: Timestamp | null; created_at: Timestamp }, never, never>;
       before_after_requests: Table<{ id: string; provider_id: string; client_id: string; appointment_id: string | null; before_path: string; after_path: string; caption: string | null; status: 'pending' | 'approved' | 'declined' | 'withdrawn'; decided_at: Timestamp | null; created_at: Timestamp }, never, never>;
+      rebook_campaigns: Table<
+        { provider_id: string; enabled: boolean; weeks: number; service_id: string | null; message: string; updated_at: Timestamp },
+        { provider_id: string; enabled?: boolean; weeks?: number; service_id?: string | null; message?: string },
+        { enabled?: boolean; weeks?: number; service_id?: string | null; message?: string; updated_at?: Timestamp }
+      >;
+      rebook_campaign_sends: Table<{ id: string; provider_id: string; client_id: string; appointment_id: string; sent_at: Timestamp }, never, never>;
       feedback: Table<{ id: string; user_id: string | null; screen: string | null; note: string; app_version: string | null; platform: 'ios' | 'android' | 'web' | null; status: 'new' | 'seen' | 'fixed'; created_at: Timestamp }, never, never>;
       test_sample_accounts: Table<{ user_id: string; created_at: Timestamp }, never, never>;
       user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
@@ -201,6 +207,9 @@ export type Database = {
       request_before_after: { Args: { p_client: string; p_before: string; p_after: string; p_caption?: string | null; p_appointment?: string | null }; Returns: string };
       decide_before_after: { Args: { p_id: string; p_approve: boolean }; Returns: undefined };
       before_after_people: { Args: { p_ids: string[] }; Returns: { id: string; provider_name: string; client_name: string }[] };
+      run_my_rebook_campaign: { Args: Record<string, never>; Returns: number };
+      run_rebook_campaigns: { Args: Record<string, never>; Returns: number };
+      my_rebook_campaign_stats: { Args: { p_since?: Timestamp }; Returns: { sent: number; booked: number }[] };
       admin_set_feedback_status: { Args: { p_id: string; p_status: 'new' | 'seen' | 'fixed' }; Returns: undefined };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };

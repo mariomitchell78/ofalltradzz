@@ -32,6 +32,7 @@ const PROVIDER: Task[] = [
   { id: 'reply', title: 'Reply to a review', detail: 'Studio > Reviews. Switch views and review yourself first if you have none.', href: '/business/reviews' },
   { id: 'verify', title: 'Send your license for the badge', detail: 'Studio > Verified badge. Use made-up details on the test app.', href: '/business/verify' },
   { id: 'ba', title: 'Ask a client for a before and after', detail: 'Needs a second test account with a finished visit with you. Open that visit > Before and after.', href: '/business/before-after' },
+  { id: 'campaign', title: 'Turn on the rebook campaign', detail: 'Studio > Rebook campaign. Set the wait and message. Sample clients are not real accounts, so they get nothing.', href: '/business/campaign' },
   { id: 'trial', title: 'Start a free Pro trial', detail: 'No card. Shows the days left.', href: '/business/pro' },
   { id: 'invite', title: 'See your referral code', detail: 'Studio > Invite providers.', href: '/business/referrals' },
 ];

@@ -13,7 +13,9 @@
 - Providers can add a studio address, arrival tips and a "before you come" note for each service.
 - Guided journey camera: the live camera walks through four angles, with last time's photo as a faint guide. There are also "How does your hair feel?" chips.
 - Before and after with the client's OK: the provider takes both photos at a visit, and they stay private until the client approves. Only then can the provider add the pair to their portfolio, where it shows as B/A. The client can withdraw at any time, which takes it off the portfolio. Nothing is posted to outside apps.
-- The data export is now version 8 and includes reviews, portfolio entries, license submissions and before-and-after requests.
+- Studio month card: estimated earnings with weekly bars and the change from last month, rebook rate, no-shows, new clients and average visit.
+- Rebook campaign: an in-app message from the provider N weeks after a visit, once per visit, only to clients with nothing booked. It shows how many were sent and booked this month. It runs when the provider opens Studio until a scheduler is set up.
+- The data export is now version 9 and includes reviews, portfolio entries, license submissions, before-and-after requests and the rebook campaign.
 
 ### Added (Phase 6 slice A: testing kit, test project only)
 - Testing kit, switched on only by the test project's seed (`testing.enabled`); off in production and in demo mode.

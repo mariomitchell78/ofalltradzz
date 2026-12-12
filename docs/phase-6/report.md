@@ -1,0 +1,44 @@
+# Phase 6 report: testing kit and prototype gaps
+
+Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 6 plan) are not started.
+
+## Slice A: testing kit (test project only)
+- Sample providers Nafeeza, Krit and Nami. They confirm bookings straight away, reply to messages and can "scan" a share code.
+- Home > Open the test tour > Load sample data / Remove sample data.
+- A floating test bar switches between the client and provider views.
+- Report a problem (admin `/feedback`) and a version label.
+- It only switches on where `testing.enabled` is true. The test project's seed sets that, and the seed never runs in production.
+
+## Slice B: prototype gaps
+| Prototype screen | Status | Notes |
+|---|---|---|
+| Tab bars | Done | Icons copied from the prototype's SVG paths |
+| Review | Done | 1 to 5 stars, "what stood out" chips and text, within 90 days of a completed visit. Public shows the first name only. Providers can reply. Staff can hide a review with an audited reason (admin `/reviews`) |
+| Discover | Done | Rating, portfolio thumbnail or initials, and sorted by fit with your record, then rating. Distance and "open this week" are not built: providers have no map location yet |
+| Provider | Done | Rating, years of experience, portfolio strip and reviews. "Replies in 1 hr" is not built |
+| Portfolio | Done | Up to 30 public photos with the client-consent checkbox, plus before-and-after pairs. Instagram import is not built |
+| Verify | Done | State, type, number and a license photo in a private bucket. Admins approve or reject on `/licenses`, which sets the badge and is audited. ID check is not built. Checking with the state board is manual |
+| Reminder | Done | On the appointment screen: I'll be there, before you go (service prep note, record shared, journey photos), studio address (only for booked clients) and Directions. The 24-hour and 2-hour pushes still wait for the notify Edge Function deploy |
+| JourneyCapture | Done | Live camera walks through 4 angles with last time's photo as a faint guide, plus "how does your hair feel" chips. No time-lapse |
+| BeforeAfter | Done | Both photos stay private until the client says yes. Then the provider can add the pair to the portfolio, and the client can withdraw at any time. No face blur and no posting to Instagram or Stories |
+| Studio | Done | Month card with estimated earnings, weekly bars, change from last month, rebook rate, no-shows, new clients and average visit. The rebook campaign sends in-app messages N weeks after a visit, once per visit, and only to clients with nothing booked. It runs when the provider opens Studio until a scheduler exists (launch slice 2) |
+| Import (Square/Booksy), Checkout, deposits, tips | Not built | Import is later. Payments wait for Stripe |
+| VoiceNote, Salon, Family | Not built | Phase 7 |
+
+## Database
+- 5 new migrations: `20261216000100` (testing kit) to `20261216000500` (rebook campaign). All are applied to the hosted test project.
+- The export is now version 9.
+- `provider_profiles` table-level SELECT is now a column list without `address_line` and `arrival_note`. Clients must select named columns, not `*`.
+- New buckets: `portfolio` (public), `licenses` (private), `before-after` (private).
+
+## Checks (run in the container; CI runs the same)
+- pgTAP: 491/491 across 17 files.
+- turbo build, typecheck, lint and unit tests: 17/17 tasks.
+- Web e2e (demo mode): 14/14 scripts (`testing-kit`, `reputation`, `visit`, `before-after` and `campaign` are new).
+- Secret scan: clean on 98 client files.
+
+## Known limits
+- Withdrawing a before and after takes it off the portfolio at once. The copied public image files stay in storage under unguessable names until the provider removes them. A cleanup job comes with launch slice 2.
+- In demo mode on the web, photos are browser blob links that break after a page reload. Phones and the real backend are not affected.
+- The rebook campaign and the reminder pushes need a scheduler. That is planned in launch slice 2 with the Edge Functions token.
+- Not tested on a real phone by me: the guided camera, the license photo, and Directions opening Maps.
