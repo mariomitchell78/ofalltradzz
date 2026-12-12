@@ -25,6 +25,7 @@ export default function BusinessProfile() {
   const [bio, setBio] = useState('');
   const [city, setCity] = useState('');
   const [region, setRegion] = useState('');
+  const [since, setSince] = useState('');
   const [policy, setPolicy] = useState('');
   const [specialties, setSpecialties] = useState<RecordSectionKey[]>([]);
   const [instant, setInstant] = useState(false);
@@ -40,6 +41,7 @@ export default function BusinessProfile() {
     setBio(p.bio ?? '');
     setCity(p.city ?? '');
     setRegion(p.region ?? '');
+    setSince(p.startedYear ? String(p.startedYear) : '');
     setPolicy(p.cancellationPolicy ?? '');
     setSpecialties(p.specialties);
     setInstant(p.instantBook);
@@ -53,10 +55,12 @@ export default function BusinessProfile() {
   async function onSave() {
     setMsg(null);
     if (isPublic && missing.length) return setMsg({ tone: 'danger', text: `To go live, add ${missing.join(', ')} first.` });
+    const year = since.trim() ? Number(since.trim()) : null;
+    if (year != null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear())) return setMsg({ tone: 'danger', text: 'Enter the year you started as four digits, like 2016.' });
     try {
       await save.mutateAsync({
         businessName: name.trim() || null, bio: bio.trim() || null, city: city.trim() || null, region: region.trim() || null,
-        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic,
+        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic, startedYear: year,
       });
       setMsg({ tone: 'success', text: isPublic ? 'Saved. Your profile is live.' : 'Saved. Your profile is hidden from clients.' });
     } catch (e) {
@@ -76,6 +80,7 @@ export default function BusinessProfile() {
           <View style={{ flex: 1 }}><TextField label="City" value={city} onChangeText={setCity} maxLength={80} /></View>
           <View style={{ width: 110 }}><TextField label="State" value={region} onChangeText={setRegion} maxLength={40} autoCapitalize="characters" /></View>
         </View>
+        <TextField label="Year you started" value={since} onChangeText={setSince} maxLength={4} keyboardType="number-pad" placeholder="e.g. 2016" />
         <Overline>Specialties</Overline>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {serviceCategories.map((k) => <Chip key={k} label={sectionByKey[k].label} selected={specialties.includes(k)} onPress={() => toggle(k)} />)}

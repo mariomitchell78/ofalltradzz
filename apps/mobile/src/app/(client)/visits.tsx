@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { isUpcoming } from '@/lib/booking';
 import { useAppointments, useDirectory } from '@/lib/use-booking';
+import { useReviewable } from '@/lib/use-reputation';
 import { useWaitlist, useWaitlistActions } from '@/lib/use-pro-tools';
 import { formatYmd } from '@/ui/pro';
 import { Banner } from '@/ui/components';
@@ -24,6 +25,7 @@ export default function Visits() {
   const waitlist = useWaitlist('client');
   const { leave } = useWaitlistActions();
   const directory = useDirectory();
+  const reviewable = useReviewable();
   if (isLoading) return <Loading />;
   const providerName = (id: string) => directory.data?.find((p) => p.userId === id)?.name ?? 'Provider';
   const notes = (data ?? []).filter((e) => e.kind === 'note');
@@ -51,6 +53,15 @@ export default function Visits() {
             </View>
           </Card>
         ))}
+        {(reviewable.data ?? []).some((x) => !x.reviewId) ? (
+          <Card>
+            <View style={{ gap: 8 }}>
+              <Text variant="callout">How did your last visit go?</Text>
+              <Text variant="footnote" tone="secondary">{(reviewable.data ?? []).filter((x) => !x.reviewId).length} finished {(reviewable.data ?? []).filter((x) => !x.reviewId).length === 1 ? 'visit' : 'visits'} to review. Reviews help other clients find the right provider.</Text>
+              <PillButton label="Review a visit" onPress={() => router.push('/review')} />
+            </View>
+          </Card>
+        ) : null}
         {past.length ? <Overline>Past and cancelled</Overline> : null}
         <View style={{ gap: 10 }}>{past.map((a) => <AppointmentRow key={a.id} a={a} as="client" />)}</View>
         <Overline>Visit notes</Overline>

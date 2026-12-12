@@ -95,6 +95,17 @@ export async function setFeedbackStatus(form: FormData) {
   revalidatePath('/feedback');
 }
 
+/** Hide or show a review, with a reason. Staff only; audited by the database. */
+export async function setReviewHidden(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const hide = form.get('hide') === 'true';
+  const reason = String(form.get('reason') ?? '').trim();
+  if (!id || reason.length < 3) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_hide_review', { p_id: id, p_hide: hide, p_reason: reason });
+  revalidatePath('/reviews');
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

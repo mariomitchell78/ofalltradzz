@@ -26,6 +26,7 @@ export default async function AdminHome() {
         <Link className="btn btn-secondary" href="/users">Users</Link>
         <Link className="btn btn-secondary" href="/metrics">Pilot metrics</Link>
         <Link className="btn btn-secondary" href="/feedback">Tester feedback</Link>
+        <Link className="btn btn-secondary" href="/reviews">Reviews</Link>
       </nav>
 
       <h2>Feature flags</h2>

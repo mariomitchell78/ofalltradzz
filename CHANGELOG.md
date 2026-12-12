@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added (Phase 6 slice B: prototype gaps, part 1)
+- Tab bar icons, using the prototype's icon shapes.
+- Reviews: after a finished visit (within 90 days) a client gives 1 to 5 stars, picks what stood out and writes a few words. Shown with the first name only. Providers can reply in public. Staff can hide a review with an audited reason (admin Reviews page).
+- Ratings on Discover and on provider profiles. Discover now sorts providers whose specialties match your record first, then by rating.
+- Provider portfolio: up to 30 public photos with a caption and service, and the provider must confirm the client agreed. Shown on the profile and as the Discover thumbnail.
+- "Year you started" on the provider profile, shown as years of experience.
+- The data export is now version 6 and includes reviews and portfolio entries.
+
 ### Added (Phase 6 slice A: testing kit, test project only)
 - Testing kit, switched on only by the test project's seed (`testing.enabled`); off in production and in demo mode.
 - Three sample providers (Nafeeza, Krit, Nami) who confirm bookings right away, answer messages with sample replies and can "scan" a share code to open your record.

@@ -1,4 +1,6 @@
 import { ScrollView, View } from 'react-native';
+import { usePortfolio, useRatings, useReviews } from '@/lib/use-reputation';
+import { PhotoTile, RatingLine, ReviewCard } from '@/ui/reputation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDuration, formatPrice, sectionByKey } from '@ofalltradzz/schemas';
@@ -16,6 +18,9 @@ export default function ProviderProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const profile = useProviderProfile(id);
   const services = useServices(id);
+  const ratings = useRatings(id ? [id] : []);
+  const reviews = useReviews(id);
+  const portfolio = usePortfolio(id ? [id] : []);
   if (profile.isLoading) return <Loading />;
   const p = profile.data;
   const visible = p && (p.isPublic || p.userId === user?.id);
@@ -31,13 +36,28 @@ export default function ProviderProfileScreen() {
             <View style={{ gap: 6 }}>
               <Text variant="title1" accessibilityRole="header">{p.businessName ?? 'Provider'}</Text>
               <Text tone="secondary">{[p.city, p.region].filter(Boolean).join(', ') || 'Location not listed'}</Text>
+              <RatingLine rating={ratings.data?.[p.userId]} />
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                 <Tag text={p.verified ? 'Verified by OFALLTRADZZ' : 'Not yet verified'} accent={p.verified} />
+                {p.startedYear ? <Tag text={`${Math.max(1, new Date().getFullYear() - p.startedYear)} yrs experience`} /> : null}
                 {p.specialties.map((k) => <Tag key={k} text={sectionByKey[k].label} />)}
               </View>
             </View>
             {p.bio ? <Text>{p.bio}</Text> : null}
             {p.specialties.length ? <Text variant="footnote" tone="secondary">Specialties are self-reported by the provider.</Text> : null}
+            {(portfolio.data ?? []).length ? (
+              <>
+                <Overline>Portfolio</Overline>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                  {(portfolio.data ?? []).map((ph) => (
+                    <View key={ph.id} style={{ width: 150, gap: 4 }}>
+                      <PhotoTile item={ph} size={150} />
+                      {ph.caption ? <Text variant="footnote" tone="secondary" numberOfLines={2}>{ph.caption}</Text> : null}
+                    </View>
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
             <Overline>Services</Overline>
             {(services.data ?? []).length === 0 ? <Text tone="secondary">No services listed yet.</Text> : null}
             {(services.data ?? []).map((s) => (
@@ -52,6 +72,9 @@ export default function ProviderProfileScreen() {
                 ) : null}
               </Card>
             ))}
+            <Overline>Reviews</Overline>
+            {(reviews.data ?? []).length === 0 ? <Text tone="secondary">No reviews yet. Only clients who finished a visit can review.</Text> : null}
+            {(reviews.data ?? []).map((r) => <ReviewCard key={r.id} r={r} />)}
             <Overline>Cancellation policy</Overline>
             <Text tone="secondary">{p.cancellationPolicy ?? 'No policy listed. Let the provider know as early as you can if you need to cancel.'}</Text>
             <Text variant="footnote" tone="secondary">Prices are set by the provider and paid to them directly. OFALLTRADZZ does not take payments yet.</Text>

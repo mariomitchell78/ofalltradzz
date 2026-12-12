@@ -104,7 +104,7 @@ select is((select note from public.admin_list_feedback('new')), 'The book button
 select public.admin_set_feedback_status((select id from public.admin_list_feedback()), 'fixed');
 select is((select count(*)::int from public.admin_list_feedback('fixed')), 1, 'staff mark a report fixed');
 select tests.login((select id from ids where name = 'mo'));
-select is((public.export_my_data() ->> 'version')::int, 5, 'the export is version 5');
+select ok((public.export_my_data() ->> 'version')::int >= 5, 'the export is version 5 or later');
 select is(jsonb_array_length(public.export_my_data() -> 'feedback'), 1, 'the export includes reports');
 
 -- ---------- Turning it off ----------

@@ -18,6 +18,7 @@ const CLIENT: Task[] = [
   { id: 'book', title: 'Book a sample provider', detail: 'Discover, pick Nafeeza, Krit or Nami, then a time. They confirm right away.', href: '/discover' },
   { id: 'message', title: 'Message your provider', detail: 'Inbox: write to Nafeeza. A sample reply comes back.', href: '/inbox' },
   { id: 'visits', title: 'Check your visits', detail: 'Upcoming and past visits, with Nafeeza\'s visit note.', href: '/visits' },
+  { id: 'review', title: 'Review a past visit', detail: 'Visits > Review a visit. Stars, what stood out, a few words.', href: '/review' },
   { id: 'survey', title: 'Answer the quick survey', detail: 'Four questions about the record.', href: '/survey' },
 ];
 const PROVIDER: Task[] = [
@@ -25,6 +26,8 @@ const PROVIDER: Task[] = [
   { id: 'approve', title: 'Approve the waiting request', detail: 'Open it from Today or Calendar and accept it.', href: '/pro/calendar' },
   { id: 'client', title: 'Open a sample client', detail: 'Clients: private notes, tags, rebook date. Add a formula.', href: '/pro/clients' },
   { id: 'link', title: 'Make your booking link', detail: 'Studio > Booking link: pick a name and see the QR code.', href: '/business/link' },
+  { id: 'portfolio', title: 'Add a portfolio photo', detail: 'Studio > Portfolio. It shows on your profile and in Discover.', href: '/business/portfolio' },
+  { id: 'reply', title: 'Reply to a review', detail: 'Studio > Reviews. Switch views and review yourself first if you have none.', href: '/business/reviews' },
   { id: 'trial', title: 'Start a free Pro trial', detail: 'No card. Shows the days left.', href: '/business/pro' },
   { id: 'invite', title: 'See your referral code', detail: 'Studio > Invite providers.', href: '/business/referrals' },
 ];
