@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 3: privacy center)
+- Privacy screen: who can see your record (with view counts), turn off access, full access history, export as PDF or JSON, delete account.
+- `export_my_data()` returns profile, roles, every record version, shares and the access log. 8 pgTAP tests.
+- `delete-account` Edge Function (admin API, server side only, requires a confirmation phrase). Written but not yet deployed or tested against a live project.
+
 ### Added (Phase 2, slice 2: sharing)
 - Share codes: 10 characters, 5 minutes, single use, stored only as a SHA-256 hash, shown as a QR and as text. Redeem attempts are rate limited per provider.
 - Share grants scoped by section, photo flag and duration (this visit, 30 days, until revoked). Revocation takes effect on the next read.

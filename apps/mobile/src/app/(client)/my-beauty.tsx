@@ -32,8 +32,9 @@ export default function MyBeauty() {
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text variant="title1" accessibilityRole="header">My Beauty</Text>
-          <Text tone="secondary" accessibilityLabel={`Record ${percent} percent complete, ${done} of ${total} sections`}>{percent}% · {done}/{total}</Text>
+          <PillButton label="Privacy" onPress={() => router.push('/privacy')} />
         </View>
+        <Text tone="secondary" accessibilityLabel={`Record ${percent} percent complete, ${done} of ${total} sections`}>Your record is {percent}% complete · {done} of {total} sections</Text>
         {error ? <Banner tone="danger">We could not load your record. Pull down or try again shortly.</Banner> : null}
 
         <Button label="Share my record" onPress={() => router.push('/share')} />

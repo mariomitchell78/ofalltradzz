@@ -38,7 +38,8 @@
           "cameraPermission": "OFALLTRADZZ uses the camera to scan a client's share code.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

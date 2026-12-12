@@ -145,3 +145,11 @@ export async function demoDisplayName(id: string): Promise<string | null> {
   const a = s.accounts.find((x) => x.id === id);
   return a ? a.displayName ?? a.email : null;
 }
+
+/** Demo mode only: remove an account from this phone and sign out. */
+export async function demoRemoveAccount(id: string): Promise<void> {
+  const s = await load();
+  s.accounts = s.accounts.filter((a) => a.id !== id);
+  if (s.currentId === id) s.currentId = null;
+  await save(s);
+}

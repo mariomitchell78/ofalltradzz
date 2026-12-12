@@ -74,6 +74,53 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByText('alice', { exact: true }).waitFor();
   });
   await shot(p, 'provider-clients');
+  await step('client sees who looked, in Privacy', async () => {
+    await signOut('Studio');
+    await p.getByLabel('Email').last().fill('alice@example.com');
+    await p.getByLabel('Password').last().fill('password123');
+    await p.getByRole('button', { name: 'Sign in' }).click();
+    await p.getByText('My Beauty').last().click();
+    await p.getByRole('button', { name: 'Privacy' }).click();
+    await p.getByText(/viewed 1 time/).waitFor();
+    await p.getByText('bob viewed your record').waitFor();
+    await p.getByText('bob opened your code').waitFor();
+  });
+  await shot(p, 'privacy');
+  await step('JSON export has the record history and the access log', async () => {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export as JSON' }).click()]);
+    const doc = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+    if (doc.format !== 'ofalltradzz-export' || doc.record.length !== 3 || doc.access_log.length < 2) throw new Error('export incomplete: ' + JSON.stringify(doc).slice(0, 300));
+  });
+  await step('client turns off access', async () => {
+    await p.getByRole('button', { name: 'Turn off access' }).click();
+    await p.getByText(/No one\. Your record is private/).waitFor();
+    await p.getByText('bob lost access (you turned it off)').waitFor();
+  });
+  await step('provider loses access on the next read', async () => {
+    await p.getByRole('button', { name: 'Back' }).click();
+    await signOut('Home');
+    await p.getByLabel('Email').last().fill('bob@example.com');
+    await p.getByLabel('Password').last().fill('password123');
+    await p.getByRole('button', { name: 'Sign in' }).click();
+    await p.getByText('Clients', { exact: true }).last().click();
+    await p.getByText(/Turned off by the client/).waitFor();
+  });
+  await step('client deletes the account and everything goes', async () => {
+    await signOut('Studio');
+    await p.getByLabel('Email').last().fill('alice@example.com');
+    await p.getByLabel('Password').last().fill('password123');
+    await p.getByRole('button', { name: 'Sign in' }).click();
+    await p.getByText('My Beauty').last().click();
+    await p.getByRole('button', { name: 'Privacy' }).click();
+    await p.getByRole('button', { name: 'Delete my account' }).click();
+    await p.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await p.getByRole('button', { name: 'Delete everything' }).click();
+    await p.getByRole('button', { name: 'Sign in' }).waitFor();
+    await p.getByLabel('Email').last().fill('alice@example.com');
+    await p.getByLabel('Password').last().fill('password123');
+    await p.getByRole('button', { name: 'Sign in' }).click();
+    await p.getByText('How will you use OFALLTRADZZ?').waitFor();
+  });
   await b.close();
   console.log('errors', errors);
 })();
