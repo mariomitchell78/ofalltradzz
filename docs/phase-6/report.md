@@ -81,3 +81,12 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 ## Launch slice 7: beta and crash reports
 - [Beta plan](beta-plan.md): internal stage on Expo Go now, then a closed pilot with store test builds, a weekly triage routine, and exit criteria.
 - Our own crash reports (E3): migration `20261217000400_client_errors` (masked, rate limited, 30-day retention, in the export, deleted with the account), a crash screen with Try again, global error reporting in the app, and admin > App errors. pgTAP 19 (11 tests). The export is version 10.
+
+## Launch slice 8: production setup and runbook (nothing done to production)
+- [Production runbook](production-runbook.md): the shape of production, one-time setup with who does each step, releases, rollbacks, incidents and regular jobs.
+- `launch_preflight()` (migration `20261217000500`, pgTAP 20) and admin > Launch checks: a read-only checklist (testing kit off, no sample accounts, RLS everywhere, scheduler, staff, pilot pricing). On the test project the testing checks fail on purpose.
+
+## Phase 6 launch: what is left
+- Slice 2 (push, account deletion on the server, schedules) waits on E1.
+- Decisions: A1 (outline color), D-15 to D-17 (design), E2, E4, E5, E6, D2 (logo), D7 (pilot city).
+- Rio: the phone checklist, and the hosted minimum password length.
