@@ -22,7 +22,7 @@ export const tagLabel = (k: string) => REVIEW_TAGS.find((x) => x.key === k)?.lab
 export type Rating = { average: number; count: number };
 export type Review = { id: string; rating: number; body: string | null; tags: string[]; reply: string | null; createdAt: string; reviewer: string; serviceName: string | null; mine: boolean };
 export type Reviewable = { appointmentId: string; providerId: string; businessName: string; serviceName: string; startsAt: string; reviewId: string | null; rating: number | null; body: string | null; tags: string[] };
-export type PortfolioItem = { id: string; providerId: string; uri: string; caption: string | null; category: RecordSectionKey | null; createdAt: string };
+export type PortfolioItem = { id: string; providerId: string; uri: string; caption: string | null; category: RecordSectionKey | null; createdAt: string; beforeUri?: string | null; requestId?: string | null };
 
 export type ReputationApi = {
   ratings(providerIds: string[]): Promise<Record<string, Rating>>;
@@ -81,7 +81,8 @@ const supabaseRep: ReputationApi = {
   async portfolio(ids) {
     if (!ids.length) return [];
     const rows = check(await supabase.from('portfolio_items').select('*').in('provider_id', ids).order('created_at', { ascending: false })) ?? [];
-    return rows.map((r) => ({ id: r.id, providerId: r.provider_id, uri: supabase.storage.from('portfolio').getPublicUrl(r.storage_path).data.publicUrl, caption: r.caption, category: r.category, createdAt: r.created_at }));
+    return rows.map((r) => ({ id: r.id, providerId: r.provider_id, uri: supabase.storage.from('portfolio').getPublicUrl(r.storage_path).data.publicUrl, caption: r.caption, category: r.category, createdAt: r.created_at,
+      beforeUri: r.before_path ? supabase.storage.from('portfolio').getPublicUrl(r.before_path).data.publicUrl : null, requestId: r.request_id }));
   },
   async addPhoto(userId, localUri, caption, category) {
     const id = uuid();
@@ -96,9 +97,9 @@ const supabaseRep: ReputationApi = {
     }
   },
   async removePhoto(userId, id) {
-    const row = check(await supabase.from('portfolio_items').select('storage_path').eq('id', id).eq('provider_id', userId).maybeSingle());
+    const row = check(await supabase.from('portfolio_items').select('storage_path, before_path').eq('id', id).eq('provider_id', userId).maybeSingle());
     check(await supabase.from('portfolio_items').delete().eq('id', id).eq('provider_id', userId));
-    if (row) await supabase.storage.from('portfolio').remove([row.storage_path]);
+    if (row) await supabase.storage.from('portfolio').remove([row.storage_path, ...(row.before_path ? [row.before_path] : [])]);
   },
 };
 
@@ -106,7 +107,7 @@ const supabaseRep: ReputationApi = {
 type DemoReview = { id: string; appointmentId: string; providerId: string; clientId: string; reviewer: string; serviceName: string; rating: number; body: string | null; tags: string[]; reply: string | null; createdAt: string };
 type DemoRep = { reviews: DemoReview[]; portfolio: PortfolioItem[] };
 type DemoApptLite = { id: string; providerId: string; clientId: string | null; serviceName: string; startsAt: string; endsAt: string; status: string };
-const getR = (d: DemoData) => ((d.reputation ??= { reviews: [], portfolio: [] }) as DemoRep);
+export const getR = (d: DemoData) => ((d.reputation ??= { reviews: [], portfolio: [] }) as DemoRep);
 const demoAppts = (d: DemoData) => ((d.booking as { appts?: DemoApptLite[] } | undefined)?.appts ?? []);
 const demoProfiles = (d: DemoData) => ((d.booking as { profiles?: Record<string, { businessName: string | null; isPublic: boolean }> } | undefined)?.profiles ?? {});
 const DAY = 86_400_000;

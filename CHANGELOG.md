@@ -11,7 +11,9 @@
 - Verified badge: providers send their state, license type, number and a photo. An admin checks it with the state board and approves or rejects it on the admin License checks page, and each decision is audited. The photo is private to the provider and staff.
 - Visit reminder details on an upcoming visit: "I'll be there" (shown to the provider), "Before you go" with the service's prep note, record-shared status and a journey photo shortcut, plus the studio address and Directions. Only clients with an upcoming booking can see the address.
 - Providers can add a studio address, arrival tips and a "before you come" note for each service.
-- The data export is now version 7 and includes reviews, portfolio entries and license submissions.
+- Guided journey camera: the live camera walks through four angles, with last time's photo as a faint guide. There are also "How does your hair feel?" chips.
+- Before and after with the client's OK: the provider takes both photos at a visit, and they stay private until the client approves. Only then can the provider add the pair to their portfolio, where it shows as B/A. The client can withdraw at any time, which takes it off the portfolio. Nothing is posted to outside apps.
+- The data export is now version 8 and includes reviews, portfolio entries, license submissions and before-and-after requests.
 
 ### Added (Phase 6 slice A: testing kit, test project only)
 - Testing kit, switched on only by the test project's seed (`testing.enabled`); off in production and in demo mode.

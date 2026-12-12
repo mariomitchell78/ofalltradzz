@@ -137,6 +137,7 @@ export default function AppointmentScreen() {
             <RebookCard a={a} />
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {a.providerClientId ? <PillButton label="Add formula" onPress={() => router.push({ pathname: '/clients/formula', params: { pc: a.providerClientId!, appt: a.id } })} /> : null}
+              {a.clientId ? <PillButton label="Before and after" onPress={() => router.push({ pathname: '/business/before-after', params: { client: a.clientId!, name: a.clientName, appt: a.id } })} /> : null}
               <PillButton label="Record a tip" onPress={() => router.push({ pathname: '/business/revenue', params: { add: 'tip', appt: a.id } })} />
               {a.providerClientId ? <PillButton label="Client profile" onPress={() => router.push({ pathname: '/clients/[id]', params: { id: a.providerClientId! } })} /> : null}
             </View>

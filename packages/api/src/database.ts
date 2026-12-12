@@ -67,11 +67,12 @@ export type Database = {
       survey_responses: Table<{ id: string; user_id: string | null; survey: 'client_value_v1'; answers: Json; created_at: Timestamp }, never, never>;
       reviews: Table<{ id: string; appointment_id: string; provider_id: string; client_id: string; rating: number; body: string | null; tags: string[]; reply: string | null; replied_at: Timestamp | null; hidden_at: Timestamp | null; hidden_reason: string | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
       portfolio_items: Table<
-        { id: string; provider_id: string; storage_path: string; caption: string | null; category: RecordSectionKey | null; consent_confirmed: boolean; created_at: Timestamp },
-        { id: string; provider_id: string; storage_path: string; caption?: string | null; category?: RecordSectionKey | null; consent_confirmed: boolean },
+        { id: string; provider_id: string; storage_path: string; caption: string | null; category: RecordSectionKey | null; consent_confirmed: boolean; before_path: string | null; request_id: string | null; created_at: Timestamp },
+        { id: string; provider_id: string; storage_path: string; caption?: string | null; category?: RecordSectionKey | null; consent_confirmed: boolean; before_path?: string | null; request_id?: string | null },
         { caption?: string | null; category?: RecordSectionKey | null }
       >;
       license_submissions: Table<{ id: string; provider_id: string; state: string; license_type: string; license_number: string; photo_path: string | null; insured: boolean; status: 'pending' | 'approved' | 'rejected'; staff_note: string | null; reviewed_by: string | null; reviewed_at: Timestamp | null; created_at: Timestamp }, never, never>;
+      before_after_requests: Table<{ id: string; provider_id: string; client_id: string; appointment_id: string | null; before_path: string; after_path: string; caption: string | null; status: 'pending' | 'approved' | 'declined' | 'withdrawn'; decided_at: Timestamp | null; created_at: Timestamp }, never, never>;
       feedback: Table<{ id: string; user_id: string | null; screen: string | null; note: string; app_version: string | null; platform: 'ios' | 'android' | 'web' | null; status: 'new' | 'seen' | 'fixed'; created_at: Timestamp }, never, never>;
       test_sample_accounts: Table<{ user_id: string; created_at: Timestamp }, never, never>;
       user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
@@ -197,6 +198,9 @@ export type Database = {
       appointment_details: { Args: { p_appointment: string }; Returns: { address_line: string | null; arrival_note: string | null; prep_note: string | null; client_confirmed_at: Timestamp | null; record_shared: boolean }[] };
       my_studio_details: { Args: Record<string, never>; Returns: { address_line: string | null; arrival_note: string | null }[] };
       confirm_attendance: { Args: { p_appointment: string }; Returns: undefined };
+      request_before_after: { Args: { p_client: string; p_before: string; p_after: string; p_caption?: string | null; p_appointment?: string | null }; Returns: string };
+      decide_before_after: { Args: { p_id: string; p_approve: boolean }; Returns: undefined };
+      before_after_people: { Args: { p_ids: string[] }; Returns: { id: string; provider_name: string; client_name: string }[] };
       admin_set_feedback_status: { Args: { p_id: string; p_status: 'new' | 'seen' | 'fixed' }; Returns: undefined };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };

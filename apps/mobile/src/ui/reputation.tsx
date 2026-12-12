@@ -81,9 +81,18 @@ export function ReviewCard({ r, children }: { r: Review; children?: React.ReactN
   );
 }
 
-/** A square photo tile; shows a placeholder with the caption when there is no photo. */
+/** A square photo tile. A before-and-after pair shows both halves with a B/A tag. */
 export function PhotoTile({ item, size, onPress }: { item: PortfolioItem; size: number; onPress?: () => void }) {
   const t = useTheme();
-  const img = <Image source={{ uri: item.uri }} accessibilityLabel={item.caption ?? 'Portfolio photo'} style={{ width: size, height: size, borderRadius: 14, backgroundColor: t.colors.surface[4] }} resizeMode="cover" />;
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={item.caption ?? 'Portfolio photo'} onPress={onPress}>{img}</Pressable> : img;
+  const label = item.caption ?? (item.beforeUri ? 'Before and after' : 'Portfolio photo');
+  const img = item.beforeUri ? (
+    <View accessible accessibilityLabel={`${label}, before and after`} style={{ width: size, height: size, borderRadius: 14, overflow: 'hidden', flexDirection: 'row', backgroundColor: t.colors.surface[4] }}>
+      <Image source={{ uri: item.beforeUri }} style={{ width: size / 2, height: size }} resizeMode="cover" />
+      <Image source={{ uri: item.uri }} style={{ width: size / 2, height: size }} resizeMode="cover" />
+      <View style={{ position: 'absolute', left: 6, top: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(6,8,13,0.7)' }}>
+        <Text variant="footnote" style={{ color: '#F4F5F7', fontFamily: fontFiles.bold }}>B/A</Text>
+      </View>
+    </View>
+  ) : <Image source={{ uri: item.uri }} accessibilityLabel={label} style={{ width: size, height: size, borderRadius: 14, backgroundColor: t.colors.surface[4] }} resizeMode="cover" />;
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>{img}</Pressable> : img;
 }

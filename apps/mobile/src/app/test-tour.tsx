@@ -20,6 +20,7 @@ const CLIENT: Task[] = [
   { id: 'visits', title: 'Check your visits', detail: 'Upcoming and past visits, with Nafeeza\'s visit note.', href: '/visits' },
   { id: 'review', title: 'Review a past visit', detail: 'Visits > Review a visit. Stars, what stood out, a few words.', href: '/review' },
   { id: 'reminder', title: 'Open your upcoming visit', detail: "Tap I'll be there, see Before you go and Directions.", href: '/visits' },
+  { id: 'camera', title: 'Try the guided photo camera', detail: 'Journey > Add progress > Guided camera. Four angles, with last time as a guide.', href: '/journey/new' },
   { id: 'survey', title: 'Answer the quick survey', detail: 'Four questions about the record.', href: '/survey' },
 ];
 const PROVIDER: Task[] = [
@@ -30,6 +31,7 @@ const PROVIDER: Task[] = [
   { id: 'portfolio', title: 'Add a portfolio photo', detail: 'Studio > Portfolio. It shows on your profile and in Discover.', href: '/business/portfolio' },
   { id: 'reply', title: 'Reply to a review', detail: 'Studio > Reviews. Switch views and review yourself first if you have none.', href: '/business/reviews' },
   { id: 'verify', title: 'Send your license for the badge', detail: 'Studio > Verified badge. Use made-up details on the test app.', href: '/business/verify' },
+  { id: 'ba', title: 'Ask a client for a before and after', detail: 'Needs a second test account with a finished visit with you. Open that visit > Before and after.', href: '/business/before-after' },
   { id: 'trial', title: 'Start a free Pro trial', detail: 'No card. Shows the days left.', href: '/business/pro' },
   { id: 'invite', title: 'See your referral code', detail: 'Studio > Invite providers.', href: '/business/referrals' },
 ];

@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { isUpcoming } from '@/lib/booking';
 import { useAppointments, useDirectory } from '@/lib/use-booking';
 import { useReviewable } from '@/lib/use-reputation';
+import { useBeforeAfter } from '@/lib/before-after';
+import { useAuth } from '@/lib/auth';
 import { useWaitlist, useWaitlistActions } from '@/lib/use-pro-tools';
 import { formatYmd } from '@/ui/pro';
 import { Banner } from '@/ui/components';
@@ -26,6 +28,9 @@ export default function Visits() {
   const { leave } = useWaitlistActions();
   const directory = useDirectory();
   const reviewable = useReviewable();
+  const ba = useBeforeAfter();
+  const { user } = useAuth();
+  const baPending = (ba.data ?? []).filter((r) => r.status === 'pending' && r.clientId === user?.id).length;
   if (isLoading) return <Loading />;
   const providerName = (id: string) => directory.data?.find((p) => p.userId === id)?.name ?? 'Provider';
   const notes = (data ?? []).filter((e) => e.kind === 'note');
@@ -53,6 +58,14 @@ export default function Visits() {
             </View>
           </Card>
         ))}
+        {baPending ? (
+          <Card>
+            <View style={{ gap: 8 }}>
+              <Text variant="callout">A provider asked to show your before and after</Text>
+              <PillButton label="Review the request" onPress={() => router.push('/before-after')} />
+            </View>
+          </Card>
+        ) : null}
         {(reviewable.data ?? []).some((x) => !x.reviewId) ? (
           <Card>
             <View style={{ gap: 8 }}>

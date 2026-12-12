@@ -36,6 +36,7 @@ export default function Studio() {
       <Overline>Grow</Overline>
       <Row href="/business/verify" title="Verified badge" detail={p?.verified ? 'Verified' : 'Send your license to get the badge'} done={!!p?.verified} />
       <Row href="/business/portfolio" title="Portfolio" detail="Photos of your work on your profile and in Discover" done={false} />
+      <Row href="/business/before-after" title="Before and after" detail="Pairs from visits, shown only with the client's OK" done={false} />
       <Row href="/business/reviews" title="Reviews" detail="See what clients said and reply" done={false} />
       <Row href="/business/link" title="Booking link and QR code" detail={p?.handle ? `Your link: /p/#${p.handle}` : 'Get a link clients can open to book you'} done={!!p?.handle} />
       <Row href="/business/revenue" title="Earnings (estimated)" detail="From your listed prices, plus tips and cash you record" done={false} />
