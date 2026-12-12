@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Button, Card, Logo } from '@/components/ui';
 import { createClient } from '@/lib/supabase/server';
 import { setFlag, signOut } from './actions';
@@ -18,6 +19,11 @@ export default async function AdminHome() {
         <Logo />
         <form action={signOut}><Button variant="secondary" type="submit">Sign out</Button></form>
       </div>
+
+      <nav className="row" aria-label="Staff tools">
+        <Link className="btn btn-secondary" href="/moderation">Reports</Link>
+        <Link className="btn btn-secondary" href="/providers">Providers</Link>
+      </nav>
 
       <h2>Feature flags</h2>
       <Card>

@@ -1,0 +1,92 @@
+import { useMemo, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { formatDuration, formatPrice } from '@ofalltradzz/schemas';
+import { bookingErrorMessage } from '@/lib/booking';
+import { useBookingActions, useProviderProfile, useServices, useSlots } from '@/lib/use-booking';
+import { Banner, Button, Text, TextField } from '@/ui/components';
+import { Card, Chip, Header, Overline } from '@/ui/record';
+import { addDays, DayStrip, formatDay, formatTime, sameDay, startOfDay } from '@/ui/booking';
+import { fontFiles, useTheme } from '@/ui/theme';
+
+const DAYS = 14;
+
+/**
+ * Pick a time for a service. Used for new bookings (?service&provider) and for
+ * moving an existing one (?reschedule=<appointment id>).
+ */
+export default function Book() {
+  const t = useTheme();
+  const router = useRouter();
+  const { service: serviceId, provider, reschedule, as } = useLocalSearchParams<{ service: string; provider: string; reschedule?: string; as?: string }>();
+  const profile = useProviderProfile(provider);
+  const services = useServices(provider);
+  const service = (services.data ?? []).find((s) => s.id === serviceId);
+  const today = useMemo(() => startOfDay(new Date()), []);
+  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDays(today, i)), [today]);
+  const slots = useSlots(serviceId, today, DAYS, reschedule);
+  const [day, setDay] = useState(today);
+  const [pick, setPick] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const { request, reschedule: move } = useBookingActions();
+  const daySlots = (slots.data ?? []).filter((s) => sameDay(new Date(s.start), day));
+  const firstOpen = (slots.data ?? [])[0];
+
+  async function submit() {
+    if (!pick || !serviceId) return;
+    setError(null);
+    try {
+      if (reschedule) {
+        await move.mutateAsync({ id: reschedule, startsAt: pick });
+        router.replace({ pathname: '/appointment/[id]', params: { id: reschedule, as: as === 'provider' ? 'provider' : 'client' } });
+      } else {
+        const a = await request.mutateAsync({ serviceId, startsAt: pick, note: note.trim() || null });
+        router.replace({ pathname: '/appointment/[id]', params: { id: a.id, as: 'client', fresh: '1' } });
+      }
+    } catch (e) {
+      setError(bookingErrorMessage(e));
+      setPick(null);
+      slots.refetch();
+    }
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <Header title={reschedule ? 'Pick a new time' : 'Book'} />
+        {service ? (
+          <Card>
+            <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{service.name}</Text>
+            <Text variant="footnote" tone="secondary">{profile.data?.businessName ?? 'Provider'} · {formatDuration(service.durationMinutes)} · {formatPrice(service.priceCents, service.priceFrom)}</Text>
+          </Card>
+        ) : null}
+        <Overline>Day</Overline>
+        <DayStrip days={days} selected={day} onSelect={(d) => { setDay(d); setPick(null); }} marks={(d) => (slots.data ?? []).some((s) => sameDay(new Date(s.start), d))} />
+        <Overline>Time on {formatDay(day)}</Overline>
+        {slots.isLoading ? <Text tone="secondary">Finding open times…</Text> : null}
+        {!slots.isLoading && daySlots.length === 0 ? (
+          <Text tone="secondary">
+            No open times this day.{firstOpen ? ` The next opening is ${formatDay(firstOpen.start)} at ${formatTime(firstOpen.start)}.` : ' There are no openings in the next two weeks.'}
+          </Text>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {daySlots.map((s) => <Chip key={s.start} label={formatTime(s.start)} selected={pick === s.start} onPress={() => setPick(s.start)} />)}
+        </View>
+        {!reschedule ? <TextField label="Note for your provider (optional)" value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Anything they should know before the visit" /> : null}
+        <Overline>Cancellation policy</Overline>
+        <Text variant="footnote" tone="secondary">{profile.data?.cancellationPolicy ?? 'No policy listed. Let the provider know as early as you can if you need to cancel.'}</Text>
+        {!reschedule ? <Text variant="footnote" tone="secondary">Booking does not share your beauty record. You choose what to share at the visit.</Text> : null}
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+        <Button
+          label={reschedule ? 'Move appointment' : profile.data?.instantBook ? 'Book appointment' : 'Request appointment'}
+          disabled={!pick}
+          loading={request.isPending || move.isPending}
+          onPress={submit}
+        />
+        {!reschedule && !profile.data?.instantBook ? <Text variant="footnote" tone="secondary">The provider confirms your request. You'll see the status in Visits.</Text> : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

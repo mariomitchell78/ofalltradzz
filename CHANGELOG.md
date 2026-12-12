@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Added (Phase 3, slice 8: admin basics and hardening)
+- Admin web: a Moderation page (open reports, with only the reported message shown, resolved as actioned or dismissed with a required note) and a Providers page (admins mark a provider verified or remove it, with a required reason). Every action is written to the audit log. Support staff can moderate but cannot verify.
+- The data export now includes services, weekly hours, appointments, messages you sent, people you blocked and reports you filed. Account deletion also removes your message photos.
+- 16 more pgTAP tests (217 in total), including account deletion for a client and a provider with bookings and messages.
+
+### Added (Phase 3, slice 6: messaging)
+- One-to-one threads between a client and a provider, opened only for a connected pair (a booking, a client-list link or a share). Start one from any appointment.
+- Text, appointment cards and photos (private `message-photos` bucket, members only). Live updates through Supabase Realtime, unread counts in the Inbox.
+- Block and report from the thread menu. Blocking stops messages and bookings both ways. Reports go to a staff-only queue. Sending is limited to 20 messages a minute.
+- Messages are written only through `send_message`, which checks membership, blocks and the rate limit. Messages never carry record data.
+- 22 pgTAP tests and a 4-step web end-to-end test.
+
+### Added (Phase 3, slices 1 to 5 and 7: booking without payments)
+- Provider Studio: business profile (name, bio, city, specialties, cancellation policy), booking rules (approve each request or instant booking, minimum notice) and a Hidden or Live switch that requires a name, a service and hours.
+- Services with duration, buffer and a displayed price. No payments are taken.
+- Weekly hours and time off. `bookable_slots` turns them into open times every 15 minutes in the provider's time zone, skipping booked times, buffers and time off.
+- Booking: clients request a time (or book instantly), providers approve or decline, either side moves or cancels with the policy shown first, and providers mark completed or no-show. Providers can also book anyone on their client list at any free time.
+- Double booking is impossible: a database exclusion constraint rejects overlapping live appointments, including buffers. Every change is kept in an append-only history.
+- Provider Calendar and Today show requests and the day's schedule. Client Home shows the next appointment, Visits lists upcoming and past ones, and appointments can be added to a calendar app (.ics) with local reminders the evening before and 2 hours before.
+- Find a provider: a plain directory of live profiles, filtered by specialty and city.
+- Blocking: a blocked client cannot book the provider who blocked them.
+- 34 pgTAP tests, 4 unit tests and a 7-step web end-to-end test for booking.
+
+### Fixed
+- Switching to the other role from the account card could bounce back on the live build before the new role loaded. It now waits for the role and shows an error if saving fails.
+
 ### Added (Phase 2, slice 8: hardening)
 - Visit reminders: "Remind me" on the Home next-visit card schedules a local notification 3 days before the suggested date (no server push).
 - `purge_expired_sharing_data()` clears expired share codes, old redeem attempts and expired invites. Only staff or a server job can run it.

@@ -1,12 +1,52 @@
-import { EmptyState, Screen, Text } from '@/ui/components';
+import { Pressable, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { useHours, useProviderProfile, useServices } from '@/lib/use-booking';
+import { Banner, Screen, Text } from '@/ui/components';
 import { AccountCard } from '@/ui/account-card';
+import { Overline } from '@/ui/record';
+import { fontFiles, useTheme } from '@/ui/theme';
 
+/** Studio: the business setup a provider needs before clients can book. */
 export default function Studio() {
+  const profile = useProviderProfile();
+  const services = useServices(undefined, true);
+  const hours = useHours();
+  const p = profile.data;
+  const activeServices = (services.data ?? []).filter((s) => s.active).length;
+  const hourBlocks = hours.data?.length ?? 0;
+  const ready = !!p?.businessName && activeServices > 0 && hourBlocks > 0;
+
   return (
     <Screen>
       <Text variant="title1" accessibilityRole="header">Studio</Text>
+      {p?.isPublic ? (
+        <Banner tone="success">Your profile is live. Clients can find you and book.</Banner>
+      ) : (
+        <Banner tone="info">{ready ? 'Everything is set up. Turn on your profile to take bookings.' : 'Add your business name, at least one service and your hours to take bookings.'}</Banner>
+      )}
+      <Overline>Your business</Overline>
+      <Row href="/business/profile" title="Profile" detail={p?.businessName ? `${p.businessName}${p.isPublic ? ' · Live' : ' · Hidden'}` : 'Add your business name and bio'} done={!!p?.businessName} />
+      <Row href="/business/services" title="Services" detail={activeServices ? `${activeServices} offered` : 'Add what you offer'} done={activeServices > 0} />
+      <Row href="/business/hours" title="Hours and time off" detail={hourBlocks ? `${hourBlocks} weekly ${hourBlocks === 1 ? 'block' : 'blocks'}` : 'Set when clients can book'} done={hourBlocks > 0} />
       <AccountCard current="provider" />
-      <EmptyState title="Your business" body="Profile, services and settings start here." />
     </Screen>
+  );
+}
+
+function Row({ href, title, detail, done }: { href: Href; title: string; detail: string; done: boolean }) {
+  const t = useTheme();
+  const router = useRouter();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={() => router.push(href)}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default, opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent.fill : t.colors.surface[3] }}>
+        <Text variant="footnote" style={{ color: done ? t.colors.accent.onFill : t.colors.text.secondary, fontFamily: fontFiles.bold }}>{done ? '✓' : '·'}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{title}</Text>
+        <Text variant="footnote" tone="secondary">{detail}</Text>
+      </View>
+      <Text tone="secondary">›</Text>
+    </Pressable>
   );
 }

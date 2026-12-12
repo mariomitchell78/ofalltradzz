@@ -5,6 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { recordCompleteness, recordSections, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
 import { useAuth } from '@/lib/auth';
+import { isUpcoming } from '@/lib/booking';
+import { useAppointments } from '@/lib/use-booking';
+import { AppointmentRow } from '@/ui/booking';
 import { useJourney } from '@/lib/use-journey';
 import { useNoteAuthors, useRecord } from '@/lib/use-record';
 import { useClientGrants } from '@/lib/use-sharing';
@@ -42,6 +45,8 @@ export default function Home() {
   const latest = notes[0];
   const weeks = (latest?.data as { next_visit_weeks?: number } | undefined)?.next_visit_weeks;
   const due = latest && weeks ? new Date(new Date(latest.updatedAt).getTime() + weeks * 7 * 86400_000) : null;
+  const appts = useAppointments('client');
+  const nextAppt = (appts.data ?? []).find(isUpcoming);
   const activeShares = (grants.data ?? []).filter((g) => g.isActive);
 
   return (
@@ -78,11 +83,18 @@ export default function Home() {
           <Action label="Add photo" onPress={() => router.push('/journey/new')} />
         </View>
 
-        {due || activeShares.length ? (
+        {nextAppt ? (
+          <View style={{ gap: 10 }}>
+            <Overline>Next appointment</Overline>
+            <AppointmentRow a={nextAppt} as="client" />
+          </View>
+        ) : null}
+
+        {(due && !nextAppt) || activeShares.length ? (
           <View style={{ gap: 10 }}>
             <Overline>Next visit</Overline>
             <Card>
-              {due ? (
+              {due && !nextAppt ? (
                 <>
                   <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{(latest!.data as { service?: string }).service ?? 'Next visit'} due around {formatDate(due.toISOString())}</Text>
                   <Text variant="footnote" tone="secondary">{latest!.authorId ? authors.data?.get(latest!.authorId) ?? 'Your provider' : 'Your provider'} suggested {weeks} weeks</Text>

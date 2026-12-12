@@ -6,6 +6,7 @@ import { formatFieldValue, sectionByKey, type RecordSectionKey, type SectionData
 import { backend, demoRemoveAccount, isDemo, type AppUser } from './backend';
 import { readDemo, updateDemo } from './demo-db';
 import { sharingApi } from './sharing';
+import { bookingApi } from './booking';
 import { supabase } from './supabase';
 
 type ExportVersion = { version: number; data: SectionData; note: string | null; author_role: string; created_at: string };
@@ -39,6 +40,9 @@ export async function buildExport(user: AppUser): Promise<ExportDoc> {
     record: entries.map((e) => ({ entry_id: e.id, section: e.section, kind: e.kind, author_role: e.authorRole, source: e.source, archived_at: e.archivedAt, versions: e.versions.map((v) => ({ version: v.version, data: v.data, note: v.note, author_role: v.authorRole, created_at: v.createdAt })) })),
     shares_given: await sharingApi.clientGrants(user.id),
     access_log: await sharingApi.accessLog(user.id),
+    appointments: [...(await bookingApi.list(user.id, 'client')), ...(await bookingApi.list(user.id, 'provider'))],
+    messages_sent: ((d as { messaging?: { messages: { senderId: string; conversationId: string; kind: string; body: string | null; createdAt: string }[] } }).messaging?.messages ?? [])
+      .filter((m) => m.senderId === user.id).map((m) => ({ conversation_id: m.conversationId, kind: m.kind, body: m.body, created_at: m.createdAt })),
   };
 }
 
@@ -108,6 +112,21 @@ export async function deleteAccount(user: AppUser): Promise<void> {
       s.codes = s.codes.filter((c) => c.clientId !== user.id);
       s.grants = s.grants.filter((g) => g.clientId !== user.id && g.providerId !== user.id);
       s.logs = s.logs.filter((l) => l.clientId !== user.id);
+    }
+  });
+  await updateDemo((d) => {
+    const b = d.booking as { appts: { clientId: string | null; providerId: string }[]; services: { providerId: string }[]; profiles: Record<string, unknown>; hours: Record<string, unknown> } | undefined;
+    if (b) {
+      b.appts = b.appts.filter((a) => a.clientId !== user.id && a.providerId !== user.id);
+      b.services = b.services.filter((x) => x.providerId !== user.id);
+      delete b.profiles[user.id];
+      delete b.hours[user.id];
+    }
+    const m = d.messaging as { conversations: { id: string; clientId: string; providerId: string }[]; messages: { conversationId: string }[] } | undefined;
+    if (m) {
+      const gone = new Set(m.conversations.filter((c) => c.clientId === user.id || c.providerId === user.id).map((c) => c.id));
+      m.conversations = m.conversations.filter((c) => !gone.has(c.id));
+      m.messages = m.messages.filter((x) => !gone.has(x.conversationId));
     }
   });
   await demoRemoveAccount(user.id);

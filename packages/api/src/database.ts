@@ -12,6 +12,8 @@ type ShareDuration = 'visit' | '30d' | 'until_revoked';
 type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
 type PhotoAngle = 'front' | 'back' | 'left' | 'right';
 type InviteKind = 'claim' | 'stylist';
+type ReportReason = 'spam' | 'harassment' | 'inappropriate' | 'safety' | 'other';
+export type AppointmentStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed' | 'no_show';
 
 type Timestamp = string;
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -29,7 +31,25 @@ export type Database = {
       profiles: Table<{ id: string; display_name: string | null; avatar_path: string | null; created_at: Timestamp; updated_at: Timestamp }, never, { display_name?: string | null; avatar_path?: string | null }>;
       user_roles: Table<{ user_id: string; role: AppRole; granted_by: string | null; granted_at: Timestamp }, never, never>;
       client_profiles: Table<{ user_id: string; service_interests: string[]; onboarding_completed_at: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, { service_interests?: string[]; onboarding_completed_at?: Timestamp | null }>;
-      provider_profiles: Table<{ user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; country: string; is_public: boolean; created_at: Timestamp; updated_at: Timestamp }, never, { business_name?: string | null; bio?: string | null; city?: string | null; region?: string | null; country?: string; is_public?: boolean }>;
+      provider_profiles: Table<
+        { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; country: string; is_public: boolean; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; verified_at: Timestamp | null; verified_by: string | null; created_at: Timestamp; updated_at: Timestamp },
+        never,
+        { business_name?: string | null; bio?: string | null; city?: string | null; region?: string | null; country?: string; is_public?: boolean; specialties?: RecordSectionKey[]; cancellation_policy?: string | null; timezone?: string; instant_book?: boolean; min_notice_minutes?: number; booking_window_days?: number }
+      >;
+      services: Table<
+        { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; created_at: Timestamp; updated_at: Timestamp },
+        { provider_id: string; name: string; description?: string | null; category?: RecordSectionKey | null; duration_minutes: number; buffer_minutes?: number; price_cents?: number | null; price_from?: boolean; active?: boolean; sort?: number },
+        { name?: string; description?: string | null; category?: RecordSectionKey | null; duration_minutes?: number; buffer_minutes?: number; price_cents?: number | null; price_from?: boolean; active?: boolean; sort?: number; updated_at?: Timestamp }
+      >;
+      availability_rules: Table<{ id: string; provider_id: string; weekday: number; start_time: string; end_time: string }, never, never>;
+      time_off: Table<{ id: string; provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note: string | null }, { provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note?: string | null }, never>;
+      appointments: Table<{ id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: Timestamp; ends_at: Timestamp; blocked_until: Timestamp; status: AppointmentStatus; client_note: string | null; created_by: string | null; cancelled_by: string | null; cancel_reason: string | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
+      appointment_status_history: Table<{ id: number; appointment_id: string; status: AppointmentStatus; starts_at: Timestamp; changed_by: string | null; note: string | null; created_at: Timestamp }, never, never>;
+      conversations: Table<{ id: string; client_id: string; provider_id: string; created_at: Timestamp; last_message_at: Timestamp | null }, never, never>;
+      messages: Table<{ id: string; conversation_id: string; sender_id: string | null; kind: 'text' | 'appointment' | 'photo'; body: string | null; appointment_id: string | null; photo_path: string | null; created_at: Timestamp }, never, never>;
+      conversation_reads: Table<{ conversation_id: string; user_id: string; last_read_at: Timestamp }, never, never>;
+      reports: Table<{ id: string; reporter_id: string | null; reported_id: string | null; conversation_id: string | null; message_id: string | null; reason: ReportReason; details: string | null; status: 'open' | 'actioned' | 'dismissed'; resolution_note: string | null; handled_by: string | null; handled_at: Timestamp | null; created_at: Timestamp }, never, never>;
+      user_blocks: Table<{ blocker_id: string; blocked_id: string; created_at: Timestamp }, { blocker_id: string; blocked_id: string }, never>;
       platform_settings: Table<{ key: string; value: Json; description: string; is_public: boolean; updated_at: Timestamp; updated_by: string | null }, { key: string; value: Json; description: string; is_public?: boolean }>;
       feature_flags: Table<{ key: string; enabled: boolean; rollout_percent: number; description: string; updated_at: Timestamp; updated_by: string | null }, { key: string; description: string; enabled?: boolean; rollout_percent?: number }>;
       admin_audit_logs: Table<{ id: number; actor_id: string | null; action: string; target_table: string | null; target_id: string | null; before: Json | null; after: Json | null; reason: string | null; created_at: Timestamp }, never, never>;
@@ -54,7 +74,7 @@ export type Database = {
         Relationships: [{ foreignKeyName: 'progress_photos_entry_id_fkey'; columns: ['entry_id']; isOneToOne: false; referencedRelation: 'journey_entries'; referencedColumns: ['id'] }];
       };
       provider_clients: {
-        Row: { id: string; provider_id: string; display_name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite'; client_id: string | null; created_at: Timestamp };
+        Row: { id: string; provider_id: string; display_name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite' | 'booking'; client_id: string | null; created_at: Timestamp };
         Insert: { provider_id: string; display_name: string; email?: string | null; phone?: string | null; source: 'manual' };
         Update: { display_name?: string; email?: string | null; phone?: string | null };
         Relationships: [];
@@ -88,8 +108,30 @@ export type Database = {
       client_list_connections: { Args: Record<string, never>; Returns: { provider_id: string; provider_name: string | null; since: Timestamp }[] };
       has_photo_grant: { Args: { p_client: string }; Returns: boolean };
       provider_read_journey: { Args: { p_grant: string }; Returns: { entry_id: string; taken_on: string; length_in: number | null; note: string | null; photos: Json }[] };
+      set_weekly_hours: { Args: { p_rules: Json }; Returns: undefined };
+      bookable_slots: { Args: { p_service: string; p_from: string; p_days?: number; p_ignore?: string | null }; Returns: { starts_at: Timestamp; ends_at: Timestamp }[] };
+      request_booking: { Args: { p_service: string; p_starts_at: Timestamp; p_note?: string | null }; Returns: AppointmentRow };
+      provider_book: { Args: { p_provider_client: string; p_service: string; p_starts_at: Timestamp; p_note?: string | null }; Returns: AppointmentRow };
+      respond_booking: { Args: { p_id: string; p_accept: boolean }; Returns: AppointmentRow };
+      cancel_booking: { Args: { p_id: string; p_reason?: string | null }; Returns: AppointmentRow };
+      reschedule_booking: { Args: { p_id: string; p_starts_at: Timestamp }; Returns: AppointmentRow };
+      finish_booking: { Args: { p_id: string; p_status: AppointmentStatus }; Returns: AppointmentRow };
+      appointment_people: { Args: { p_ids: string[] }; Returns: { appointment_id: string; provider_name: string; client_name: string }[] };
+      open_conversation: { Args: { p_other: string; p_as: string }; Returns: string };
+      send_message: { Args: { p_conversation: string; p_body?: string | null; p_kind?: string; p_appointment?: string | null; p_photo_path?: string | null }; Returns: Database['public']['Tables']['messages']['Row'] };
+      mark_conversation_read: { Args: { p_conversation: string }; Returns: undefined };
+      list_conversations: { Args: Record<string, never>; Returns: { conversation_id: string; other_id: string; other_name: string; my_side: string; last_body: string | null; last_kind: string | null; last_at: Timestamp | null; unread: number; blocked: boolean }[] };
+      report_user: { Args: { p_reported: string; p_reason: ReportReason; p_details?: string | null; p_conversation?: string | null; p_message?: string | null }; Returns: string };
+      is_conversation_member: { Args: { p_conversation: string }; Returns: boolean };
+      admin_list_providers: { Args: Record<string, never>; Returns: { user_id: string; business_name: string | null; display_name: string | null; city: string | null; region: string | null; is_public: boolean; verified_at: Timestamp | null; service_count: number; created_at: Timestamp }[] };
+      admin_set_verified: { Args: { p_provider: string; p_verified: boolean; p_reason: string }; Returns: undefined };
+      admin_list_reports: { Args: { p_status?: string }; Returns: { id: string; created_at: Timestamp; reason: ReportReason; details: string | null; status: string; reporter_name: string | null; reported_id: string | null; reported_name: string | null; message_body: string | null; message_kind: string | null; reports_against: number; resolution_note: string | null; handled_at: Timestamp | null }[] };
+      admin_resolve_report: { Args: { p_report: string; p_status: 'actioned' | 'dismissed'; p_note: string }; Returns: undefined };
+      is_blocked_between: { Args: { a: string; b: string }; Returns: boolean };
     };
-    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind };
+    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };
     CompositeTypes: Record<string, never>;
   };
 };
+
+type AppointmentRow = Database['public']['Tables']['appointments']['Row'];

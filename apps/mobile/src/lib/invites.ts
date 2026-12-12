@@ -5,7 +5,7 @@ import { demoId, readDemo, updateDemo } from './demo-db';
 import { normalizeCode } from './sharing';
 import { supabase } from './supabase';
 
-export type ProviderClient = { id: string; name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite'; clientId: string | null; invited: boolean };
+export type ProviderClient = { id: string; name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite' | 'booking'; clientId: string | null; invited: boolean };
 export type Accepted = { kind: 'claim' | 'stylist'; inviterName: string | null };
 export type Connection = { providerId: string; providerName: string | null; since: string };
 
