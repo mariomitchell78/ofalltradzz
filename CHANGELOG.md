@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added (Phase 4: provider tools, no payments)
+- Client profiles: visits, no-shows, last and next visit, shared sensitivities, private notes and tags the client never sees. The client list has search and filters (due to rebook, new, lapsed).
+- Products and formulas: a shared product catalog with ingredients, formulas per client with amounts and processing time, one-tap reuse, and a warning when a product contains an allergy the client has shared with you.
+- Rebooking: after a completed visit, set "back in N weeks", book the next visit, or message the client three open times. Clients due within 14 days show on Today.
+- Calendar: week view, split shifts (up to 4 blocks a day), blocked time with a label, a date picker instead of typed dates, and a waitlist. When a booking is cancelled, declined or moved, waiting clients see "a time opened up" in Visits (no push yet).
+- Today dashboard: bookings, chair use, new and returning clients, rebook rate, no-show rate and cancellations, for this week or last week.
+- Estimated earnings: weekly or monthly totals from the price listed when each visit was booked, plus tips, cash and product sales you record. Visits without a price are counted separately. No money moves.
+- Booking link: a handle, a QR code and a public web page at /p/#handle (GitHub Pages) that shows live profiles, services, prices and open times with the publishable key, and opens the app to book. The page deploys from main once Pages is switched to GitHub Actions.
+- Pro interest test: "Start free trial" records interest only, says so, and asks for no card. Staff see the count in the admin Providers page.
+- The export and account deletion cover all of the above. 42 pgTAP tests (259 in total), 6 unit tests, an 11-step web end-to-end test and a 6-check booking page test.
+
 ### Added (Phase 3, slice 8: admin basics and hardening)
 - Admin web: a Moderation page (open reports, with only the reported message shown, resolved as actioned or dismissed with a required note) and a Providers page (admins mark a provider verified or remove it, with a required reason). Every action is written to the audit log. Support staff can moderate but cannot verify.
 - The data export now includes services, weekly hours, appointments, messages you sent, people you blocked and reports you filed. Account deletion also removes your message photos.

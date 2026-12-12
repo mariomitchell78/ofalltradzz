@@ -19,6 +19,7 @@ export type ProviderProfile = {
   bookingWindowDays: number;
   isPublic: boolean;
   verified: boolean;
+  handle: string | null;
 };
 export type ProfilePatch = Partial<Omit<ProviderProfile, 'userId' | 'verified'>>;
 export type Service = {
@@ -52,12 +53,14 @@ export type Appointment = {
   clientNote: string | null;
   cancelReason: string | null;
   cancelledBy: string | null;
+  priceCents: number | null;
 };
 export type HistoryItem = { status: AppointmentStatus; startsAt: string; at: string; byMe: boolean; note: string | null };
 export type DirectoryEntry = ProviderProfile & { name: string; serviceCount: number; minPriceCents: number | null };
 
 export type BookingApi = {
   getProfile(providerId: string): Promise<ProviderProfile | null>;
+  findByHandle(handle: string): Promise<ProviderProfile | null>;
   saveProfile(providerId: string, patch: ProfilePatch): Promise<void>;
   listServices(providerId: string, includeInactive?: boolean): Promise<Service[]>;
   saveService(providerId: string, s: ServiceDraft): Promise<void>;
@@ -87,26 +90,27 @@ export function bookingErrorMessage(e: unknown): string {
   if (m.includes('cannot be cancelled') || m.includes('cannot be moved')) return 'This appointment can no longer be changed.';
   if (m.includes('cannot book yourself')) return 'You cannot book yourself.';
   if (m.includes('sign in as a client')) return 'Switch to your client account to book.';
+  if (m.includes('provider_profiles_handle') || m.includes('handle_taken')) return 'That link name is taken. Try another.';
   return `Something went wrong. Please try again. (${m})`;
 }
 
 // ---------- Supabase ----------
-type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null };
+type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null };
 const fromProfile = (r: ProfileRow): ProviderProfile => ({
   userId: r.user_id, businessName: r.business_name, bio: r.bio, city: r.city, region: r.region, specialties: r.specialties ?? [],
   cancellationPolicy: r.cancellation_policy, timezone: r.timezone, instantBook: r.instant_book, minNoticeMinutes: r.min_notice_minutes,
-  bookingWindowDays: r.booking_window_days, isPublic: r.is_public, verified: !!r.verified_at,
+  bookingWindowDays: r.booking_window_days, isPublic: r.is_public, verified: !!r.verified_at, handle: r.handle ?? null,
 });
 type ServiceRow = { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number };
 const fromService = (r: ServiceRow): Service => ({
   id: r.id, providerId: r.provider_id, name: r.name, description: r.description, category: r.category, durationMinutes: r.duration_minutes,
   bufferMinutes: r.buffer_minutes, priceCents: r.price_cents, priceFrom: r.price_from, active: r.active, sort: r.sort,
 });
-type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null };
+type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null; price_cents?: number | null };
 const fromAppt = (r: ApptRow, providerName = 'Provider'): Appointment => ({
   id: r.id, providerId: r.provider_id, providerName, clientId: r.client_id, providerClientId: r.provider_client_id, clientName: r.client_name,
   serviceId: r.service_id, serviceName: r.service_name, startsAt: r.starts_at, endsAt: r.ends_at, status: r.status,
-  clientNote: r.client_note, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by,
+  clientNote: r.client_note, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by, priceCents: r.price_cents ?? null,
 });
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function check<T>(r: { data: T; error: { message: string } | null }): T {
@@ -115,6 +119,10 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 }
 
 const supabaseBooking: BookingApi = {
+  async findByHandle(handle) {
+    const r = check(await supabase.from('provider_profiles').select('*').eq('handle', handle.toLowerCase()).maybeSingle());
+    return r ? fromProfile(r as ProfileRow) : null;
+  },
   async getProfile(providerId) {
     const r = check(await supabase.from('provider_profiles').select('*').eq('user_id', providerId).maybeSingle());
     return r ? fromProfile(r as ProfileRow) : null;
@@ -123,7 +131,7 @@ const supabaseBooking: BookingApi = {
     const row = {
       business_name: p.businessName, bio: p.bio, city: p.city, region: p.region, specialties: p.specialties,
       cancellation_policy: p.cancellationPolicy, timezone: p.timezone, instant_book: p.instantBook,
-      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic,
+      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle,
     };
     const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)) as typeof row;
     check(await supabase.from('provider_profiles').update(clean).eq('user_id', providerId));
@@ -217,7 +225,7 @@ const getB = (d: DemoData) => ((d.booking ??= { profiles: {}, services: [], hour
 const defaultProfile = (userId: string): ProviderProfile => ({
   userId, businessName: null, bio: null, city: null, region: null, specialties: [], cancellationPolicy: null,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles', instantBook: false,
-  minNoticeMinutes: 120, bookingWindowDays: 60, isPublic: false, verified: false,
+  minNoticeMinutes: 120, bookingWindowDays: 60, isPublic: false, verified: false, handle: null,
 });
 const live = (a: DemoAppt) => a.status === 'pending' || a.status === 'confirmed';
 const overlaps = (b: DemoBooking, providerId: string, start: number, block: number, ignore?: string) =>
@@ -248,7 +256,17 @@ function addToClientList(d: DemoData, providerId: string, clientId: string, name
   return id;
 }
 
+/** Mirrors the appointments_waitlist trigger: a freed time tells waiting clients. */
+function openWaitlist(d: DemoData, a: DemoAppt) {
+  const tools = d.tools as { waitlist?: { providerId: string; clientId: string; fromDate: string; toDate: string; openedAt: string | null }[] } | undefined;
+  const day = ymd(new Date(a.startsAt));
+  for (const w of tools?.waitlist ?? []) if (w.providerId === a.providerId && w.clientId !== a.clientId && day >= w.fromDate && day <= w.toDate) w.openedAt = new Date().toISOString();
+}
+
 const demoBooking: BookingApi = {
+  async findByHandle(handle) {
+    return Object.values(getB(structuredClone(await readDemo())).profiles).find((p) => p.handle === handle.toLowerCase() && p.isPublic) ?? null;
+  },
   async getProfile(providerId) {
     return getB(structuredClone(await readDemo())).profiles[providerId] ?? defaultProfile(providerId);
   },
@@ -256,6 +274,7 @@ const demoBooking: BookingApi = {
     await updateDemo((d) => {
       const b = getB(d);
       const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+      if (patch.handle && Object.values(b.profiles).some((p) => p.userId !== providerId && p.handle === patch.handle)) throw err('handle_taken');
       b.profiles[providerId] = { ...(b.profiles[providerId] ?? defaultProfile(providerId)), ...clean };
     });
   },
@@ -338,7 +357,7 @@ const demoBooking: BookingApi = {
         id: demoId(), providerId: s.providerId, providerName: '', clientId: userId, providerClientId: addToClientList(d, s.providerId, userId, name), clientName: name,
         serviceId: s.id, serviceName: s.name, startsAt, endsAt: new Date(start + s.durationMinutes * 60_000).toISOString(),
         blockedUntil: new Date(start + (s.durationMinutes + s.bufferMinutes) * 60_000).toISOString(), status: p.instantBook ? 'confirmed' : 'pending',
-        clientNote: note?.trim() || null, cancelReason: null, cancelledBy: null, createdAt: new Date().toISOString(),
+        clientNote: note?.trim() || null, cancelReason: null, cancelledBy: null, priceCents: s.priceCents, createdAt: new Date().toISOString(),
       };
       b.appts.push(appt);
       pushHist(b, appt, userId);
@@ -360,7 +379,7 @@ const demoBooking: BookingApi = {
       const appt: DemoAppt = {
         id: demoId(), providerId, providerName: '', clientId: pc.clientId, providerClientId: pc.id, clientName: pc.name, serviceId: s.id, serviceName: s.name,
         startsAt, endsAt: new Date(start + s.durationMinutes * 60_000).toISOString(), blockedUntil: new Date(block).toISOString(), status: 'confirmed',
-        clientNote: note?.trim() || null, cancelReason: null, cancelledBy: null, createdAt: new Date().toISOString(),
+        clientNote: note?.trim() || null, cancelReason: null, cancelledBy: null, priceCents: s.priceCents, createdAt: new Date().toISOString(),
       };
       b.appts.push(appt);
       pushHist(b, appt, providerId);
@@ -374,6 +393,7 @@ const demoBooking: BookingApi = {
       const a = b.appts.find((x) => x.id === id && x.providerId === userId && x.status === 'pending');
       if (!a) throw err('that request is not waiting on you');
       a.status = accept ? 'confirmed' : 'declined';
+      if (!accept) openWaitlist(d, a);
       pushHist(b, a, userId);
     });
   },
@@ -385,6 +405,7 @@ const demoBooking: BookingApi = {
       a.status = 'cancelled';
       a.cancelledBy = userId;
       a.cancelReason = reason?.trim() || null;
+      openWaitlist(d, a);
       pushHist(b, a, userId);
     });
   },
@@ -401,6 +422,7 @@ const demoBooking: BookingApi = {
         const s = b.services.find((x) => x.id === a.serviceId);
         if (!s || !demoSlots(b, s, new Date(start - 86_400_000), 3, a.id).some((x) => x.start.toISOString() === startsAt)) throw err('slot_taken');
       } else if (overlaps(b, a.providerId, start, start + dur + buf, a.id)) throw err('slot_taken');
+      openWaitlist(d, a);
       a.startsAt = startsAt;
       a.endsAt = new Date(start + dur).toISOString();
       a.blockedUntil = new Date(start + dur + buf).toISOString();

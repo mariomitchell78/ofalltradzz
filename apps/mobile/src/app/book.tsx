@@ -86,6 +86,7 @@ export default function Book() {
           onPress={submit}
         />
         {!reschedule && !profile.data?.instantBook ? <Text variant="footnote" tone="secondary">The provider confirms your request. You'll see the status in Visits.</Text> : null}
+        {!reschedule ? <Button label="No time works? Join the waitlist" variant="secondary" onPress={() => router.push({ pathname: '/waitlist', params: { service: serviceId, provider } })} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

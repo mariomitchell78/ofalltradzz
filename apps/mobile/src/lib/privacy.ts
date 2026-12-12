@@ -7,6 +7,7 @@ import { backend, demoRemoveAccount, isDemo, type AppUser } from './backend';
 import { readDemo, updateDemo } from './demo-db';
 import { sharingApi } from './sharing';
 import { bookingApi } from './booking';
+import { deleteDemoTools, demoToolsExport } from './pro-tools';
 import { supabase } from './supabase';
 
 type ExportVersion = { version: number; data: SectionData; note: string | null; author_role: string; created_at: string };
@@ -43,6 +44,7 @@ export async function buildExport(user: AppUser): Promise<ExportDoc> {
     appointments: [...(await bookingApi.list(user.id, 'client')), ...(await bookingApi.list(user.id, 'provider'))],
     messages_sent: ((d as { messaging?: { messages: { senderId: string; conversationId: string; kind: string; body: string | null; createdAt: string }[] } }).messaging?.messages ?? [])
       .filter((m) => m.senderId === user.id).map((m) => ({ conversation_id: m.conversationId, kind: m.kind, body: m.body, created_at: m.createdAt })),
+    ...(await demoToolsExport(user.id)),
   };
 }
 
@@ -128,6 +130,7 @@ export async function deleteAccount(user: AppUser): Promise<void> {
       m.conversations = m.conversations.filter((c) => !gone.has(c.id));
       m.messages = m.messages.filter((x) => !gone.has(x.conversationId));
     }
+    deleteDemoTools(d, user.id);
   });
   await demoRemoveAccount(user.id);
 }

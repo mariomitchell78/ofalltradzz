@@ -84,11 +84,14 @@ jobs:
           node e2e/serve.cjs "$RUNNER_TEMP/web" &
           sleep 1
           mkdir -p e2e-shots
-          for t in record share journey notes invites booking messaging; do
+          for t in record share journey notes invites booking messaging provider-tools; do
             echo "::group::$t"
             node "e2e/$t.web.cjs"
             echo "::endgroup::"
           done
+          echo "::group::booking page"
+          NODE_PATH="$PWD/node_modules" node ../booking-page/page.test.cjs
+          echo "::endgroup::"
       - name: Keep screenshots
         if: always()
         uses: actions/upload-artifact@v7
