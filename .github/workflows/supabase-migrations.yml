@@ -56,13 +56,15 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase link --project-ref "$PROJECT_REF"
+        run: supabase link --project-ref "$PROJECT_REF" --debug 2>&1 | grep -viE "token|password|authorization|bearer"
+        shell: bash -eo pipefail {0}
 
       - name: Dry run (lists pending migrations, changes nothing)
         if: steps.token.outputs.present == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        shell: bash -eo pipefail {0}
         run: |
           supabase db push --remote --dry-run 2>&1 | tee dry-run.txt
           { echo '### Pending migrations (dry run)'; echo '```'; cat dry-run.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
