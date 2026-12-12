@@ -4,6 +4,7 @@ import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo } from './demo-db';
 import { normalizeCode } from './sharing';
 import { supabase } from './supabase';
+import { fetchAllPages } from './paging';
 
 export type ProviderClient = { id: string; name: string; email: string | null; phone: string | null; source: 'import' | 'manual' | 'invite' | 'booking'; clientId: string | null; invited: boolean };
 export type Accepted = { kind: 'claim' | 'stylist'; inviterName: string | null };
@@ -20,13 +21,12 @@ export type InvitesApi = {
 
 const supabaseInvites: InvitesApi = {
   async list(providerId) {
-    const [{ data, error }, inv] = await Promise.all([
-      supabase.from('provider_clients').select('*').eq('provider_id', providerId).order('display_name'),
-      supabase.from('invites').select('provider_client_id').eq('inviter_id', providerId).eq('kind', 'claim'),
+    const [data, inv] = await Promise.all([
+      fetchAllPages((a, b) => supabase.from('provider_clients').select('*').eq('provider_id', providerId).order('display_name').order('id').range(a, b)),
+      fetchAllPages((a, b) => supabase.from('invites').select('provider_client_id').eq('inviter_id', providerId).eq('kind', 'claim').order('created_at').range(a, b)),
     ]);
-    if (error) throw error;
-    const invited = new Set((inv.data ?? []).map((i) => i.provider_client_id));
-    return (data ?? []).map((r) => ({ id: r.id, name: r.display_name, email: r.email, phone: r.phone, source: r.source, clientId: r.client_id, invited: invited.has(r.id) }));
+    const invited = new Set(inv.map((i) => i.provider_client_id));
+    return data.map((r) => ({ id: r.id, name: r.display_name, email: r.email, phone: r.phone, source: r.source, clientId: r.client_id, invited: invited.has(r.id) }));
   },
   async importRows(_p, rows) {
     const { data, error } = await supabase.rpc('provider_import_clients', { p_rows: rows });

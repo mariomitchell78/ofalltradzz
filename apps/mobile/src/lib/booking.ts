@@ -4,6 +4,7 @@ import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
 import { supabase } from './supabase';
 import { demoRewardReferral } from './growth';
+import { fetchAllPages } from './paging';
 
 export type { AppointmentStatus };
 export type ProviderProfile = {
@@ -83,6 +84,8 @@ export type BookingApi = {
   reschedule(userId: string, id: string, startsAt: string): Promise<void>;
   finish(userId: string, id: string, status: 'completed' | 'no_show'): Promise<void>;
   list(userId: string, as: 'client' | 'provider'): Promise<Appointment[]>;
+  /** Lifetime totals per client key (provider_client_id, else client_id, else appointment id). */
+  clientStats(providerId: string): Promise<Record<string, ClientStats>>;
   history(userId: string, id: string): Promise<HistoryItem[]>;
 };
 
@@ -103,6 +106,12 @@ export function bookingErrorMessage(e: unknown): string {
 // ---------- Supabase ----------
 type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null; started_year?: number | null };
 /** Public profile columns. The studio address is not readable directly (see appointment_details). */
+export type ClientStats = { visits: number; noShows: number; firstAt: string | null; lastCompletedAt: string | null };
+export const apptClientKey = (a: { providerClientId: string | null; clientId: string | null; id: string }) => a.providerClientId ?? a.clientId ?? a.id;
+
+/** How far back appointment lists reach. Older visits still count in provider_client_stats. */
+export const APPT_HISTORY_DAYS = 550;
+
 const PROFILE_COLS = 'user_id, business_name, bio, city, region, specialties, cancellation_policy, timezone, instant_book, min_notice_minutes, booking_window_days, is_public, verified_at, handle, started_year';
 const fromProfile = (r: ProfileRow): ProviderProfile => ({
   userId: r.user_id, businessName: r.business_name, bio: r.bio, city: r.city, region: r.region, specialties: r.specialties ?? [],
@@ -182,12 +191,11 @@ const supabaseBooking: BookingApi = {
     return rows.map((r) => ({ start: r.starts_at, end: r.ends_at }));
   },
   async directory() {
-    const [profiles, services] = await Promise.all([
-      supabase.from('provider_profiles').select(PROFILE_COLS).eq('is_public', true).limit(200),
-      supabase.from('services').select('provider_id, price_cents').eq('active', true),
-    ]);
-    const svc = check(services) ?? [];
-    return (check(profiles) ?? []).map((r) => {
+    const profiles = (check(await supabase.from('provider_profiles').select(PROFILE_COLS).eq('is_public', true).limit(200)) ?? []) as ProfileRow[];
+    const svc = profiles.length
+      ? check(await supabase.from('services').select('provider_id, price_cents').eq('active', true).in('provider_id', profiles.map((r) => r.user_id)).limit(1000)) ?? []
+      : [];
+    return profiles.map((r) => {
       const p = fromProfile(r as ProfileRow);
       const mine = svc.filter((s) => s.provider_id === p.userId);
       const prices = mine.map((s) => s.price_cents).filter((x): x is number => x != null);
@@ -213,11 +221,21 @@ const supabaseBooking: BookingApi = {
     check(await supabase.rpc('finish_booking', { p_id: id, p_status: status }));
   },
   async list(userId, as) {
-    const rows = (check(await supabase.from('appointments').select('*').eq(as === 'client' ? 'client_id' : 'provider_id', userId).order('starts_at')) ?? []) as ApptRow[];
+    // Recent history plus everything ahead. Lifetime counts per client come from provider_client_stats.
+    const since = new Date(Date.now() - APPT_HISTORY_DAYS * 86_400_000).toISOString();
+    const rows = (await fetchAllPages((a, b) => supabase.from('appointments').select('*')
+      .eq(as === 'client' ? 'client_id' : 'provider_id', userId).gte('starts_at', since).order('starts_at').order('id').range(a, b))) as ApptRow[];
     if (!rows.length) return [];
-    const people = check(await supabase.rpc('appointment_people', { p_ids: rows.map((r) => r.id) })) ?? [];
+    const people = [];
+    for (let i = 0; i < rows.length; i += 1000) {
+      people.push(...(check(await supabase.rpc('appointment_people', { p_ids: rows.slice(i, i + 1000).map((r) => r.id) })) ?? []));
+    }
     const names = new Map(people.map((p) => [p.appointment_id, p.provider_name]));
     return rows.map((r) => fromAppt(r, names.get(r.id)));
+  },
+  async clientStats() {
+    const rows = await fetchAllPages((a, b) => supabase.rpc('provider_client_stats').order('client_key').range(a, b));
+    return Object.fromEntries(rows.map((r) => [r.client_key, { visits: r.visits, noShows: r.no_shows, firstAt: r.first_at, lastCompletedAt: r.last_completed_at }]));
   },
   async history(userId, id) {
     const rows = check(await supabase.from('appointment_status_history').select('*').eq('appointment_id', id).order('id')) ?? [];
@@ -461,6 +479,18 @@ const demoBooking: BookingApi = {
     const b = getB(structuredClone(await readDemo()));
     const mine = b.appts.filter((a) => (as === 'client' ? a.clientId === userId : a.providerId === userId)).sort((x, y) => x.startsAt.localeCompare(y.startsAt));
     return Promise.all(mine.map((a) => withName(a, b.profiles)));
+  },
+  async clientStats(providerId) {
+    const b = getB(structuredClone(await readDemo()));
+    const out: Record<string, ClientStats> = {};
+    for (const a of b.appts.filter((x) => x.providerId === providerId)) {
+      const k = apptClientKey(a);
+      const s = (out[k] ??= { visits: 0, noShows: 0, firstAt: null, lastCompletedAt: null });
+      if (a.status === 'completed') { s.visits++; if (!s.lastCompletedAt || a.startsAt > s.lastCompletedAt) s.lastCompletedAt = a.startsAt; }
+      if (a.status === 'no_show') s.noShows++;
+      if (['pending', 'confirmed', 'completed', 'no_show'].includes(a.status) && (!s.firstAt || a.startsAt < s.firstAt)) s.firstAt = a.startsAt;
+    }
+    return out;
   },
   async history(userId, id) {
     const b = getB(structuredClone(await readDemo()));

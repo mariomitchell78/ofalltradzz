@@ -210,6 +210,7 @@ export type Database = {
       run_my_rebook_campaign: { Args: Record<string, never>; Returns: number };
       run_rebook_campaigns: { Args: Record<string, never>; Returns: number };
       my_rebook_campaign_stats: { Args: { p_since?: Timestamp }; Returns: { sent: number; booked: number }[] };
+      provider_client_stats: { Args: Record<string, never>; Returns: { client_key: string; visits: number; no_shows: number; first_at: Timestamp | null; last_completed_at: Timestamp | null }[] };
       admin_set_feedback_status: { Args: { p_id: string; p_status: 'new' | 'seen' | 'fixed' }; Returns: undefined };
     };
     Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle; invite_kind: InviteKind; appointment_status: AppointmentStatus };

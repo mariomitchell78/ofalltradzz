@@ -2,6 +2,7 @@ import type { Allergen, FormulaInput, ProductCategoryKey, ProductInput, RevenueE
 import { isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
 import { supabase } from './supabase';
+import { fetchAllPages } from './paging';
 
 export type ClientExtras = { privateNote: string | null; tags: string[]; rebookDueOn: string | null };
 export type Product = { id: string; brand: string; name: string; category: ProductCategoryKey; contains: Allergen[]; mine: boolean };
@@ -51,7 +52,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 const supabaseTools: ProToolsApi = {
   async clientExtras(providerId) {
-    const rows = check(await supabase.from('provider_clients').select('id, private_note, tags, rebook_due_on').eq('provider_id', providerId)) ?? [];
+    const rows = await fetchAllPages((a, b) => supabase.from('provider_clients').select('id, private_note, tags, rebook_due_on').eq('provider_id', providerId).order('id').range(a, b));
     return Object.fromEntries(rows.map((r) => [r.id, { privateNote: r.private_note, tags: r.tags ?? [], rebookDueOn: r.rebook_due_on }]));
   },
   async saveClientExtras(_p, pcId, patch) {

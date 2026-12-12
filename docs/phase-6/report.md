@@ -52,6 +52,12 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 - Needs Rio in the hosted dashboard: minimum password length 10.
 
 ## Launch slice 3: QA pass
-- [Test plan](qa/test-plan.md), [phone checklist for Rio](qa/phone-checklist.md), and [defect log](qa/defects.md) (14 open: 2 high, both push and account deletion waiting on slice 2; 4 closed this phase).
+- [Test plan](qa/test-plan.md), [phone checklist for Rio](qa/phone-checklist.md), and [defect log](qa/defects.md) (13 open: 2 high, both push and account deletion waiting on slice 2; 6 closed this phase).
 - CI now records which screens the browser tests open and prints the ones none reached: 54 of 55. The live camera is the only gap, because a browser can't run it.
 - New browser test `auth.web.cjs`: sign-up checks and the role choice.
+
+## Launch slice 4: speed
+- Full write-up: [speed.md](speed.md).
+- Fixed a silent cutoff: the hosted API returns at most 1,000 rows, and the appointment list (oldest first) would have dropped a busy provider's upcoming visits. Long lists now load page by page.
+- Appointment lists load 18 months plus everything ahead. Lifetime totals per client come from the new `provider_client_stats()`.
+- Migration `20261217000200_speed`: indexes on all 41 foreign key columns. pgTAP 18 (6 tests) fails if one is missing.

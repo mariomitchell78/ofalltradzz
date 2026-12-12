@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useProviderClients } from '@/lib/use-invites';
-import { useAppointments, useHours } from '@/lib/use-booking';
+import { firstSeenMap, useAppointments, useClientStats, useHours } from '@/lib/use-booking';
 import { dashboardStats, pct, rebookState } from '@ofalltradzz/schemas';
 import { isUpcoming } from '@/lib/booking';
 import { useClientExtras } from '@/lib/use-pro-tools';
@@ -30,13 +30,14 @@ export default function Today() {
   const todays = (appts.data ?? []).filter((a) => sameDay(new Date(a.startsAt), now) && a.status !== 'declined' && a.status !== 'cancelled');
   const pending = (appts.data ?? []).filter((a) => a.status === 'pending' && new Date(a.startsAt) > now);
   const hours = useHours();
+  const clientStats = useClientStats();
   const extras = useClientExtras();
   const [range, setRange] = useState<'week' | 'last'>('week');
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const from = range === 'week' ? monday : new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7);
   const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 7);
   const stat = (appts.data ?? []).map((a) => ({ clientKey: a.providerClientId ?? a.clientId ?? a.id, startsAt: a.startsAt, endsAt: a.endsAt, status: a.status }));
-  const s = dashboardStats(stat, hours.data ?? [], from, to);
+  const s = dashboardStats(stat, hours.data ?? [], from, to, firstSeenMap(clientStats.data));
   const due = (roster.data ?? []).map((c) => {
     const upcoming = (appts.data ?? []).some((a) => (a.providerClientId === c.id || (!!c.clientId && a.clientId === c.clientId)) && isUpcoming(a));
     const on = extras.data?.[c.id]?.rebookDueOn ?? null;

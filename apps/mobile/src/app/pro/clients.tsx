@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { rebookState, sectionByKey } from '@ofalltradzz/schemas';
 import { isUpcoming } from '@/lib/booking';
-import { useAppointments } from '@/lib/use-booking';
+import { useAppointments, useClientStats } from '@/lib/use-booking';
+import { lifetime } from '@/lib/client-stats';
 import { useClientExtras } from '@/lib/use-pro-tools';
 import { Chip } from '@/ui/record';
 import { TextField } from '@/ui/components';
@@ -31,6 +32,7 @@ export default function Clients() {
   const [lastCode, setLastCode] = useState<{ id: string; code: string } | null>(null);
   const extras = useClientExtras();
   const appts = useAppointments('provider');
+  const clientStats = useClientStats();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   if (isLoading) return <Loading />;
@@ -38,9 +40,10 @@ export default function Clients() {
   const facts = (c: { id: string; clientId: string | null; createdAt?: string }) => {
     const mine = (appts.data ?? []).filter((a) => a.providerClientId === c.id || (!!c.clientId && a.clientId === c.clientId));
     const upcoming = mine.some(isUpcoming);
-    const last = mine.filter((a) => a.status === 'completed').at(-1);
+    const life = lifetime(clientStats.data, c, mine);
+    const last = life.lastCompletedAt ? { startsAt: life.lastCompletedAt } : undefined;
     const ex = extras.data?.[c.id];
-    return { upcoming, last, rebook: rebookState(ex?.rebookDueOn ?? null, upcoming), tags: ex?.tags ?? [], visits: mine.filter((a) => a.status === 'completed').length };
+    return { upcoming, last, rebook: rebookState(ex?.rebookDueOn ?? null, upcoming), tags: ex?.tags ?? [], visits: life.visits };
   };
   const shown = (roster.data ?? []).filter((c) => {
     const f = facts(c);

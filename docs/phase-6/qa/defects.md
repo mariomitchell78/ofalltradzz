@@ -8,7 +8,6 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | D-02 | High | Accounts | Deleting an account from the app fails on the live backend, because `delete-account` isn't deployed | Slice 2, same permission |
 | D-03 | Medium | Jobs | Purge, rebook campaign, reminder digest and photo cleanup have no schedule. The campaign runs only when a provider opens Studio | Slice 2 (pg_cron) |
 | D-04 | Medium | Before and after | Withdrawn pairs leave public image copies in storage under unguessable names | Slice 2 cleanup job |
-| D-05 | Medium | Speed | The dashboard and earnings add up every appointment on the phone, which gets slow with a long history | Slice 4 |
 | D-06 | Medium | Booking | Hours use the phone's time zone when saved. A provider who travels shifts their hours | After pilot |
 | D-07 | Low | Forms | Record dates and journey dates are typed as YYYY-MM-DD, with no date picker | Slice 5 (accessibility) |
 | D-08 | Low | Hours | One block per day only; no split shifts | After pilot |
@@ -27,3 +26,5 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | C-02 | Medium | A client could fill a provider's calendar with pending requests | Slice 1, PR 8 |
 | C-03 | Medium | Workflow input went straight into a shell | Slice 1, PR 8 |
 | C-04 | Medium | Third-party GitHub Actions weren't pinned to a commit | Slice 1, PR 8 |
+| C-05 | High | Appointment and client lists were silently cut off at 1,000 rows by the hosted API | Slice 4, PR 8 |
+| C-06 | Medium | The app downloaded every appointment ever, and 41 foreign keys had no index | Slice 4, PR 8 |

@@ -120,7 +120,11 @@ export type DashboardStats = {
   noShowRate: number | null;
 };
 
-export function dashboardStats(appts: StatAppt[], hours: HoursBlock[], from: Date, to: Date): DashboardStats {
+/**
+ * `knownFirstSeen` (first visit per client from the server) keeps "new client"
+ * right when `appts` only holds recent history.
+ */
+export function dashboardStats(appts: StatAppt[], hours: HoursBlock[], from: Date, to: Date, knownFirstSeen?: Map<string, number>): DashboardStats {
   const inRange = (a: StatAppt) => { const t = new Date(a.startsAt).getTime(); return t >= from.getTime() && t < to.getTime(); };
   const range = appts.filter(inRange);
   const live = range.filter((a) => counted(a.status));
@@ -129,6 +133,7 @@ export function dashboardStats(appts: StatAppt[], hours: HoursBlock[], from: Dat
     const t = new Date(a.startsAt).getTime();
     if (!firstSeen.has(a.clientKey) || t < firstSeen.get(a.clientKey)!) firstSeen.set(a.clientKey, t);
   }
+  for (const [k, t] of knownFirstSeen ?? []) if (!firstSeen.has(k) || t < firstSeen.get(k)!) firstSeen.set(k, t);
   const clients = new Set(live.map((a) => a.clientKey));
   let fresh = 0;
   for (const c of clients) if ((firstSeen.get(c) ?? 0) >= from.getTime()) fresh++;

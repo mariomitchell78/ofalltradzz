@@ -53,6 +53,9 @@ describe('provider tools', () => {
     expect(s.rebookRate).toBe(0.5);
     expect(s.noShowRate).toBeCloseTo(1 / 3);
     expect(dashboardStats([], [], from, to)).toMatchObject({ chairUse: null, rebookRate: null, noShowRate: null });
+    // b's first visit is older than the loaded list: the server's first-seen date makes b returning.
+    const known = new Map([['b', new Date(2024, 0, 5).getTime()]]);
+    expect(dashboardStats(appts, hours, from, to, known)).toMatchObject({ newClients: 1, returningClients: 2 });
   });
 
   it('estimates revenue by week, counting unpriced visits separately', () => {

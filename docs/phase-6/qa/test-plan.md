@@ -6,7 +6,7 @@ What we test, where it runs, and what only a person on a phone can check.
 
 | Layer | What it proves | Where | Size today |
 | --- | --- | --- | --- |
-| Database tests (pgTAP) | Every access rule: who can read and change what, limits, staff MFA, exports | CI on every PR, plus the Supabase local stack job | 511 tests in 18 files |
+| Database tests (pgTAP) | Every access rule: who can read and change what, limits, staff MFA, exports, indexes | CI on every PR, plus the Supabase local stack job | 517 tests in 19 files |
 | Unit tests (Vitest, node test) | Shared schemas, record field logic, push sender | CI | part of turbo `test` |
 | Typecheck and lint | Types across mobile, admin, web and packages, with typed routes | CI | 17 turbo tasks |
 | Browser tests (Playwright, demo mode) | Real user flows on the web build of the app | CI on every PR | 15 scripts, 54 of 55 screens reached |

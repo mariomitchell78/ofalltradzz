@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Speed (Phase 6 launch slice 4)
+- Fixed: lists longer than 1,000 rows (appointments, the client list) were cut off by the hosted API. They now load page by page.
+- Appointment lists load the last 18 months plus everything ahead. Visit totals on client profiles and the client list still count every visit.
+- Indexes on every foreign key column.
+
 ### Security (Phase 6 launch slice 1)
 - Staff powers now need an MFA session in the database itself. An admin or support account signed in without the second step is treated as a normal user by every staff function and policy, even when called straight from the API.
 - Booking request limits: 3 waiting requests per provider and 10 requests a day per client. Providers booking their own clients are not limited.
