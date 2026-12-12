@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 2: sharing)
+- Share codes: 10 characters, 5 minutes, single use, stored only as a SHA-256 hash, shown as a QR and as text. Redeem attempts are rate limited per provider.
+- Share grants scoped by section, photo flag and duration (this visit, 30 days, until revoked). Revocation takes effect on the next read.
+- Providers read records only through `provider_read_record`, which checks the grant and writes an access log row on every read. The access log is append-only.
+- 33 pgTAP tests for sharing. Deliberately breaking the section scope or the revocation check fails them.
+- Screens: Share my record (client), Scan a client with camera or typed code (provider), the shared record view, and the provider client list.
+
 ### Added (Phase 2, slice 1: beauty record)
 - Beauty record schema: records, sections (8 categories plus flagged sensitivities), entries with author and source, and an append-only version history. Writes go through `save_record_entry` and `archive_record_entry`.
 - 25 pgTAP tests: owner read and write, other clients, providers, admins and anon denied, history cannot be rewritten even by the database owner, account deletion still removes everything.

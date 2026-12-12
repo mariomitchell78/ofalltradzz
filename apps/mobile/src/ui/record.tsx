@@ -72,3 +72,10 @@ export function PillButton({ label, onPress }: { label: string; onPress: () => v
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
+
+/** Date, plus the time when it is within two days (useful for short shares). */
+export function formatWhen(iso: string) {
+  const d = new Date(iso);
+  const soon = Math.abs(d.getTime() - Date.now()) < 2 * 24 * 3600_000;
+  return soon ? d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : formatDate(iso);
+}

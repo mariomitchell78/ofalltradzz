@@ -94,4 +94,9 @@ const demoRecord: RecordApi = {
   },
 };
 
+/** Demo mode only: a client's current entries, for the provider view in sharing. */
+export async function demoCurrentEntries(clientId: string): Promise<RecordEntry[]> {
+  return demoRecord.list(clientId);
+}
+
 export const recordApi: RecordApi = isDemo ? demoRecord : supabaseRecord;

@@ -36,6 +36,8 @@ export default function MyBeauty() {
         </View>
         {error ? <Banner tone="danger">We could not load your record. Pull down or try again shortly.</Banner> : null}
 
+        <Button label="Share my record" onPress={() => router.push('/share')} />
+
         <Card tone="warning">
           <Text variant="callout" style={{ color: t.colors.warning.text, fontFamily: fontFiles.bold }}>Sensitivities</Text>
           <Text variant="callout" style={{ marginTop: 4 }}>{sensText || 'Add allergies, tender areas and past reactions so every provider sees them first.'}</Text>

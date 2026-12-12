@@ -138,3 +138,10 @@ const demoBackend: Backend = {
 
 export const backend: Backend = isSupabaseConfigured ? supabaseBackend : demoBackend;
 export const isDemo = backend.mode === 'demo';
+
+/** Demo mode only: display name of another demo account on this phone. */
+export async function demoDisplayName(id: string): Promise<string | null> {
+  const s = await load();
+  const a = s.accounts.find((x) => x.id === id);
+  return a ? a.displayName ?? a.email : null;
+}
