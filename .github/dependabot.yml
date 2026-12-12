@@ -1,0 +1,20 @@
+# Weekly update PRs. Security fixes open on their own as soon as GitHub
+# publishes an advisory (turn on "Dependabot security updates" in
+# Settings > Code security). Expo SDK packages move together, so major
+# Expo/React Native bumps are grouped and still need a human to upgrade.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      expo-sdk:
+        patterns: ["expo", "expo-*", "@expo/*", "react-native", "react-native-*", "react", "react-dom"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

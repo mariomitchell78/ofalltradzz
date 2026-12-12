@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Security (Phase 6 launch slice 1)
+- Staff powers now need an MFA session in the database itself. An admin or support account signed in without the second step is treated as a normal user by every staff function and policy, even when called straight from the API.
+- Booking request limits: 3 waiting requests per provider and 10 requests a day per client. Providers booking their own clients are not limited.
+- Trigger functions can no longer be called directly.
+- New security test (pgTAP 17): every table has RLS, tables without policies are closed, definer functions pin search_path, and signed-out callers can run only an approved list of functions.
+- CI now runs Semgrep and a dependency audit, and Dependabot opens weekly update PRs. Third-party GitHub Actions are pinned to a commit. The migrations workflow no longer puts its input straight into a shell.
+- Local auth config requires 10-character passwords, matching the app.
+- Threat model, rate limit review, scanner results and pen test scope: `docs/phase-6/security.md`.
+
 ### Added (Phase 6 slice B: prototype gaps, part 1)
 - Tab bar icons, using the prototype's icon shapes.
 - Reviews: after a finished visit (within 90 days) a client gives 1 to 5 stars, picks what stood out and writes a few words. Shown with the first name only. Providers can reply in public. Staff can hide a review with an audited reason (admin Reviews page).

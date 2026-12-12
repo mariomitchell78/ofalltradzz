@@ -42,3 +42,11 @@ Branch `feat/phase-6-launch-prep`, PR 7. The launch slices (1 to 8 in the Phase 
 - In demo mode on the web, photos are browser blob links that break after a page reload. Phones and the real backend are not affected.
 - The rebook campaign and the reminder pushes need a scheduler. That is planned in launch slice 2 with the Edge Functions token.
 - Not tested on a real phone by me: the guided camera, the license photo, and Directions opening Maps.
+
+## Launch slice 1: security review
+- Full write-up: [security.md](security.md) (threat model, rate limits, scanner results, pen test scope).
+- Migration `20261217000100_security_hardening`: staff roles need MFA (`aal2`) in the database, booking request limits, trigger functions closed to direct calls.
+- New pgTAP file 17 (20 tests). Every older test signs in with an MFA session, so the suite still covers staff paths.
+- CI: Semgrep, `pnpm audit --audit-level high`, Dependabot, pinned third-party actions.
+- Open critical or high findings: none. 5 moderate advisories in Expo build-time dependencies remain, with no fix in the current SDK.
+- Needs Rio in the hosted dashboard: minimum password length 10.

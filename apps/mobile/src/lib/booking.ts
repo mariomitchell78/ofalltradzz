@@ -90,6 +90,8 @@ export type BookingApi = {
 export function bookingErrorMessage(e: unknown): string {
   const m = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
   if (m.includes('slot_taken')) return 'That time was just taken. Pick another time.';
+  if (m.includes('rate_limited') && m.includes('waiting')) return 'You already have 3 requests waiting with this provider. Wait for an answer first.';
+  if (m.includes('rate_limited')) return 'That’s a lot of booking requests today. Try again tomorrow.';
   if (m.includes('not taking bookings') || m.includes('not available')) return 'This provider is not taking bookings right now.';
   if (m.includes('cannot be cancelled') || m.includes('cannot be moved')) return 'This appointment can no longer be changed.';
   if (m.includes('cannot book yourself')) return 'You cannot book yourself.';
@@ -224,7 +226,7 @@ const supabaseBooking: BookingApi = {
 };
 
 // ---------- Demo ----------
-type DemoAppt = Appointment & { blockedUntil: string; createdAt: string };
+type DemoAppt = Appointment & { blockedUntil: string; createdAt: string; createdBy?: string };
 type DemoHist = { appointmentId: string; status: AppointmentStatus; startsAt: string; at: string; by: string; note: string | null };
 type DemoBooking = { profiles: Record<string, ProviderProfile>; services: Service[]; hours: Record<string, HoursBlock[]>; timeOff: (TimeOff & { providerId: string })[]; appts: DemoAppt[]; history: DemoHist[] };
 const getB = (d: DemoData) => ((d.booking ??= { profiles: {}, services: [], hours: {}, timeOff: [], appts: [], history: [] }) as DemoBooking);
@@ -362,12 +364,18 @@ const demoBooking: BookingApi = {
       if (blocks.some((x) => x.blocker === s.providerId && x.blocked === userId)) throw err('that provider is not taking bookings');
       const ok = demoSlots(b, s, new Date(new Date(startsAt).getTime() - 86_400_000), 3).some((x) => x.start.toISOString() === startsAt);
       if (!ok) throw err('slot_taken');
+      const mine = b.appts.filter((x) => x.clientId === userId && x.createdBy === userId);
+      const dayAgo = Date.now() - 86_400_000;
+      if (mine.filter((x) => new Date(x.createdAt).getTime() > dayAgo).length >= 10) throw err('rate_limited: too many today');
+      if (mine.filter((x) => x.providerId === s.providerId && x.status === 'pending' && new Date(x.startsAt).getTime() > Date.now()).length >= 3) {
+        throw err('rate_limited: 3 requests waiting');
+      }
       const start = new Date(startsAt).getTime();
       const appt: DemoAppt = {
         id: demoId(), providerId: s.providerId, providerName: '', clientId: userId, providerClientId: addToClientList(d, s.providerId, userId, name), clientName: name,
         serviceId: s.id, serviceName: s.name, startsAt, endsAt: new Date(start + s.durationMinutes * 60_000).toISOString(),
         blockedUntil: new Date(start + (s.durationMinutes + s.bufferMinutes) * 60_000).toISOString(), status: p.instantBook ? 'confirmed' : 'pending',
-        clientNote: note?.trim() || null, cancelReason: null, cancelledBy: null, priceCents: s.priceCents, createdAt: new Date().toISOString(),
+        clientNote: note?.trim() || null, cancelReason: null, cancelledBy: null, priceCents: s.priceCents, createdAt: new Date().toISOString(), createdBy: userId,
       };
       b.appts.push(appt);
       pushHist(b, appt, userId);
