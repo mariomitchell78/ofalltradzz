@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added (Phase 2, slice 4: hair journey)
+- Journey entries with date, length and note, and guided photos from four angles. Photos are resized and re-encoded to JPEG, which strips EXIF and GPS.
+- Private `progress-photos` storage bucket: owners manage their own folder. Providers can read only with an active grant that includes photos, and `provider_read_journey` logs each read.
+- Timeline with length change, side-by-side compare, a progress strip in My Beauty, and progress photos in the provider's shared view.
+- 16 pgTAP tests, including storage policies and revocation. The export now includes the journey, and account deletion also removes photo files.
+
 ### Added (Phase 2, slice 3: privacy center)
 - Privacy screen: who can see your record (with view counts), turn off access, full access history, export as PDF or JSON, delete account.
 - `export_my_data()` returns profile, roles, every record version, shares and the access log. 8 pgTAP tests.

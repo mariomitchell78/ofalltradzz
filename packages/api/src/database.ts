@@ -9,7 +9,8 @@ type AuthorRole = 'client' | 'provider';
 type EntrySource = 'client' | 'provider' | 'import';
 type EntryKind = 'profile' | 'note';
 type ShareDuration = 'visit' | '30d' | 'until_revoked';
-type AccessAction = 'redeem' | 'view_record' | 'revoke';
+type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'revoke';
+type PhotoAngle = 'front' | 'back' | 'left' | 'right';
 
 type Timestamp = string;
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -39,6 +40,18 @@ export type Database = {
       share_grants: Table<{ id: string; client_id: string; provider_id: string; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; created_at: Timestamp }, never, never>;
       share_grant_sections: Table<{ grant_id: string; section_key: RecordSectionKey }, never, never>;
       access_logs: Table<{ id: number; grant_id: string | null; client_id: string; provider_id: string | null; action: AccessAction; sections: RecordSectionKey[]; created_at: Timestamp }, never, never>;
+      journey_entries: {
+        Row: { id: string; client_id: string; section_key: RecordSectionKey; taken_on: string; length_in: number | null; note: string | null; created_at: Timestamp };
+        Insert: { client_id: string; section_key?: RecordSectionKey; taken_on?: string; length_in?: number | null; note?: string | null };
+        Update: { taken_on?: string; length_in?: number | null; note?: string | null };
+        Relationships: [];
+      };
+      progress_photos: {
+        Row: { id: string; entry_id: string; client_id: string; angle: PhotoAngle; storage_path: string; created_at: Timestamp };
+        Insert: { entry_id: string; client_id: string; angle: PhotoAngle; storage_path: string };
+        Update: never;
+        Relationships: [{ foreignKeyName: 'progress_photos_entry_id_fkey'; columns: ['entry_id']; isOneToOne: false; referencedRelation: 'journey_entries'; referencedColumns: ['id'] }];
+      };
     };
     Views: {
       record_entries_current: { Row: { id: string; client_id: string; section_key: RecordSectionKey; is_flagged: boolean; kind: EntryKind; author_id: string | null; author_role: AuthorRole; source: EntrySource; verified: boolean; current_version: number; data: Json; note: string | null; created_at: Timestamp; updated_at: Timestamp }; Relationships: [] };
@@ -59,8 +72,10 @@ export type Database = {
       client_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; provider_id: string; provider_name: string | null; business_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean; last_viewed_at: Timestamp | null; view_count: number }[] };
       has_active_grant: { Args: { p_client: string; p_section: RecordSectionKey }; Returns: boolean };
       export_my_data: { Args: Record<string, never>; Returns: Json };
+      has_photo_grant: { Args: { p_client: string }; Returns: boolean };
+      provider_read_journey: { Args: { p_grant: string }; Returns: { entry_id: string; taken_on: string; length_in: number | null; note: string | null; photos: Json }[] };
     };
-    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration };
+    Enums: { app_role: AppRole; record_section_key: RecordSectionKey; record_author_role: AuthorRole; record_entry_source: EntrySource; record_entry_kind: EntryKind; share_duration: ShareDuration; photo_angle: PhotoAngle };
     CompositeTypes: Record<string, never>;
   };
 };

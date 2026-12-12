@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { formatFieldValue, recordCompleteness, recordSections, sectionByKey, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
 import { useRecord } from '@/lib/use-record';
+import { useJourney } from '@/lib/use-journey';
+import { PhotoBox } from '@/ui/journey';
 import { Banner, Button, Loading, Text } from '@/ui/components';
 import { Card, Chip, Overline, PillButton, Tile, formatDate } from '@/ui/record';
 import { fontFiles, useTheme } from '@/ui/theme';
@@ -14,6 +16,7 @@ export default function MyBeauty() {
   const t = useTheme();
   const router = useRouter();
   const { data, isLoading, error } = useRecord();
+  const journey = useJourney();
   const [active, setActive] = useState<RecordSectionKey>('hair');
   if (isLoading) return <Loading />;
 
@@ -84,6 +87,23 @@ export default function MyBeauty() {
             </View>
           </Card>
         )}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+          <Overline>Progress</Overline>
+          <PillButton label={journey.data?.length ? `See all ${journey.data.length}` : 'Start'} onPress={() => router.push('/journey')} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {[0, 1, 2].map((i) => {
+            const e = journey.data?.[2 - i];
+            const front = e?.photos.find((p) => p.angle === 'front') ?? e?.photos[0];
+            return (
+              <View key={i} style={{ flex: 1, gap: 6 }}>
+                <PhotoBox uri={front?.uri} label="Photo" />
+                <Text variant="footnote" tone="secondary">{e ? `${formatDate(e.takenOn + 'T12:00:00').replace(/, \d{4}$/, '')}${e.lengthIn != null ? ` · ${e.lengthIn} in` : ''}` : ' '}</Text>
+              </View>
+            );
+          })}
+        </View>
 
         <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
           Only you can see your record. You choose what to share with a provider, and for how long.

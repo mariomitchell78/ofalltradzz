@@ -28,10 +28,12 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   if (body?.confirm !== 'DELETE MY ACCOUNT') return json({ error: 'confirmation required' }, 400);
 
-  // Private media lives under <uid>/ in these buckets (journey photos arrive in slice 4).
-  for (const bucket of ['progress-photos']) {
-    const { data: files } = await admin.storage.from(bucket).list(uid, { limit: 1000 });
-    if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${uid}/${f.name}`));
+  // Remove private photo files first (rows cascade with the user; files do not).
+  const { data: photos } = await admin.from('progress_photos').select('storage_path').eq('client_id', uid);
+  const paths = (photos ?? []).map((p) => p.storage_path as string);
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error: rmErr } = await admin.storage.from('progress-photos').remove(paths.slice(i, i + 100));
+    if (rmErr) return json({ error: 'could not delete photos' }, 500);
   }
 
   const { error } = await admin.auth.admin.deleteUser(uid);

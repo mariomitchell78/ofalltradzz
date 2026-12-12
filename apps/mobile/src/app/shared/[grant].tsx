@@ -3,6 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { formatFieldValue, sectionByKey } from '@ofalltradzz/schemas';
 import { useProviderGrants, useSharedRecord } from '@/lib/use-sharing';
+import { useSharedJourney } from '@/lib/use-journey';
+import { JourneyCard } from '@/ui/journey';
 import { Banner, Loading, Text } from '@/ui/components';
 import { Card, Header, Overline, Tile, formatDate, formatWhen } from '@/ui/record';
 import { fontFiles, useTheme } from '@/ui/theme';
@@ -14,6 +16,7 @@ export default function SharedRecord() {
   const grants = useProviderGrants();
   const g = grants.data?.find((x) => x.id === grant);
   const { data, isLoading, error } = useSharedRecord(grant);
+  const journey = useSharedJourney(grant, !!g?.includePhotos && !!data);
   if (isLoading || grants.isLoading) return <Loading />;
 
   return (
@@ -48,6 +51,13 @@ export default function SharedRecord() {
                 </Card>
               );
             })}
+            {g?.includePhotos ? (
+              <>
+                <Overline>Progress photos</Overline>
+                {(journey.data ?? []).length === 0 ? <Text tone="secondary">{journey.isLoading ? 'Loading photos…' : 'No progress photos yet.'}</Text> : null}
+                {(journey.data ?? []).map((e, i, all) => <JourneyCard key={e.id} e={e} prevLength={all[i + 1]?.lengthIn} />)}
+              </>
+            ) : null}
           </>
         )}
       </ScrollView>

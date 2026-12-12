@@ -24,7 +24,7 @@ export type Grant = {
   viewCount?: number;
   lastViewedAt?: string | null;
 };
-export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: 'redeem' | 'view_record' | 'revoke'; sections: RecordSectionKey[]; at: string };
+export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: 'redeem' | 'view_record' | 'view_photos' | 'revoke'; sections: RecordSectionKey[]; at: string };
 
 export type SharingApi = {
   issue(clientId: string, sections: RecordSectionKey[], includePhotos: boolean, duration: ShareDuration): Promise<IssuedCode>;
