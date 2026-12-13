@@ -115,7 +115,7 @@ function Field({ f, value, error, onChange, flagged }: { f: FieldDef; value: str
           value={value as string}
           onChangeText={onChange}
           placeholderTextColor={t.colors.text.tertiary}
-          style={{ minHeight: 96, padding: 14, borderRadius: t.radius.md, borderWidth: 1, borderColor: error ? t.colors.danger.text : t.colors.border.strong, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16, textAlignVertical: 'top' }}
+          style={{ minHeight: 96, padding: 14, borderRadius: t.radius.md, borderWidth: 1, borderColor: error ? t.colors.danger.text : t.colors.border.control, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16, textAlignVertical: 'top' }}
         />
         {error ? <Text variant="footnote" tone="danger">{error}</Text> : null}
       </View>

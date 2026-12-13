@@ -25,9 +25,9 @@ The browser scan runs the web build of the app. React Native Web draws each line
 | Teal status text on a teal tag was 1.6:1 in light mode | Appointment status tags | Uses the accent text color (5:1) |
 | Teal tag text on a card was 4.4:1 in light mode | Tags and status chips | Light-mode teal tint lowered from 16% to 8% opacity (4.6:1). Dark mode is unchanged |
 
-## Needs Rio's decision
+## Decided
 
-**A1. Input and switch outlines.** WCAG 1.4.11 asks for 3:1 between a control's outline and its background. Today the outline (`border.strong`) is 1.5:1 in dark mode and 1.9:1 in light mode. The fields still have a visible label above them, so this is a medium issue, not a blocker. Proposal: a new `border.control` color, used only for text fields and the off state of switches:
+**A1. Input and switch outlines (approved by Rio 2026-12-13, shipped).** `border.control` is now used for text fields, the message box, the off state of switches, and checkboxes. A token test checks 3:1 on the screen and both card surfaces in dark and light mode. Original proposal: WCAG 1.4.11 asks for 3:1 between a control's outline and its background. Today the outline (`border.strong`) is 1.5:1 in dark mode and 1.9:1 in light mode. The fields still have a visible label above them, so this is a medium issue, not a blocker. Proposal: a new `border.control` color, used only for text fields and the off state of switches:
 
 | Mode | Today | Proposed | Contrast |
 | --- | --- | --- | --- |

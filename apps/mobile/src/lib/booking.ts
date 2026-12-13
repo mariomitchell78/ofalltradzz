@@ -4,6 +4,7 @@ import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
 import { supabase } from './supabase';
 import { demoRewardReferral } from './growth';
+import { demoSyncBookingShare } from './sharing';
 import { fetchAllPages } from './paging';
 
 export type { AppointmentStatus };
@@ -430,6 +431,7 @@ const demoBooking: BookingApi = {
       if (!a) throw err('that request is not waiting on you');
       a.status = accept ? 'confirmed' : 'declined';
       if (!accept) openWaitlist(d, a);
+      demoSyncBookingShare(d, a);
       pushHist(b, a, userId);
     });
   },
@@ -442,6 +444,7 @@ const demoBooking: BookingApi = {
       a.cancelledBy = userId;
       a.cancelReason = reason?.trim() || null;
       openWaitlist(d, a);
+      demoSyncBookingShare(d, a);
       pushHist(b, a, userId);
     });
   },
@@ -463,6 +466,7 @@ const demoBooking: BookingApi = {
       a.endsAt = new Date(start + dur).toISOString();
       a.blockedUntil = new Date(start + dur + buf).toISOString();
       a.status = isClient && !b.profiles[a.providerId]?.instantBook ? 'pending' : 'confirmed';
+      demoSyncBookingShare(d, a);
       pushHist(b, a, userId);
     });
   },

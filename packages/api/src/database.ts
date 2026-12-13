@@ -9,7 +9,7 @@ type AuthorRole = 'client' | 'provider';
 type EntrySource = 'client' | 'provider' | 'import';
 type EntryKind = 'profile' | 'note';
 type ShareDuration = 'visit' | '30d' | 'until_revoked';
-type AccessAction = 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
+type AccessAction = 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke';
 type PhotoAngle = 'front' | 'back' | 'left' | 'right';
 type InviteKind = 'claim' | 'stylist';
 type ReportReason = 'spam' | 'harassment' | 'inappropriate' | 'safety' | 'other';
@@ -90,7 +90,7 @@ export type Database = {
       record_entries: Table<{ id: string; section_id: string; client_id: string; kind: EntryKind; author_id: string | null; author_role: AuthorRole; source: EntrySource; verified: boolean; current_version: number; archived_at: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
       record_entry_versions: Table<{ id: string; entry_id: string; client_id: string; version: number; data: Json; note: string | null; author_id: string | null; author_role: AuthorRole; created_at: Timestamp }, never, never>;
       share_codes: Table<{ id: string; client_id: string; sections: RecordSectionKey[]; include_photos: boolean; duration: ShareDuration; expires_at: Timestamp; used_at: Timestamp | null; grant_id: string | null; created_at: Timestamp }, never, never>;
-      share_grants: Table<{ id: string; client_id: string; provider_id: string; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; created_at: Timestamp }, never, never>;
+      share_grants: Table<{ id: string; client_id: string; provider_id: string; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; created_at: Timestamp; appointment_id: string | null }, never, never>;
       share_grant_sections: Table<{ grant_id: string; section_key: RecordSectionKey }, never, never>;
       access_logs: Table<{ id: number; grant_id: string | null; client_id: string; provider_id: string | null; action: AccessAction; sections: RecordSectionKey[]; created_at: Timestamp }, never, never>;
       journey_entries: {
@@ -127,6 +127,7 @@ export type Database = {
       issue_share_code: { Args: { p_sections: RecordSectionKey[]; p_include_photos: boolean; p_duration: ShareDuration }; Returns: { code: string; expires_at: Timestamp }[] };
       redeem_share_code: { Args: { p_code: string }; Returns: { grant_id: string; client_id: string; client_name: string | null; sections: RecordSectionKey[]; expires_at: Timestamp | null }[] };
       revoke_share_grant: { Args: { p_grant: string }; Returns: undefined };
+      share_record_for_booking: { Args: { p_appointment: string; p_sections: RecordSectionKey[]; p_include_photos?: boolean }; Returns: string };
       provider_read_record: { Args: { p_grant: string }; Returns: { entry_id: string; section_key: RecordSectionKey; is_flagged: boolean; kind: EntryKind; author_role: AuthorRole; source: EntrySource; version: number; data: Json; note: string | null; updated_at: Timestamp; is_mine: boolean }[] };
       provider_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; client_id: string; client_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean }[] };
       client_list_grants: { Args: Record<string, never>; Returns: { grant_id: string; provider_id: string; provider_name: string | null; business_name: string | null; sections: RecordSectionKey[] | null; include_photos: boolean; duration: ShareDuration; starts_at: Timestamp; expires_at: Timestamp | null; revoked_at: Timestamp | null; is_active: boolean; last_viewed_at: Timestamp | null; view_count: number }[] };

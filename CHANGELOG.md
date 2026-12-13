@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Rio's decisions (2026-12-13)
+- Your record goes with you: when you book, "Share my record with {provider}" is on by default. It shares the sections you've filled in (no photos) until 12 hours after the visit, follows the visit if it moves, and stops if it's cancelled or declined. You can turn it off on the booking screen or any time in Share. The visit screen offers one tap to share if you didn't.
+- The studio address now shows only once the provider confirms the booking.
+- Text fields, switches and checkboxes have stronger outlines (3:1 contrast).
+
 ### Crash reports and fixes (Phase 6 launch slices 6 and 7)
 - When a screen crashes, the app shows "Something went wrong" with Try again, and sends a short report with no personal data. Staff see them in admin > App errors.
 - Fixed: tapping a booking alert as a provider showed "Not found".

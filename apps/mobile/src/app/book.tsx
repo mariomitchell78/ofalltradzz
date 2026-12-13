@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { formatDuration, formatPrice } from '@ofalltradzz/schemas';
+import { formatDuration, formatPrice, recordSections } from '@ofalltradzz/schemas';
 import { bookingErrorMessage } from '@/lib/booking';
 import { useBookingActions, useProviderProfile, useServices, useSlots } from '@/lib/use-booking';
-import { Banner, Button, Text, TextField } from '@/ui/components';
+import { useRecord } from '@/lib/use-record';
+import { useShareForBooking } from '@/lib/use-sharing';
+import { reportError } from '@/lib/errors';
+import { Banner, Button, SwitchRow, Text, TextField } from '@/ui/components';
 import { Card, Chip, Header, Overline } from '@/ui/record';
 import { addDays, DayStrip, formatDay, formatTime, sameDay, startOfDay } from '@/ui/booking';
 import { fontFiles, useTheme } from '@/ui/theme';
@@ -31,6 +34,11 @@ export default function Book() {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { request, reschedule: move } = useBookingActions();
+  // "The record goes with you" (Rio, 2026-12-13): on by default, the client's choice.
+  const record = useRecord();
+  const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key));
+  const [shareRecord, setShareRecord] = useState(true);
+  const shareForBooking = useShareForBooking();
   const daySlots = (slots.data ?? []).filter((s) => sameDay(new Date(s.start), day));
   const firstOpen = (slots.data ?? [])[0];
 
@@ -43,6 +51,10 @@ export default function Book() {
         router.replace({ pathname: '/appointment/[id]', params: { id: reschedule, as: as === 'provider' ? 'provider' : 'client' } });
       } else {
         const a = await request.mutateAsync({ serviceId, startsAt: pick, note: note.trim() || null });
+        if (shareRecord && filled.length > 0) {
+          // The booking stands even if sharing fails; the visit screen offers it again.
+          await shareForBooking.mutateAsync({ booking: { id: a.id, providerId: a.providerId, endsAt: a.endsAt }, sections: filled.map((s) => s.key) }).catch((e) => reportError('promise', e));
+        }
         router.replace({ pathname: '/appointment/[id]', params: { id: a.id, as: 'client', fresh: '1' } });
       }
     } catch (e) {
@@ -77,12 +89,20 @@ export default function Book() {
         {!reschedule ? <TextField label="Note for your provider (optional)" value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Anything they should know before the visit" /> : null}
         <Overline>Cancellation policy</Overline>
         <Text variant="footnote" tone="secondary">{profile.data?.cancellationPolicy ?? 'No policy listed. Let the provider know as early as you can if you need to cancel.'}</Text>
-        {!reschedule ? <Text variant="footnote" tone="secondary">Booking does not share your beauty record. You choose what to share at the visit.</Text> : null}
+        {!reschedule && filled.length > 0 ? (
+          <SwitchRow
+            label={`Share my record with ${profile.data?.businessName ?? 'this provider'}`}
+            detail={`${filled.map((s) => s.label).join(', ')}. Until 12 hours after the visit, and it stops if the visit is cancelled. Photos stay private. You can turn it off any time in Share.`}
+            value={shareRecord}
+            onValueChange={setShareRecord}
+          />
+        ) : null}
+        {!reschedule && record.isSuccess && filled.length === 0 ? <Text variant="footnote" tone="secondary">Your beauty record is empty, so nothing is shared with this booking. Add to it in My beauty and share it from the visit.</Text> : null}
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <Button
           label={reschedule ? 'Move appointment' : profile.data?.instantBook ? 'Book appointment' : 'Request appointment'}
           disabled={!pick}
-          loading={request.isPending || move.isPending}
+          loading={request.isPending || move.isPending || shareForBooking.isPending}
           onPress={submit}
         />
         {!reschedule && !profile.data?.instantBook ? <Text variant="footnote" tone="secondary">The provider confirms your request. You'll see the status in Visits.</Text> : null}

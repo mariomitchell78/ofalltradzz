@@ -70,7 +70,7 @@ export default function Verify() {
             {photo ? <PhotoTile item={{ id: 'lic', providerId: '', uri: photo, caption: 'License photo', category: null, createdAt: '' }} size={140} /> : null}
             <Button variant="secondary" label={photo ? 'Retake license photo' : 'Snap a photo of your posted license'} onPress={() => void snap()} />
             <Pressable accessibilityRole="checkbox" aria-checked={insured} accessibilityState={{ checked: insured }} onPress={() => setInsured(!insured)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44 }}>
-              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: insured ? t.colors.accent.fill : t.colors.border.default, backgroundColor: insured ? t.colors.accent.fill : 'transparent' }} />
+              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: insured ? t.colors.accent.fill : t.colors.border.control, backgroundColor: insured ? t.colors.accent.fill : 'transparent' }} />
               <Text style={{ flex: 1 }}>I have liability insurance (optional)</Text>
             </Pressable>
             {err ? <Banner tone="danger">{err}</Banner> : null}

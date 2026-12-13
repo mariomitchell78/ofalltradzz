@@ -1,11 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RecordSectionKey } from '@ofalltradzz/schemas';
 import { useAuth } from './auth';
-import { sharingApi, type ShareDuration } from './sharing';
+import { sharingApi, type BookingRef, type ShareDuration } from './sharing';
 
 export function useIssueCode() {
   const { user } = useAuth();
   return useMutation({ mutationFn: (v: { sections: RecordSectionKey[]; includePhotos: boolean; duration: ShareDuration }) => sharingApi.issue(user!.id, v.sections, v.includePhotos, v.duration) });
+}
+/** Send the record along with a booking ("the record goes with you"). */
+export function useShareForBooking() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { booking: BookingRef; sections: RecordSectionKey[]; includePhotos?: boolean }) => sharingApi.shareForBooking(user!.id, v.booking, v.sections, v.includePhotos ?? false),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['grants'] }); qc.invalidateQueries({ queryKey: ['access-log'] }); qc.invalidateQueries({ queryKey: ['visit-details'] }); },
+  });
 }
 export function useRedeem() {
   const { user } = useAuth();

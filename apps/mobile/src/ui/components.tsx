@@ -54,7 +54,7 @@ export function TextField({ label, error, style, ...props }: TextInputProps & { 
         placeholderTextColor={t.colors.text.tertiary}
         {...props}
         // Callers add to the base style (height, alignment); they never lose the colors.
-        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: t.radius.md, borderWidth: 1, borderColor: error ? t.colors.danger.text : t.colors.border.strong, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16 }, style]}
+        style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: t.radius.md, borderWidth: 1, borderColor: error ? t.colors.danger.text : t.colors.border.control, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16 }, style]}
       />
       {error ? <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
@@ -112,7 +112,7 @@ export function SwitchRow({ label, detail, value, onValueChange, disabled = fals
         <Text variant="callout" numberOfLines={labelLines} style={bold ? { fontFamily: fontFiles.bold } : undefined}>{label}</Text>
         {detail ? <Text variant="footnote" tone="secondary">{detail}</Text> : null}
       </View>
-      <View style={{ width: 51, height: 31, borderRadius: 16, padding: 3, borderWidth: value ? 0 : 1, borderColor: t.colors.border.strong,
+      <View style={{ width: 51, height: 31, borderRadius: 16, padding: 3, borderWidth: value ? 0 : 1, borderColor: t.colors.border.control,
         backgroundColor: value ? t.colors.accent.fill : t.colors.surface[4], alignItems: value ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>
         <View style={{ width: 25, height: 25, borderRadius: 13, backgroundColor: value ? t.colors.accent.onFill : t.colors.text.secondary }} />
       </View>

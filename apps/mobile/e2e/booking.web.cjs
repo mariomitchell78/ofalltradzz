@@ -56,6 +56,11 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   await step('client finds the provider and requests a time', async () => {
     await signOut('Studio');
     await signIn('maya@example.com', 'I get beauty services');
+    await p.goto('http://localhost:8123/record/hair');
+    await p.getByRole('button', { name: '4C', exact: true }).click();
+    await p.getByRole('button', { name: 'Save' }).click();
+    await p.waitForTimeout(500);
+    await p.goto('http://localhost:8123/home');
     await p.getByText('Discover', { exact: true }).last().click();
     await p.getByRole('button', { name: 'Crown Studio, Las Vegas' }).click();
     await p.getByText('Please cancel 24 hours ahead.').waitFor();
@@ -65,8 +70,11 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     firstTime = await chip.getAttribute('aria-label');
     await chip.click();
     await p.getByRole('textbox', { name: 'Note for your provider (optional)' }).fill('Heat protectant please');
+    const share = p.getByRole('switch', { name: /Share my record with Crown Studio/ });
+    if ((await share.getAttribute('aria-checked')) !== 'true') throw new Error('record sharing should be on by default');
     await p.getByRole('button', { name: 'Request appointment' }).click();
     await p.getByText('Request sent. You will see here when it is confirmed.').waitFor();
+    await p.getByText('Your record is shared with Crown Studio. You can stop it any time in Share.').waitFor();
     await p.getByText('Waiting for approval').filter({ visible: true }).first().waitFor();
   });
   await shot(p, 'client-requested');

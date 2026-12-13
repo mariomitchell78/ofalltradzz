@@ -37,6 +37,9 @@ describe.each([
       for (const k of ['info', 'warning', 'danger', 'success'] as const) expect(contrast(s[k].text, blend(s[k].fill, bg))).toBeGreaterThanOrEqual(AA);
     }
   });
+  it('input and switch outlines reach 3:1 on screen and cards (WCAG 1.4.11)', () => {
+    for (const bg of [s.bg.screen, s.surface[1], s.surface[2]]) expect(contrast(s.border.control, bg)).toBeGreaterThanOrEqual(3);
+  });
   it('status text passes AA on screen', () => {
     for (const t of [s.info.text, s.warning.text, s.danger.text, s.success.text])
       expect(contrast(t, s.bg.screen)).toBeGreaterThanOrEqual(AA);
