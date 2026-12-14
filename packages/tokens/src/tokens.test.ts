@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brand, contrast, dark, light, typography } from './index.js';
+import { brand, contrast, dark, light, providerTheme, providerThemes, typography } from './index.js';
 
 const AA = 4.5;
 
@@ -43,6 +43,21 @@ describe.each([
   it('status text passes AA on screen', () => {
     for (const t of [s.info.text, s.warning.text, s.danger.text, s.success.text])
       expect(contrast(t, s.bg.screen)).toBeGreaterThanOrEqual(AA);
+  });
+});
+
+describe('provider themes', () => {
+  it.each(providerThemes.map((t) => [t.key, t] as const))('%s passes AA for buttons and the panel', (_k, t) => {
+    expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(AA);
+    const panel = t.panel ?? dark.surface[2];
+    expect(contrast(t.panelText, panel)).toBeGreaterThanOrEqual(AA);
+    expect(contrast(t.panelMuted, panel)).toBeGreaterThanOrEqual(AA);
+    expect(contrast(t.link, panel)).toBeGreaterThanOrEqual(AA);
+    expect(contrast(t.accent, dark.bg.screen)).toBeGreaterThanOrEqual(3);
+  });
+  it('falls back to the OFALLTRADZZ teal', () => {
+    expect(providerTheme('nope').accent).toBe(brand.teal);
+    expect(providerTheme(null).onAccent).toBe(brand.onTeal);
   });
 });
 

@@ -26,6 +26,8 @@ export type ProviderProfile = {
   startedYear: number | null;
   /** Instagram username for the portfolio link (no @, no URL). */
   instagramHandle?: string | null;
+  /** Provider theme key for their profile and booking page (see @ofalltradzz/tokens providerThemes). */
+  theme?: string | null;
 };
 export type ProfilePatch = Partial<Omit<ProviderProfile, 'userId' | 'verified'>>;
 export type Service = {
@@ -111,7 +113,7 @@ export function bookingErrorMessage(e: unknown): string {
 }
 
 // ---------- Supabase ----------
-type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null; started_year?: number | null; instagram_handle?: string | null };
+type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null; started_year?: number | null; instagram_handle?: string | null; theme?: string | null };
 /** Public profile columns. The studio address is not readable directly (see appointment_details). */
 export type ClientStats = { visits: number; noShows: number; firstAt: string | null; lastCompletedAt: string | null };
 export const apptClientKey = (a: { providerClientId: string | null; clientId: string | null; id: string }) => a.providerClientId ?? a.clientId ?? a.id;
@@ -119,12 +121,12 @@ export const apptClientKey = (a: { providerClientId: string | null; clientId: st
 /** How far back appointment lists reach. Older visits still count in provider_client_stats. */
 export const APPT_HISTORY_DAYS = 550;
 
-const PROFILE_COLS = 'user_id, business_name, bio, city, region, specialties, cancellation_policy, timezone, instant_book, min_notice_minutes, booking_window_days, is_public, verified_at, handle, started_year, instagram_handle';
+const PROFILE_COLS = 'user_id, business_name, bio, city, region, specialties, cancellation_policy, timezone, instant_book, min_notice_minutes, booking_window_days, is_public, verified_at, handle, started_year, instagram_handle, theme';
 const fromProfile = (r: ProfileRow): ProviderProfile => ({
   userId: r.user_id, businessName: r.business_name, bio: r.bio, city: r.city, region: r.region, specialties: r.specialties ?? [],
   cancellationPolicy: r.cancellation_policy, timezone: r.timezone, instantBook: r.instant_book, minNoticeMinutes: r.min_notice_minutes,
   bookingWindowDays: r.booking_window_days, isPublic: r.is_public, verified: !!r.verified_at, handle: r.handle ?? null, startedYear: r.started_year ?? null,
-  instagramHandle: r.instagram_handle ?? null,
+  instagramHandle: r.instagram_handle ?? null, theme: r.theme ?? 'teal',
 });
 type ServiceRow = { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; prep_note?: string | null; price_max_cents?: number | null; duration_varies?: boolean };
 const fromService = (r: ServiceRow): Service => ({
@@ -157,7 +159,7 @@ const supabaseBooking: BookingApi = {
     const row = {
       business_name: p.businessName, bio: p.bio, city: p.city, region: p.region, specialties: p.specialties,
       cancellation_policy: p.cancellationPolicy, timezone: p.timezone, instant_book: p.instantBook,
-      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle, started_year: p.startedYear, instagram_handle: p.instagramHandle,
+      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle, started_year: p.startedYear, instagram_handle: p.instagramHandle, theme: p.theme ?? undefined,
     };
     const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)) as typeof row;
     check(await supabase.from('provider_profiles').update(clean).eq('user_id', providerId));

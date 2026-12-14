@@ -1,6 +1,6 @@
 -- Service price ranges, "can run longer" times, and the Instagram portfolio link.
 begin;
-select plan(8);
+select plan(11);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -26,6 +26,9 @@ select throws_ok($$insert into public.services (provider_id, name, duration_minu
   '23514', null, 'a range needs a starting price');
 select lives_ok($$update public.provider_profiles set instagram_handle = 'the.naturalhair_effect' where user_id = auth.uid()$$, 'a provider adds their Instagram');
 select throws_ok($$update public.provider_profiles set instagram_handle = 'https://instagram.com/x' where user_id = auth.uid()$$, '23514', null, 'only a username, not a link');
+select is((select theme from public.provider_profiles where user_id = auth.uid()), 'teal', 'profiles start with the OFALLTRADZZ theme');
+select lives_ok($$update public.provider_profiles set theme = 'blue' where user_id = auth.uid()$$, 'a provider picks a theme for their page');
+select throws_ok($$update public.provider_profiles set theme = '#ff00ff' where user_id = auth.uid()$$, '23514', null, 'only the preset themes');
 select tests.login((select id from ids where name = 'other'));
 update public.provider_profiles set instagram_handle = 'hijack' where user_id = (select id from ids where name = 'pro');
 update public.services set price_max_cents = 99999 where name = 'Loc retwist';

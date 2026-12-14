@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Provider themes (Rio chose option C, 2026-12-14)
+- Providers pick one of six color themes in Studio > Profile (OFALLTRADZZ teal, Blue on slate, Plum, Rose, Gold, Forest). It colors their profile's header panel, Book buttons and links, and their booking web page. The rest of the app keeps the OFALLTRADZZ brand. Every theme passes contrast checks.
+- My Beauty > Progress shows every photo of a recent check-in (not just one) and "See all N photos".
+
 ### Rio's phone feedback (2026-12-14)
 - Studio scrolls (every screen built on the shared Screen layout now scrolls) and each row has its own icon, with a check mark when done.
 - The record ring, the section check marks and the Home hint now use one rule, so they agree and 100% is reachable. A new section can't be saved empty.
