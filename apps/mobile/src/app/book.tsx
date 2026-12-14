@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { formatDuration, formatPrice, recordSections } from '@ofalltradzz/schemas';
+import { formatServicePrice, formatServiceTime, recordSections, sectionIsFilled } from '@ofalltradzz/schemas';
 import { bookingErrorMessage } from '@/lib/booking';
 import { useBookingActions, useProviderProfile, useServices, useSlots } from '@/lib/use-booking';
 import { useRecord } from '@/lib/use-record';
@@ -36,7 +36,7 @@ export default function Book() {
   const { request, reschedule: move } = useBookingActions();
   // "The record goes with you" (Rio, 2026-12-13): on by default, the client's choice.
   const record = useRecord();
-  const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key));
+  const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key && e.kind === 'profile' && sectionIsFilled(e.data)));
   const [shareRecord, setShareRecord] = useState(true);
   const shareForBooking = useShareForBooking();
   const daySlots = (slots.data ?? []).filter((s) => sameDay(new Date(s.start), day));
@@ -71,7 +71,8 @@ export default function Book() {
         {service ? (
           <Card>
             <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{service.name}</Text>
-            <Text variant="footnote" tone="secondary">{profile.data?.businessName ?? 'Provider'} · {formatDuration(service.durationMinutes)} · {formatPrice(service.priceCents, service.priceFrom)}</Text>
+            <Text variant="footnote" tone="secondary">{profile.data?.businessName ?? 'Provider'} · {formatServicePrice(service)} · {formatServiceTime(service)}</Text>
+            {service.description ? <Text variant="footnote" style={{ marginTop: 6 }}>{service.description}</Text> : null}
           </Card>
         ) : null}
         <Overline>Day</Overline>

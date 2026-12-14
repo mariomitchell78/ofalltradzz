@@ -17,7 +17,7 @@ import { RebookCard } from '@/ui/rebook';
 import { PillButton } from '@/ui/record';
 import { useProviderGrants, useShareForBooking } from '@/lib/use-sharing';
 import { useRecord } from '@/lib/use-record';
-import { recordSections } from '@ofalltradzz/schemas';
+import { recordSections, sectionIsFilled } from '@ofalltradzz/schemas';
 
 /** One appointment, with the actions that fit the viewer's role and its status. */
 export default function AppointmentScreen() {
@@ -39,7 +39,7 @@ export default function AppointmentScreen() {
   const confirm = useConfirmAttendance();
   const record = useRecord();
   const shareForBooking = useShareForBooking();
-  const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key)).map((s) => s.key);
+  const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key && e.kind === 'profile' && sectionIsFilled(e.data))).map((s) => s.key);
 
   if (list.isLoading) return <Loading />;
   if (!a) {

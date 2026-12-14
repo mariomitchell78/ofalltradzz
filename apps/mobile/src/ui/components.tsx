@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, type TextInputProps, type TextProps } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View, type TextInputProps, type TextProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 import { fontFiles, useTheme } from './theme';
@@ -17,7 +17,8 @@ export function Screen({ children }: { children: ReactNode }) {
   const t = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
-      <View style={{ flex: 1, padding: t.space[6], gap: t.space[4] }}>{children}</View>
+      {/* Scrolls when the content is taller than the phone (Studio was cut off on iPhone). */}
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: t.space[6], paddingBottom: 96, gap: t.space[4] }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     </SafeAreaView>
   );
 }

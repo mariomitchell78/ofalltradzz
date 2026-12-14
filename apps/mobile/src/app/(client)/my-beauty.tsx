@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { formatFieldValue, recordCompleteness, recordSections, sectionByKey, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
+import { formatFieldValue, recordCompleteness, recordSections, sectionByKey, sectionIsFilled, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
 import { useNoteAuthors, useRecord } from '@/lib/use-record';
 import { VisitNoteCard } from '@/ui/visit-note';
 import { useJourney } from '@/lib/use-journey';
@@ -58,7 +58,7 @@ export default function MyBeauty() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist" accessibilityLabel="Record sections">
           {categories.map((s) => (
-            <Chip key={s.key} label={bySection.has(s.key) ? `✓ ${s.label}` : s.label} selected={active === s.key} onPress={() => setActive(s.key)} role="tab" />
+            <Chip key={s.key} label={sectionIsFilled(bySection.get(s.key)?.data) ? `✓ ${s.label}` : s.label} selected={active === s.key} onPress={() => setActive(s.key)} role="tab" />
           ))}
         </ScrollView>
 
@@ -102,17 +102,24 @@ export default function MyBeauty() {
           <Overline>Progress</Overline>
           <PillButton label={journey.data?.length ? `See all ${journey.data.length}` : 'Start'} onPress={() => router.push('/journey')} />
         </View>
+        {/* Only real photos (oldest of the latest three on the left), plus one add tile while there is room. No empty placeholders. */}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {[0, 1, 2].map((i) => {
-            const e = journey.data?.[2 - i];
-            const front = e?.photos.find((p) => p.angle === 'front') ?? e?.photos[0];
+          {(journey.data ?? []).slice(0, 3).reverse().map((e) => {
+            const front = e.photos.find((p) => p.angle === 'front') ?? e.photos[0];
             return (
-              <View key={i} style={{ flex: 1, gap: 6 }}>
+              <View key={e.id} style={{ flex: 1, gap: 6, maxWidth: '33%' }}>
                 <PhotoBox uri={front?.uri} label="Photo" />
-                <Text variant="footnote" tone="secondary">{e ? `${formatDate(e.takenOn + 'T12:00:00').replace(/, \d{4}$/, '')}${e.lengthIn != null ? ` · ${e.lengthIn} in` : ''}` : ' '}</Text>
+                <Text variant="footnote" tone="secondary">{`${formatDate(e.takenOn + 'T12:00:00').replace(/, \d{4}$/, '')}${e.lengthIn != null ? ` · ${e.lengthIn} in` : ''}`}</Text>
               </View>
             );
           })}
+          {(journey.data?.length ?? 0) < 3 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={journey.data?.length ? 'Add a progress photo' : 'Add your first progress photo'} onPress={() => router.push('/journey/new')}
+              style={({ pressed }) => ({ flex: journey.data?.length ? 1 : undefined, width: journey.data?.length ? undefined : '100%', maxWidth: journey.data?.length ? '33%' : undefined, height: 104, borderRadius: 14, backgroundColor: t.colors.accent.tint, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.85 : 1 })}>
+              <Text aria-hidden style={{ color: t.colors.accent.text, fontSize: 28, lineHeight: 30, fontFamily: fontFiles.bold }}>+</Text>
+              <Text variant="footnote" style={{ color: t.colors.accent.text, fontFamily: fontFiles.bold }}>{journey.data?.length ? 'Add photo' : 'Add your first progress photo'}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>

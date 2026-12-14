@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatPrice, generateSlots, hoursSchema, parsePrice, serviceSchema } from './index.js';
+import { formatDuration, formatPrice, formatServicePrice, formatServiceTime, generateSlots, hoursSchema, parsePrice, serviceSchema } from './index.js';
 
 describe('booking helpers', () => {
   const now = new Date(2026, 11, 14, 8, 0); // Monday 08:00 local
@@ -34,6 +34,10 @@ describe('booking helpers', () => {
     expect(formatPrice(8500)).toBe('$85');
     expect(formatPrice(8550, true)).toBe('From $85.50');
     expect(formatPrice(null)).toBe('Price on request');
+    expect(formatServicePrice({ priceCents: 8500, priceFrom: false, priceMaxCents: 20000 })).toBe('$85 to $200');
+    expect(formatServicePrice({ priceCents: 8500, priceFrom: true, priceMaxCents: null })).toBe('From $85');
+    expect(formatServiceTime({ durationMinutes: 120, durationVaries: true })).toBe('2 hr+');
+    expect(serviceSchema.safeParse({ name: 'Retwist', durationMinutes: 60, priceCents: 9000, priceMaxCents: 8000 }).success).toBe(false);
     expect(parsePrice('$85')).toBe(8500);
     expect(parsePrice('')).toBe(null);
     expect(parsePrice('abc')).toBe(undefined);

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { recordSectionKeys, sectionByKey, sectionDataSchema, type FieldDef, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
+import { recordSectionKeys, sectionByKey, sectionDataSchema, sectionIsFilled, type FieldDef, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
 import { useRecord, useSaveEntry } from '@/lib/use-record';
 import { Banner, Button, Loading, Text, TextField } from '@/ui/components';
 import { Chip, Header } from '@/ui/record';
@@ -60,6 +60,10 @@ export default function EditSection() {
       setErrors(e);
       return;
     }
+    if (!entry && !sectionIsFilled(parsed.data as SectionData)) {
+      setErrors({ _form: 'Add at least one detail before saving.' });
+      return;
+    }
     setErrors({});
     await save.mutateAsync({ section: key, data: parsed.data as SectionData, note: changeNote, entryId: entry?.id });
     router.back();
@@ -77,6 +81,7 @@ export default function EditSection() {
           {entry ? (
             <TextField label="What changed? (optional)" value={changeNote} onChangeText={setChangeNote} maxLength={200} placeholder="For example: after a protein treatment" />
           ) : null}
+          {errors._form ? <Banner tone="danger">{errors._form}</Banner> : null}
           {save.isError ? <Banner tone="danger">We could not save that. Please try again.</Banner> : null}
           <Button label="Save" onPress={onSave} loading={save.isPending} />
           <Text variant="footnote" tone="secondary">Saving adds a new version. Earlier versions stay in your history.</Text>

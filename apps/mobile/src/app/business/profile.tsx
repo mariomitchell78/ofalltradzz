@@ -32,6 +32,7 @@ export default function BusinessProfile() {
   const [city, setCity] = useState('');
   const [region, setRegion] = useState('');
   const [since, setSince] = useState('');
+  const [instagram, setInstagram] = useState('');
   const [policy, setPolicy] = useState('');
   const [specialties, setSpecialties] = useState<RecordSectionKey[]>([]);
   const [instant, setInstant] = useState(false);
@@ -48,6 +49,7 @@ export default function BusinessProfile() {
     setCity(p.city ?? '');
     setRegion(p.region ?? '');
     setSince(p.startedYear ? String(p.startedYear) : '');
+    setInstagram(p.instagramHandle ?? '');
     setPolicy(p.cancellationPolicy ?? '');
     setSpecialties(p.specialties);
     setInstant(p.instantBook);
@@ -71,11 +73,14 @@ export default function BusinessProfile() {
     const blocked = isPublic && missing.length > 0;
     const live = isPublic && !blocked;
     const year = since.trim() ? Number(since.trim()) : null;
+    // Accept a pasted link or @name; keep only the username.
+    const ig = instagram.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
+    if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return setMsg({ tone: 'danger', text: 'Enter your Instagram username, like the.naturalhair.effect.' });
     if (year != null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear())) return setMsg({ tone: 'danger', text: 'Enter the year you started as four digits, like 2016.' });
     try {
       await save.mutateAsync({
         businessName: name.trim() || null, bio: bio.trim() || null, city: city.trim() || null, region: region.trim() || null,
-        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic: live, startedYear: year,
+        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic: live, startedYear: year, instagramHandle: ig || null,
       });
       await saveStudio.mutateAsync({ addressLine: address.trim() || null, arrivalNote: arrival.trim() || null });
       if (blocked) {
@@ -102,6 +107,7 @@ export default function BusinessProfile() {
         <TextField label="Studio address (only booked clients see it)" value={address} onChangeText={setAddress} maxLength={200} placeholder="Street, suite" />
         <TextField label="Arrival tips (optional)" value={arrival} onChangeText={setArrival} maxLength={200} placeholder="e.g. Parking in back, ring bell 4" />
         <TextField label="Year you started" value={since} onChangeText={setSince} maxLength={4} keyboardType="number-pad" placeholder="e.g. 2016" />
+        <TextField label="Instagram for your portfolio (optional)" value={instagram} onChangeText={setInstagram} maxLength={80} autoCapitalize="none" autoCorrect={false} placeholder="username, or paste your profile link" />
         <Overline>Specialties</Overline>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {serviceCategories.map((k) => <Chip key={k} label={sectionByKey[k].label} selected={specialties.includes(k)} onPress={() => toggle(k)} />)}

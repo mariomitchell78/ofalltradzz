@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Rio's phone feedback (2026-12-14)
+- Studio scrolls (every screen built on the shared Screen layout now scrolls) and each row has its own icon, with a check mark when done.
+- The record ring, the section check marks and the Home hint now use one rule, so they agree and 100% is reachable. A new section can't be saved empty.
+- My Beauty > Progress shows only real photos plus one "Add photo" tile; no empty placeholders.
+- Services: descriptions show on the provider profile (cut to three lines with "See more"), on Book and in your own list. Prices can be a range ("$85 to $200") and times can be marked "can run longer" ("2 hr+"). Sample providers now have descriptions.
+- Providers can add their Instagram username in Studio > Profile; the profile shows "See more work on Instagram".
+
 ### Rio's decisions (2026-12-13)
 - Your record goes with you: when you book, "Share my record with {provider}" is on by default. It shares the sections you've filled in (no photos) until 12 hours after the visit, follows the visit if it moves, and stops if it's cancelled or declined. You can turn it off on the booking screen or any time in Share. The visit screen offers one tap to share if you didn't.
 - The studio address now shows only once the provider confirms the booking.

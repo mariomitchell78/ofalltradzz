@@ -180,9 +180,14 @@ export function formatFieldValue(f: FieldDef, v: unknown): string | null {
   return String(v);
 }
 
+/** A section counts as filled when at least one of its fields has a value (an entry saved empty does not). */
+export function sectionIsFilled(data: SectionData | undefined | null): boolean {
+  return Object.values(data ?? {}).some((v) => formatFieldValue({ key: '', label: '', type: 'text' }, v) !== null);
+}
+
 /** How many sections have at least one value. Drives the record completeness ring. */
 export function recordCompleteness(filled: Partial<Record<RecordSectionKey, SectionData>>) {
-  const done = recordSections.filter((s) => Object.values(filled[s.key] ?? {}).some((v) => formatFieldValue({ key: '', label: '', type: 'text' }, v) !== null)).length;
+  const done = recordSections.filter((s) => sectionIsFilled(filled[s.key])).length;
   return { done, total: recordSections.length, percent: Math.round((done / recordSections.length) * 100) };
 }
 

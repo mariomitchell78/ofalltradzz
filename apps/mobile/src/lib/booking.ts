@@ -24,6 +24,8 @@ export type ProviderProfile = {
   verified: boolean;
   handle: string | null;
   startedYear: number | null;
+  /** Instagram username for the portfolio link (no @, no URL). */
+  instagramHandle?: string | null;
 };
 export type ProfilePatch = Partial<Omit<ProviderProfile, 'userId' | 'verified'>>;
 export type Service = {
@@ -36,6 +38,10 @@ export type Service = {
   bufferMinutes: number;
   priceCents: number | null;
   priceFrom: boolean;
+  /** Top of a price range, when the price varies. */
+  priceMaxCents?: number | null;
+  /** The time is a minimum (shown as "2 hr+"). */
+  durationVaries?: boolean;
   active: boolean;
   sort: number;
   /** Shown to booked clients under "Before you go". */
@@ -105,7 +111,7 @@ export function bookingErrorMessage(e: unknown): string {
 }
 
 // ---------- Supabase ----------
-type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null; started_year?: number | null };
+type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null; started_year?: number | null; instagram_handle?: string | null };
 /** Public profile columns. The studio address is not readable directly (see appointment_details). */
 export type ClientStats = { visits: number; noShows: number; firstAt: string | null; lastCompletedAt: string | null };
 export const apptClientKey = (a: { providerClientId: string | null; clientId: string | null; id: string }) => a.providerClientId ?? a.clientId ?? a.id;
@@ -113,16 +119,18 @@ export const apptClientKey = (a: { providerClientId: string | null; clientId: st
 /** How far back appointment lists reach. Older visits still count in provider_client_stats. */
 export const APPT_HISTORY_DAYS = 550;
 
-const PROFILE_COLS = 'user_id, business_name, bio, city, region, specialties, cancellation_policy, timezone, instant_book, min_notice_minutes, booking_window_days, is_public, verified_at, handle, started_year';
+const PROFILE_COLS = 'user_id, business_name, bio, city, region, specialties, cancellation_policy, timezone, instant_book, min_notice_minutes, booking_window_days, is_public, verified_at, handle, started_year, instagram_handle';
 const fromProfile = (r: ProfileRow): ProviderProfile => ({
   userId: r.user_id, businessName: r.business_name, bio: r.bio, city: r.city, region: r.region, specialties: r.specialties ?? [],
   cancellationPolicy: r.cancellation_policy, timezone: r.timezone, instantBook: r.instant_book, minNoticeMinutes: r.min_notice_minutes,
   bookingWindowDays: r.booking_window_days, isPublic: r.is_public, verified: !!r.verified_at, handle: r.handle ?? null, startedYear: r.started_year ?? null,
+  instagramHandle: r.instagram_handle ?? null,
 });
-type ServiceRow = { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; prep_note?: string | null };
+type ServiceRow = { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; prep_note?: string | null; price_max_cents?: number | null; duration_varies?: boolean };
 const fromService = (r: ServiceRow): Service => ({
   id: r.id, providerId: r.provider_id, name: r.name, description: r.description, category: r.category, durationMinutes: r.duration_minutes,
   bufferMinutes: r.buffer_minutes, priceCents: r.price_cents, priceFrom: r.price_from, active: r.active, sort: r.sort, prepNote: r.prep_note ?? null,
+  priceMaxCents: r.price_max_cents ?? null, durationVaries: !!r.duration_varies,
 });
 type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null; price_cents?: number | null };
 const fromAppt = (r: ApptRow, providerName = 'Provider'): Appointment => ({
@@ -149,7 +157,7 @@ const supabaseBooking: BookingApi = {
     const row = {
       business_name: p.businessName, bio: p.bio, city: p.city, region: p.region, specialties: p.specialties,
       cancellation_policy: p.cancellationPolicy, timezone: p.timezone, instant_book: p.instantBook,
-      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle, started_year: p.startedYear,
+      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle, started_year: p.startedYear, instagram_handle: p.instagramHandle,
     };
     const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)) as typeof row;
     check(await supabase.from('provider_profiles').update(clean).eq('user_id', providerId));
@@ -160,7 +168,7 @@ const supabaseBooking: BookingApi = {
     return (check(await q) ?? []).map((r) => fromService(r as ServiceRow));
   },
   async saveService(providerId, s) {
-    const row = { name: s.name, description: s.description, category: s.category, duration_minutes: s.durationMinutes, buffer_minutes: s.bufferMinutes, price_cents: s.priceCents, price_from: s.priceFrom, active: s.active ?? true, ...(s.prepNote !== undefined ? { prep_note: s.prepNote } : {}) };
+    const row = { name: s.name, description: s.description, category: s.category, duration_minutes: s.durationMinutes, buffer_minutes: s.bufferMinutes, price_cents: s.priceCents, price_from: s.priceFrom, price_max_cents: s.priceMaxCents ?? null, duration_varies: s.durationVaries ?? false, active: s.active ?? true, ...(s.prepNote !== undefined ? { prep_note: s.prepNote } : {}) };
     if (s.id) check(await supabase.from('services').update({ ...row, updated_at: new Date().toISOString() }).eq('id', s.id));
     else check(await supabase.from('services').insert({ ...row, provider_id: providerId }));
   },

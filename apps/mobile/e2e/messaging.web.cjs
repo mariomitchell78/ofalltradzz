@@ -28,7 +28,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByRole('button', { name: 'Add a service' }).click();
     await p.getByRole('textbox', { name: 'Service name' }).fill('Lash fill');
     await p.getByRole('button', { name: 'Save service' }).click();
-    await p.getByText(/^1 hr · Price on request$/).waitFor();
+    await p.getByText(/^Price on request · 1 hr$/).waitFor();
     await p.goBack();
     await p.getByRole('button', { name: /^Hours and time off\./ }).click();
     await p.getByRole('button', { name: 'Closed' }).first().click();

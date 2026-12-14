@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFieldValue, recordCompleteness, recordSectionKeys, recordSections, sectionByKey, sectionDataSchema, serviceCategories } from './index.js';
+import { formatFieldValue, recordCompleteness, recordSectionKeys, recordSections, sectionByKey, sectionDataSchema, sectionIsFilled, serviceCategories } from './index.js';
 
 describe('beauty record definitions', () => {
   it('covers the 8 service categories plus sensitivities, with sensitivities flagged', () => {
@@ -31,6 +31,10 @@ describe('beauty record definitions', () => {
     expect(formatFieldValue(len, 8.5)).toBe('8.5 in');
     expect(formatFieldValue(len, undefined)).toBeNull();
     expect(recordCompleteness({ hair: { texture: '4C' }, skin: {} })).toEqual({ done: 1, total: 9, percent: 11 });
+    const all = Object.fromEntries(recordSections.map((s) => [s.key, { notes: 'x' }]));
+    expect(recordCompleteness(all).percent).toBe(100);
+    expect(sectionIsFilled({ allergies: [], notes: '' })).toBe(false);
+    expect(sectionIsFilled({ allergies: ['Latex'] })).toBe(true);
   });
 });
 
