@@ -8,6 +8,7 @@ import { useRecord } from '@/lib/use-record';
 import { useIssueCode } from '@/lib/use-sharing';
 import { durationLabel, formatCode, shareUrl, type ShareDuration } from '@/lib/sharing';
 import { isDemo } from '@/lib/backend';
+import { SAMPLE_PROVIDERS, testingErrorMessage, useSampleScan, useTestingEnabled } from '@/lib/testing';
 import { Banner, Button, Text } from '@/ui/components';
 import { Card, Chip, Header, Overline } from '@/ui/record';
 import { fontFiles, useTheme } from '@/ui/theme';
@@ -24,6 +25,8 @@ export default function Share() {
   const [duration, setDuration] = useState<ShareDuration>('visit');
   const [now, setNow] = useState(Date.now());
   const code = issue.data;
+  const testing = useTestingEnabled();
+  const scan = useSampleScan();
 
   useEffect(() => {
     if (!code) return;
@@ -52,6 +55,19 @@ export default function Share() {
             <Text variant="callout">Sharing {sections.length} section{sections.length === 1 ? '' : 's'}{photos ? ' with photos' : ''} · {durationLabel[duration]}</Text>
             <Text variant="footnote" tone="secondary" style={{ marginTop: 4 }}>You can turn access off any time in Privacy, and you'll see every time they open it.</Text>
           </Card>
+          {testing.data && !expired ? (
+            <Card>
+              <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>Test version: let a sample provider scan it</Text>
+              <Text variant="footnote" tone="secondary" style={{ marginTop: 4 }}>They open your record right away, so you can see it in Privacy and on their side.</Text>
+              <View style={{ gap: 8, marginTop: 10 }}>
+                {SAMPLE_PROVIDERS.map((p) => (
+                  <Button key={p.id} variant="secondary" label={`Let ${p.name} scan it (sample)`} loading={scan.isPending && scan.variables?.providerId === p.id} onPress={() => scan.mutate({ code: code.code, providerId: p.id })} />
+                ))}
+              </View>
+              {scan.isSuccess ? <Banner tone="success">{scan.data} scanned your code and opened your record.</Banner> : null}
+              {scan.error ? <Banner tone="danger">{testingErrorMessage(scan.error)}</Banner> : null}
+            </Card>
+          ) : null}
           {isDemo ? <Banner tone="info">Demo: to try the provider side on this phone, sign out, sign in with another email, pick "I provide beauty services", then Clients, Scan, and enter this code.</Banner> : null}
           {expired ? <Button label="Make a new code" onPress={() => issue.mutate({ sections, includePhotos: photos, duration })} /> : null}
           <Button label="Done" variant="secondary" onPress={() => router.back()} />

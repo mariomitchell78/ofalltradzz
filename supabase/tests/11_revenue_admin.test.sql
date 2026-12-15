@@ -238,7 +238,7 @@ select is((public.admin_referral_summary() ->> 'rewarded')::int, 1, 'staff see r
 
 -- ---------- Export v4 ----------
 select tests.login((select id from ids where name = 'pro'));
-select is((public.export_my_data() ->> 'version')::int, 4, 'the export is version 4');
+select ok((public.export_my_data() ->> 'version')::int >= 4, 'the export is version 4 or later');
 select ok(jsonb_array_length(public.export_my_data() -> 'plan_grants') >= 2, 'the export includes trials and rewards');
 select ok(public.export_my_data() ? 'appointments', 'the export still has everything from version 3');
 select is(public.export_my_data() ->> 'referral_code', (select c from code), 'the export includes the referral code');

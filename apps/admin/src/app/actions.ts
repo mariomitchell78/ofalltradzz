@@ -84,6 +84,40 @@ export async function grantPlan(form: FormData) {
   revalidatePath('/users');
 }
 
+/** Mark a tester's problem report as new, seen or fixed. Staff only (checked by the database). */
+export async function setFeedbackStatus(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const raw = String(form.get('status') ?? '');
+  const status = raw === 'new' || raw === 'seen' || raw === 'fixed' ? raw : null;
+  if (!id || !status) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_set_feedback_status', { p_id: id, p_status: status });
+  revalidatePath('/feedback');
+}
+
+/** Hide or show a review, with a reason. Staff only; audited by the database. */
+export async function setReviewHidden(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const hide = form.get('hide') === 'true';
+  const reason = String(form.get('reason') ?? '').trim();
+  if (!id || reason.length < 3) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_hide_review', { p_id: id, p_hide: hide, p_reason: reason });
+  revalidatePath('/reviews');
+}
+
+/** Approve or reject a license submission. Admins only; approval sets the verified badge. */
+export async function reviewLicense(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const approve = form.get('approve') === 'true';
+  const note = String(form.get('note') ?? '').trim();
+  if (!id || note.length < 3) return;
+  const supabase = await createClient();
+  await supabase.rpc('admin_review_license', { p_id: id, p_approve: approve, p_note: note });
+  revalidatePath('/licenses');
+  revalidatePath('/providers');
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

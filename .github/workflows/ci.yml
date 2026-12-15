@@ -60,6 +60,8 @@ jobs:
         with:
           version: 3.6.0
       - run: supabase db start
+      # seed.sql turns on the test project's testing kit; the shared tests expect it off.
+      - run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -c "select public.test_disable_sample_mode()"
       - run: supabase test db
 
   web-e2e:
@@ -86,7 +88,7 @@ jobs:
           node e2e/serve.cjs "$RUNNER_TEMP/web" &
           sleep 1
           mkdir -p e2e-shots
-          for t in record share journey notes invites booking messaging provider-tools growth; do
+          for t in record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign; do
             echo "::group::$t"
             node "e2e/$t.web.cjs"
             echo "::endgroup::"

@@ -69,6 +69,8 @@ export default function Privacy() {
           ))}
         </View>
 
+        <Button label="Before and after requests" variant="secondary" onPress={() => router.push('/before-after')} />
+
         <Overline>Your data</Overline>
         <Card>
           <Text variant="callout">Download everything: every version of every entry, every share and the full access history.</Text>

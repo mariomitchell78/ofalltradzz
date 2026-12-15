@@ -21,6 +21,7 @@ export type ProviderProfile = {
   isPublic: boolean;
   verified: boolean;
   handle: string | null;
+  startedYear: number | null;
 };
 export type ProfilePatch = Partial<Omit<ProviderProfile, 'userId' | 'verified'>>;
 export type Service = {
@@ -35,6 +36,8 @@ export type Service = {
   priceFrom: boolean;
   active: boolean;
   sort: number;
+  /** Shown to booked clients under "Before you go". */
+  prepNote?: string | null;
 };
 export type ServiceDraft = Omit<Service, 'id' | 'providerId' | 'sort' | 'active'> & { id?: string; active?: boolean };
 export type TimeOff = { id: string; startsAt: string; endsAt: string; note: string | null };
@@ -96,16 +99,18 @@ export function bookingErrorMessage(e: unknown): string {
 }
 
 // ---------- Supabase ----------
-type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null };
+type ProfileRow = { user_id: string; business_name: string | null; bio: string | null; city: string | null; region: string | null; specialties: RecordSectionKey[]; cancellation_policy: string | null; timezone: string; instant_book: boolean; min_notice_minutes: number; booking_window_days: number; is_public: boolean; verified_at: string | null; handle: string | null; started_year?: number | null };
+/** Public profile columns. The studio address is not readable directly (see appointment_details). */
+const PROFILE_COLS = 'user_id, business_name, bio, city, region, specialties, cancellation_policy, timezone, instant_book, min_notice_minutes, booking_window_days, is_public, verified_at, handle, started_year';
 const fromProfile = (r: ProfileRow): ProviderProfile => ({
   userId: r.user_id, businessName: r.business_name, bio: r.bio, city: r.city, region: r.region, specialties: r.specialties ?? [],
   cancellationPolicy: r.cancellation_policy, timezone: r.timezone, instantBook: r.instant_book, minNoticeMinutes: r.min_notice_minutes,
-  bookingWindowDays: r.booking_window_days, isPublic: r.is_public, verified: !!r.verified_at, handle: r.handle ?? null,
+  bookingWindowDays: r.booking_window_days, isPublic: r.is_public, verified: !!r.verified_at, handle: r.handle ?? null, startedYear: r.started_year ?? null,
 });
-type ServiceRow = { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number };
+type ServiceRow = { id: string; provider_id: string; name: string; description: string | null; category: RecordSectionKey | null; duration_minutes: number; buffer_minutes: number; price_cents: number | null; price_from: boolean; active: boolean; sort: number; prep_note?: string | null };
 const fromService = (r: ServiceRow): Service => ({
   id: r.id, providerId: r.provider_id, name: r.name, description: r.description, category: r.category, durationMinutes: r.duration_minutes,
-  bufferMinutes: r.buffer_minutes, priceCents: r.price_cents, priceFrom: r.price_from, active: r.active, sort: r.sort,
+  bufferMinutes: r.buffer_minutes, priceCents: r.price_cents, priceFrom: r.price_from, active: r.active, sort: r.sort, prepNote: r.prep_note ?? null,
 });
 type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null; price_cents?: number | null };
 const fromAppt = (r: ApptRow, providerName = 'Provider'): Appointment => ({
@@ -121,18 +126,18 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 
 const supabaseBooking: BookingApi = {
   async findByHandle(handle) {
-    const r = check(await supabase.from('provider_profiles').select('*').eq('handle', handle.toLowerCase()).maybeSingle());
+    const r = check(await supabase.from('provider_profiles').select(PROFILE_COLS).eq('handle', handle.toLowerCase()).maybeSingle());
     return r ? fromProfile(r as ProfileRow) : null;
   },
   async getProfile(providerId) {
-    const r = check(await supabase.from('provider_profiles').select('*').eq('user_id', providerId).maybeSingle());
+    const r = check(await supabase.from('provider_profiles').select(PROFILE_COLS).eq('user_id', providerId).maybeSingle());
     return r ? fromProfile(r as ProfileRow) : null;
   },
   async saveProfile(providerId, p) {
     const row = {
       business_name: p.businessName, bio: p.bio, city: p.city, region: p.region, specialties: p.specialties,
       cancellation_policy: p.cancellationPolicy, timezone: p.timezone, instant_book: p.instantBook,
-      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle,
+      min_notice_minutes: p.minNoticeMinutes, booking_window_days: p.bookingWindowDays, is_public: p.isPublic, handle: p.handle, started_year: p.startedYear,
     };
     const clean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined)) as typeof row;
     check(await supabase.from('provider_profiles').update(clean).eq('user_id', providerId));
@@ -143,7 +148,7 @@ const supabaseBooking: BookingApi = {
     return (check(await q) ?? []).map((r) => fromService(r as ServiceRow));
   },
   async saveService(providerId, s) {
-    const row = { name: s.name, description: s.description, category: s.category, duration_minutes: s.durationMinutes, buffer_minutes: s.bufferMinutes, price_cents: s.priceCents, price_from: s.priceFrom, active: s.active ?? true };
+    const row = { name: s.name, description: s.description, category: s.category, duration_minutes: s.durationMinutes, buffer_minutes: s.bufferMinutes, price_cents: s.priceCents, price_from: s.priceFrom, active: s.active ?? true, ...(s.prepNote !== undefined ? { prep_note: s.prepNote } : {}) };
     if (s.id) check(await supabase.from('services').update({ ...row, updated_at: new Date().toISOString() }).eq('id', s.id));
     else check(await supabase.from('services').insert({ ...row, provider_id: providerId }));
   },
@@ -176,7 +181,7 @@ const supabaseBooking: BookingApi = {
   },
   async directory() {
     const [profiles, services] = await Promise.all([
-      supabase.from('provider_profiles').select('*').eq('is_public', true).limit(200),
+      supabase.from('provider_profiles').select(PROFILE_COLS).eq('is_public', true).limit(200),
       supabase.from('services').select('provider_id, price_cents').eq('active', true),
     ]);
     const svc = check(services) ?? [];
@@ -226,7 +231,7 @@ const getB = (d: DemoData) => ((d.booking ??= { profiles: {}, services: [], hour
 const defaultProfile = (userId: string): ProviderProfile => ({
   userId, businessName: null, bio: null, city: null, region: null, specialties: [], cancellationPolicy: null,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles', instantBook: false,
-  minNoticeMinutes: 120, bookingWindowDays: 60, isPublic: false, verified: false, handle: null,
+  minNoticeMinutes: 120, bookingWindowDays: 60, isPublic: false, verified: false, handle: null, startedYear: null,
 });
 const live = (a: DemoAppt) => a.status === 'pending' || a.status === 'confirmed';
 const overlaps = (b: DemoBooking, providerId: string, start: number, block: number, ignore?: string) =>

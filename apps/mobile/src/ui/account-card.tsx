@@ -4,6 +4,7 @@ import { Switch, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { backend, isDemo } from '@/lib/backend';
 import { useAnalyticsOptOut, useSetAnalyticsOptOut, useSuspension } from '@/lib/use-growth';
+import { appVersion, useTestingEnabled } from '@/lib/testing';
 import { Banner, Button, Text } from './components';
 import { useTheme } from './theme';
 
@@ -16,6 +17,7 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
   const other = current === 'client' ? 'provider' : 'client';
   const hasOther = !!user?.roles.includes(other);
   const suspension = useSuspension();
+  const testing = useTestingEnabled();
   const optOut = useAnalyticsOptOut();
   const setOptOut = useSetAnalyticsOptOut();
 
@@ -48,6 +50,7 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
         onPress={switchRole}
       />
       {error ? <Banner tone="danger">{error}</Banner> : null}
+      {testing.data ? <Button label="Open the test tour" onPress={() => router.push('/test-tour')} /> : null}
       <Button variant="secondary" label="Notifications" onPress={() => router.push('/notifications')} />
       {current === 'client' ? <Button variant="secondary" label="Take the quick survey" onPress={() => router.push('/survey')} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -58,7 +61,9 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
         <Switch value={optOut.data === false} disabled={optOut.isLoading || setOptOut.isPending} accessibilityLabel="Share usage stats"
           onValueChange={(on) => setOptOut.mutate(!on)} trackColor={{ true: t.colors.accent.fill, false: t.colors.border.strong }} />
       </View>
+      <Button variant="secondary" label="Report a problem" onPress={() => router.push({ pathname: '/feedback', params: { from: current === 'client' ? '/home' : '/pro/studio' } })} />
       <Button variant="secondary" label="Sign out" onPress={() => backend.signOut().then(() => router.replace('/sign-in'))} />
+      <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>Version {appVersion()}</Text>
     </View>
   );
 }

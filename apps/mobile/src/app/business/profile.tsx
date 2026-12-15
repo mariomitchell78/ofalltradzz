@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sectionByKey, serviceCategories, type RecordSectionKey } from '@ofalltradzz/schemas';
 import { useHours, useProviderProfile, useSaveProfile, useServices } from '@/lib/use-booking';
+import { useSaveStudioDetails, useStudioDetails } from '@/lib/visit';
 import { Banner, Button, Text, TextField } from '@/ui/components';
 import { Card, Chip, Header, Overline } from '@/ui/record';
 import { useTheme } from '@/ui/theme';
@@ -21,10 +22,16 @@ export default function BusinessProfile() {
   const services = useServices();
   const hours = useHours();
   const save = useSaveProfile();
+  const studio = useStudioDetails();
+  const saveStudio = useSaveStudioDetails();
+  const [address, setAddress] = useState('');
+  const [arrival, setArrival] = useState('');
+  const [studioLoaded, setStudioLoaded] = useState(false);
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [city, setCity] = useState('');
   const [region, setRegion] = useState('');
+  const [since, setSince] = useState('');
   const [policy, setPolicy] = useState('');
   const [specialties, setSpecialties] = useState<RecordSectionKey[]>([]);
   const [instant, setInstant] = useState(false);
@@ -40,6 +47,7 @@ export default function BusinessProfile() {
     setBio(p.bio ?? '');
     setCity(p.city ?? '');
     setRegion(p.region ?? '');
+    setSince(p.startedYear ? String(p.startedYear) : '');
     setPolicy(p.cancellationPolicy ?? '');
     setSpecialties(p.specialties);
     setInstant(p.instantBook);
@@ -48,16 +56,26 @@ export default function BusinessProfile() {
     setLoaded(true);
   }, [profile.data, loaded]);
 
+  useEffect(() => {
+    if (!studio.data || studioLoaded) return;
+    setAddress(studio.data.addressLine ?? '');
+    setArrival(studio.data.arrivalNote ?? '');
+    setStudioLoaded(true);
+  }, [studio.data, studioLoaded]);
+
   const missing = [!name.trim() && 'a business name', !(services.data ?? []).length && 'a service', !(hours.data ?? []).length && 'your hours'].filter(Boolean) as string[];
 
   async function onSave() {
     setMsg(null);
     if (isPublic && missing.length) return setMsg({ tone: 'danger', text: `To go live, add ${missing.join(', ')} first.` });
+    const year = since.trim() ? Number(since.trim()) : null;
+    if (year != null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear())) return setMsg({ tone: 'danger', text: 'Enter the year you started as four digits, like 2016.' });
     try {
       await save.mutateAsync({
         businessName: name.trim() || null, bio: bio.trim() || null, city: city.trim() || null, region: region.trim() || null,
-        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic,
+        cancellationPolicy: policy.trim() || null, specialties, instantBook: instant, minNoticeMinutes: notice, isPublic, startedYear: year,
       });
+      await saveStudio.mutateAsync({ addressLine: address.trim() || null, arrivalNote: arrival.trim() || null });
       setMsg({ tone: 'success', text: isPublic ? 'Saved. Your profile is live.' : 'Saved. Your profile is hidden from clients.' });
     } catch (e) {
       setMsg({ tone: 'danger', text: `We could not save your profile. (${(e as Error).message})` });
@@ -76,6 +94,9 @@ export default function BusinessProfile() {
           <View style={{ flex: 1 }}><TextField label="City" value={city} onChangeText={setCity} maxLength={80} /></View>
           <View style={{ width: 110 }}><TextField label="State" value={region} onChangeText={setRegion} maxLength={40} autoCapitalize="characters" /></View>
         </View>
+        <TextField label="Studio address (only booked clients see it)" value={address} onChangeText={setAddress} maxLength={200} placeholder="Street, suite" />
+        <TextField label="Arrival tips (optional)" value={arrival} onChangeText={setArrival} maxLength={200} placeholder="e.g. Parking in back, ring bell 4" />
+        <TextField label="Year you started" value={since} onChangeText={setSince} maxLength={4} keyboardType="number-pad" placeholder="e.g. 2016" />
         <Overline>Specialties</Overline>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {serviceCategories.map((k) => <Chip key={k} label={sectionByKey[k].label} selected={specialties.includes(k)} onPress={() => toggle(k)} />)}

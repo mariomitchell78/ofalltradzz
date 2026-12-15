@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added (Phase 6 slice B: prototype gaps, part 1)
+- Tab bar icons, using the prototype's icon shapes.
+- Reviews: after a finished visit (within 90 days) a client gives 1 to 5 stars, picks what stood out and writes a few words. Shown with the first name only. Providers can reply in public. Staff can hide a review with an audited reason (admin Reviews page).
+- Ratings on Discover and on provider profiles. Discover now sorts providers whose specialties match your record first, then by rating.
+- Provider portfolio: up to 30 public photos with a caption and service, and the provider must confirm the client agreed. Shown on the profile and as the Discover thumbnail.
+- "Year you started" on the provider profile, shown as years of experience.
+- Verified badge: providers send their state, license type, number and a photo. An admin checks it with the state board and approves or rejects it on the admin License checks page, and each decision is audited. The photo is private to the provider and staff.
+- Visit reminder details on an upcoming visit: "I'll be there" (shown to the provider), "Before you go" with the service's prep note, record-shared status and a journey photo shortcut, plus the studio address and Directions. Only clients with an upcoming booking can see the address.
+- Providers can add a studio address, arrival tips and a "before you come" note for each service.
+- Guided journey camera: the live camera walks through four angles, with last time's photo as a faint guide. There are also "How does your hair feel?" chips.
+- Before and after with the client's OK: the provider takes both photos at a visit, and they stay private until the client approves. Only then can the provider add the pair to their portfolio, where it shows as B/A. The client can withdraw at any time, which takes it off the portfolio. Nothing is posted to outside apps.
+- Studio month card: estimated earnings with weekly bars and the change from last month, rebook rate, no-shows, new clients and average visit.
+- Rebook campaign: an in-app message from the provider N weeks after a visit, once per visit, only to clients with nothing booked. It shows how many were sent and booked this month. It runs when the provider opens Studio until a scheduler is set up.
+- The data export is now version 9 and includes reviews, portfolio entries, license submissions, before-and-after requests and the rebook campaign.
+
+### Added (Phase 6 slice A: testing kit, test project only)
+- Testing kit, switched on only by the test project's seed (`testing.enabled`); off in production and in demo mode.
+- Three sample providers (Nafeeza, Krit, Nami) who confirm bookings right away, answer messages with sample replies and can "scan" a share code to open your record.
+- One-tap "Load sample data" and "Remove sample data": both roles, a filled record, journey entries, past visits with a note, an upcoming booking, a message thread, and five sample clients with bookings for the provider side.
+- A test tour (15 tasks with ticks), a floating test bar to switch between client and provider views, "Report a problem" with the screen and app version, and a version label on Home.
+- Admin "Tester feedback" page with new, seen and fixed. The data export is now version 5 and includes your problem reports.
+
 ### Added (Phase 5: plans, trials, push, admin and pilot metrics, no Stripe)
 - Plans and entitlements: Free, Pro and Studio features in settings, one `has_entitlement` check, and every feature free while the pilot switch is on.
 - Free 30-day Pro or Studio trials, once per provider, with no card. Admins can give free days with a reason, and each grant is audited.
