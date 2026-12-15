@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -32,6 +32,8 @@ jobs:
       - run: pnpm turbo run build typecheck lint test
       - name: Push sender logic (notify Edge Function)
         run: node --test --experimental-strip-types supabase/functions/notify/lib.test.ts
+      - name: Mobile pure logic (notification links)
+        run: node --test --experimental-strip-types apps/mobile/unit/*.test.ts
       - name: Bundle the mobile app (iOS and Android JS)
         run: |
           pnpm --filter @ofalltradzz/mobile exec expo export --platform ios --output-dir "$RUNNER_TEMP/expo-ios"
@@ -56,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.6.0
       - run: supabase db start
@@ -69,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -88,11 +90,16 @@ jobs:
           node e2e/serve.cjs "$RUNNER_TEMP/web" &
           sleep 1
           mkdir -p e2e-shots
-          for t in record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign; do
+          export E2E_ROUTES="$RUNNER_TEMP/e2e-routes.txt"
+          for t in auth record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign; do
             echo "::group::$t"
-            node "e2e/$t.web.cjs"
+            node -r ./e2e/route-hook.cjs "e2e/$t.web.cjs"
             echo "::endgroup::"
           done
+          node e2e/route-coverage.cjs "$E2E_ROUTES" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::group::accessibility"
+          node e2e/a11y.web.cjs
+          echo "::endgroup::"
           echo "::group::booking page"
           NODE_PATH="$PWD/node_modules" node ../booking-page/page.test.cjs
           echo "::endgroup::"
@@ -103,3 +110,29 @@ jobs:
           name: e2e-screenshots
           path: apps/mobile/e2e-shots
           if-no-files-found: ignore
+
+  security:
+    name: Security scanners (Semgrep, dependency audit)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v7
+      - name: Semgrep (fails on ERROR-level findings)
+        run: >
+          semgrep scan --metrics=off --error --severity ERROR
+          --config p/javascript --config p/typescript --config p/react --config p/nextjs
+          --config p/secrets --config p/github-actions
+          --exclude node_modules --exclude e2e --exclude '*.test.*' --exclude index.html
+          apps packages supabase/functions scripts .github
+
+  dependency-audit:
+    name: Dependency audit (fails on high or critical)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm audit --audit-level high

@@ -5,7 +5,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { addWeeksYmd, privateNoteSchema, rebookState, tagSchema } from '@ofalltradzz/schemas';
 import { isUpcoming } from '@/lib/booking';
 import { messagingErrorMessage } from '@/lib/messaging';
-import { useAppointments } from '@/lib/use-booking';
+import { APPT_HISTORY_DAYS } from '@/lib/booking';
+import { useAppointments, useClientStats } from '@/lib/use-booking';
+import { lifetime } from '@/lib/client-stats';
 import { useProviderClients } from '@/lib/use-invites';
 import { useOpenConversation } from '@/lib/use-messaging';
 import { useClientExtras, useDeleteFormula, useFormulas, useSaveClientExtras } from '@/lib/use-pro-tools';
@@ -28,6 +30,7 @@ export default function ClientProfile() {
   const extras = useClientExtras();
   const save = useSaveClientExtras();
   const appts = useAppointments('provider');
+  const clientStats = useClientStats();
   const grants = useProviderGrants();
   const formulas = useFormulas(id);
   const delFormula = useDeleteFormula();
@@ -54,7 +57,9 @@ export default function ClientProfile() {
   const upcoming = mine.filter(isUpcoming);
   const past = mine.filter((a) => !isUpcoming(a)).reverse();
   const completed = mine.filter((a) => a.status === 'completed');
-  const noShows = mine.filter((a) => a.status === 'no_show').length;
+  const life = lifetime(clientStats.data, pc, mine);
+  const noShows = life.noShows;
+  const olderVisits = life.visits > completed.length;
   const grant = (grants.data ?? []).find((g) => g.isActive && g.otherId === pc.clientId);
   const tags = ex?.tags ?? [];
   const rebook = rebookState(ex?.rebookDueOn ?? null, upcoming.length > 0);
@@ -91,9 +96,9 @@ export default function ClientProfile() {
         {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <StatCard label="Visits" value={String(completed.length)} />
+          <StatCard label="Visits" value={String(life.visits)} />
           <StatCard label="No-shows" value={String(noShows)} />
-          <StatCard label="Last visit" value={lastVisit ? formatDate(lastVisit.startsAt) : 'None yet'} />
+          <StatCard label="Last visit" value={life.lastCompletedAt ? formatDate(life.lastCompletedAt) : 'None yet'} />
           <StatCard label="Next visit" value={upcoming[0] ? formatDate(upcoming[0].startsAt) : 'Not booked'} />
         </View>
 
@@ -163,8 +168,13 @@ export default function ClientProfile() {
         {upcoming.length === 0 ? <Text tone="secondary">Nothing booked.</Text> : null}
         {upcoming.map((a) => <AppointmentRow key={a.id} a={a} as="provider" />)}
         <Overline>Past</Overline>
-        {past.length === 0 ? <Text tone="secondary">No past visits.</Text> : null}
+        {past.length === 0 && !olderVisits ? <Text tone="secondary">No past visits.</Text> : null}
         {past.slice(0, 20).map((a) => <AppointmentRow key={a.id} a={a} as="provider" />)}
+        {olderVisits ? (
+          <Text variant="footnote" tone="secondary">
+            Visits before {formatDate(new Date(Date.now() - APPT_HISTORY_DAYS * 86_400_000).toISOString())} count in the totals above but aren't listed here.
+          </Text>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

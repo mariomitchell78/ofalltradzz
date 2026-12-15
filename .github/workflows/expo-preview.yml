@@ -42,14 +42,14 @@ jobs:
         run: echo "::notice::Skipping publish. Add an EXPO_TOKEN repository secret (expo.dev > Account settings > Access tokens)."
       - uses: actions/checkout@v7
         if: env.HAS_EXPO_TOKEN == 'true'
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.HAS_EXPO_TOKEN == 'true'
       - uses: actions/setup-node@v7
         if: env.HAS_EXPO_TOKEN == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: expo/expo-github-action@v9
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9
         if: env.HAS_EXPO_TOKEN == 'true'
         with:
           eas-version: latest
@@ -105,14 +105,14 @@ jobs:
         run: echo "::notice::Skipping the live publish. It needs EXPO_TOKEN and SUPABASE_ACCESS_TOKEN."
       - uses: actions/checkout@v7
         if: env.HAS_TOKENS == 'true'
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: env.HAS_TOKENS == 'true'
       - uses: actions/setup-node@v7
         if: env.HAS_TOKENS == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: expo/expo-github-action@v9
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9
         if: env.HAS_TOKENS == 'true'
         with:
           eas-version: latest

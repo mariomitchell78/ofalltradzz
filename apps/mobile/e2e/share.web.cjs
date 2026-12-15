@@ -31,7 +31,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
       await p.getByRole('button', { name: 'Save' }).click();
       await p.waitForTimeout(500);
     }
-    await p.getByRole('button', { name: 'Skin', exact: true }).click();
+    await p.getByRole('tab', { name: 'Skin', exact: true }).click();
     await p.getByRole('button', { name: 'Add skin details' }).click();
     await p.getByRole('button', { name: 'Oily', exact: true }).click();
     await p.getByRole('button', { name: 'Save' }).click();

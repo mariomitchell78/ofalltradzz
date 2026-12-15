@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HoursBlock } from '@ofalltradzz/schemas';
 import { useAuth } from './auth';
-import { bookingApi, type ProfilePatch, type ServiceDraft } from './booking';
+import { bookingApi, type ClientStats, type ProfilePatch, type ServiceDraft } from './booking';
 
 const invalidateBooking = (qc: ReturnType<typeof useQueryClient>) => {
-  for (const k of ['appointments', 'slots', 'appointment-history', 'provider-clients']) qc.invalidateQueries({ queryKey: [k] });
+  for (const k of ['appointments', 'slots', 'appointment-history', 'provider-clients', 'client-stats']) qc.invalidateQueries({ queryKey: [k] });
 };
 
 export function useProviderProfile(providerId?: string) {
@@ -65,6 +65,15 @@ export function useDirectory() {
 export function useAppointments(as: 'client' | 'provider') {
   const { user } = useAuth();
   return useQuery({ queryKey: ['appointments', as, user?.id], enabled: !!user, queryFn: () => bookingApi.list(user!.id, as) });
+}
+export function useClientStats() {
+  const { user } = useAuth();
+  return useQuery({ queryKey: ['client-stats', user?.id], enabled: !!user, queryFn: () => bookingApi.clientStats(user!.id) });
+}
+/** First visit per client key, for "new client" counts that reach past the list window. */
+export function firstSeenMap(stats: Record<string, ClientStats> | undefined): Map<string, number> | undefined {
+  if (!stats) return undefined;
+  return new Map(Object.entries(stats).filter(([, s]) => s.firstAt).map(([k, s]) => [k, new Date(s.firstAt!).getTime()]));
 }
 export function useAppointmentHistory(id: string | undefined) {
   const { user } = useAuth();

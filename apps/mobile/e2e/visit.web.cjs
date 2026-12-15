@@ -30,7 +30,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByRole('textbox', { name: 'Service name' }).fill('Fade');
     await p.getByRole('textbox', { name: 'Price ($)' }).fill('40');
     await p.getByRole('button', { name: 'Save service' }).click();
-    await p.getByText('1 hr · $40').waitFor();
+    await p.getByText('$40 · 1 hr').waitFor();
     await p.goBack();
     await p.getByRole('button', { name: /^Hours and time off\./ }).click();
     await vis(p.getByRole('button', { name: 'Closed' })).click();
@@ -90,7 +90,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.goto(`http://localhost:8123/appointment/${apptId}`);
     await p.getByText('Before you go').waitFor();
     await p.getByText('Come with a clean shave line.').waitFor();
-    await p.getByText(/Your record is not shared yet/).waitFor();
+    await p.getByText('Your record is not shared with Vee Studio.').waitFor();
     await p.getByText('12 Main St, Suite 4').waitFor();
     await p.getByText('Ring bell 4').waitFor();
     await vis(p.getByRole('button', { name: 'Directions' })).waitFor();
@@ -98,6 +98,42 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByText("You told Vee Studio you'll be there.").waitFor();
   });
   await shot(p, 'p6-reminder');
+
+  await step('the record goes with a booking; the address waits for the confirm; cancelling ends the share', async () => {
+    await p.goto('http://localhost:8123/record/hair');
+    await p.getByRole('button', { name: '4C', exact: true }).click();
+    await p.getByRole('button', { name: 'Save' }).click();
+    await p.waitForTimeout(500);
+    const pending = await p.evaluate(() => {
+      const acc = JSON.parse(localStorage.getItem('ofalltradzz.demo.v1')).accounts;
+      const vee = acc.find((a) => a.email === 'vee@example.com').id;
+      const dee = acc.find((a) => a.email === 'dee@example.com').id;
+      const key = 'ofalltradzz-demo-data.v1.json';
+      const d = JSON.parse(localStorage.getItem(key) || '{}');
+      const svc = d.booking.services.find((s) => s.providerId === vee);
+      const start = new Date(Date.now() + 4 * 86400000).toISOString();
+      const end = new Date(Date.now() + 4 * 86400000 + 3600000).toISOString();
+      d.booking.appts.push({ id: 'appt-pending-1', providerId: vee, providerName: 'Vee Studio', clientId: dee, providerClientId: null, clientName: 'dee', serviceId: svc.id, serviceName: 'Fade', startsAt: start, endsAt: end, status: 'pending', clientNote: null, cancelReason: null, cancelledBy: null, priceCents: 4000, blockedUntil: end, createdAt: start });
+      localStorage.setItem(key, JSON.stringify(d));
+      return 'appt-pending-1';
+    });
+    await p.goto(`http://localhost:8123/appointment/${pending}`);
+    await p.getByText('The address shows here once Vee Studio confirms.').waitFor();
+    if (await p.getByText('12 Main St, Suite 4').count()) throw new Error('address shown before the provider confirmed');
+    await p.getByRole('button', { name: 'Share my record with this visit' }).click();
+    await p.getByText('Your record is shared with Vee Studio. You can stop it any time in Share.').waitFor();
+    await p.getByRole('button', { name: 'Cancel appointment' }).click();
+    await p.getByRole('button', { name: 'Confirm cancellation' }).click();
+    await p.getByText('Cancelled.').waitFor();
+    const left = await p.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('ofalltradzz-demo-data.v1.json') || '{}');
+      return d.sharing.grants.filter((g) => g.appointmentId === 'appt-pending-1' && !g.revokedAt).length;
+    });
+    if (left !== 0) throw new Error('the share outlived the cancelled booking');
+    await p.goto('http://localhost:8123/privacy');
+    await p.getByText(/got your record with your booking/).first().waitFor();
+    await p.goto(`http://localhost:8123/appointment/${apptId}`);
+  });
 
   await step('the provider sees the client is coming', async () => {
     await p.goto('http://localhost:8123/');

@@ -24,10 +24,10 @@ const tomorrow = new Date(Date.now() + 86_400_000); tomorrow.setHours(10, 0, 0, 
     const json = (x) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
     if (u.pathname.endsWith('/provider_profiles')) {
       return json(u.searchParams.get('handle') === 'eq.crown-studio'
-        ? [{ user_id: 'u1', business_name: 'Crown <b>Studio</b>', bio: 'Silk presses and color.', city: 'Las Vegas', region: 'NV', specialties: ['hair'], cancellation_policy: '24 hours notice.', instant_book: false, verified_at: '2026-12-01T00:00:00Z' }]
+        ? [{ user_id: 'u1', business_name: 'Crown <b>Studio</b>', bio: 'Silk presses and color.', city: 'Las Vegas', region: 'NV', specialties: ['hair'], cancellation_policy: '24 hours notice.', instant_book: false, verified_at: '2026-12-01T00:00:00Z', theme: 'blue', instagram_handle: 'crown.studio' }]
         : []);
     }
-    if (u.pathname.endsWith('/services')) return json([{ id: 's1', name: 'Silk press', description: null, duration_minutes: 90, price_cents: 8500, price_from: true }]);
+    if (u.pathname.endsWith('/services')) return json([{ id: 's1', name: 'Silk press', description: null, duration_minutes: 90, price_cents: 8500, price_from: false, price_max_cents: 20000, duration_varies: true }]);
     if (u.pathname.endsWith('/rpc/bookable_slots')) return json([{ starts_at: tomorrow.toISOString(), ends_at: new Date(tomorrow.getTime() + 5_400_000).toISOString() }]);
     return r.fulfill({ status: 404, body: '[]' });
   });
@@ -41,8 +41,11 @@ const tomorrow = new Date(Date.now() + 86_400_000); tomorrow.setHours(10, 0, 0, 
     if (await p.locator('h1 b').count()) throw new Error('HTML in the name was rendered');
     await p.getByText('Las Vegas, NV').waitFor();
     await p.getByText('Verified').waitFor();
-    await p.getByText('From $85').waitFor();
-    await p.getByText('1 hr 30 min').waitFor();
+    await p.getByText('$85 to $200').waitFor();
+    await p.getByText('1 hr 30 min+').waitFor();
+    await p.getByRole('link', { name: /See more work on Instagram · @crown.studio/ }).waitFor();
+    const btnColor = await p.locator('a.btn.primary').evaluate((n) => getComputedStyle(n).backgroundColor);
+    if (btnColor !== 'rgb(54, 122, 186)') throw new Error('the provider theme should color the Book button, got ' + btnColor);
     await p.getByText('24 hours notice.').waitFor();
   });
   await check('loads open times on request', async () => {

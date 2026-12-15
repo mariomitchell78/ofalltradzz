@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { useRouter } from 'expo-router';
@@ -9,7 +9,7 @@ import { useIssueCode } from '@/lib/use-sharing';
 import { durationLabel, formatCode, shareUrl, type ShareDuration } from '@/lib/sharing';
 import { isDemo } from '@/lib/backend';
 import { SAMPLE_PROVIDERS, testingErrorMessage, useSampleScan, useTestingEnabled } from '@/lib/testing';
-import { Banner, Button, Text } from '@/ui/components';
+import { Banner, Button, Text, SwitchRow } from '@/ui/components';
 import { Card, Chip, Header, Overline } from '@/ui/record';
 import { fontFiles, useTheme } from '@/ui/theme';
 
@@ -97,13 +97,7 @@ export default function Share() {
           </View>
         </View>
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>Include progress photos</Text>
-              <Text variant="footnote" tone="secondary">Off by default.</Text>
-            </View>
-            <Switch value={photos} onValueChange={setPhotos} accessibilityLabel="Include progress photos" trackColor={{ true: t.colors.accent.fill, false: t.colors.border.strong }} />
-          </View>
+          <SwitchRow label="Include progress photos" detail="Off by default." value={photos} onValueChange={setPhotos} bold />
         </Card>
         {issue.isError ? <Banner tone="danger">We could not make a code. Please try again.</Banner> : null}
         <Button label="Show my code" disabled={sections.length === 0} loading={issue.isPending} onPress={() => issue.mutate({ sections, includePhotos: photos, duration })} />

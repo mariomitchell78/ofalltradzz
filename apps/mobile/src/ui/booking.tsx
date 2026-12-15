@@ -14,7 +14,7 @@ export function StatusTag({ status }: { status: AppointmentStatus }) {
   const t = useTheme();
   const tone =
     status === 'confirmed' || status === 'completed'
-      ? { bg: t.colors.accent.tint, fg: t.colors.accent.fill }
+      ? { bg: t.colors.accent.tint, fg: t.colors.accent.text }
       : status === 'pending'
         ? { bg: t.colors.warning.fill, fg: t.colors.warning.text }
         : { bg: t.colors.surface[3], fg: t.colors.text.secondary };
@@ -37,9 +37,9 @@ export function AppointmentRow({ a, as }: { a: Appointment; as: 'client' | 'prov
       onPress={() => router.push({ pathname: '/appointment/[id]', params: { id: a.id, as } })}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 14, padding: 14, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: a.status === 'pending' ? 'rgba(245,181,74,0.45)' : t.colors.border.default, opacity: pressed ? 0.85 : 1 })}
     >
-      <View style={{ width: 64 }}>
+      <View style={{ width: 84 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.display }}>{formatTime(a.startsAt)}</Text>
-        <Text variant="footnote" tone="secondary">{formatDay(a.startsAt).split(',')[0]}</Text>
+        <Text variant="footnote" tone="secondary">{formatDay(a.startsAt)}</Text>
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{a.serviceName}</Text>
@@ -63,7 +63,8 @@ export function DayStrip({ days, selected, onSelect, marks }: { days: Date[]; se
             key={d.toDateString()}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={formatDay(d)}
+            // Starts with the visible text ("Sat 12") so voice control can say what it sees.
+            accessibilityLabel={`${label} ${d.getDate()}, ${d.toLocaleDateString(undefined, { month: 'long' })}${marks?.(d) ? ', has bookings' : ''}`}
             onPress={() => onSelect(d)}
             style={{ width: 56, paddingVertical: 10, borderRadius: 16, alignItems: 'center', backgroundColor: on ? t.colors.accent.fill : t.colors.surface[2], borderWidth: 1, borderColor: on ? 'transparent' : t.colors.border.default }}
           >

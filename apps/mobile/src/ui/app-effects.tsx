@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { growthApi } from '@/lib/growth';
 import { enablePush, hrefForNotification } from '@/lib/push';
+import { setErrorScreen } from '@/lib/errors';
 
 /**
  * App-wide side effects, mounted once in the root layout:
@@ -26,6 +27,7 @@ export function AppEffects() {
   }, [user]);
 
   useEffect(() => {
+    setErrorScreen(screen);
     if (user) void growthApi.track(user.id, 'screen_view', { screen });
   }, [user, screen]);
 

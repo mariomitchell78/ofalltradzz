@@ -1,6 +1,6 @@
 -- Visit notes (Phase 2, slice 5).
 begin;
-select plan(13);
+select plan(15);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -12,7 +12,7 @@ begin
 end $$;
 create function tests.login(p_uid uuid) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   perform set_config('role', 'authenticated', true);
 end $$;
 create function tests.login_anon() returns void language plpgsql as $$
@@ -54,6 +54,10 @@ select lives_ok(format($$ select public.provider_save_visit_note(%L, 'hair', '{"
   (select id from x where name='g'), (select id from x where name='n')), 'a provider can correct their own note');
 select is((select count(*)::int from public.provider_read_record((select id from x where name='g')) where kind = 'note'), 1,
   'the provider sees their note in the shared record');
+select is((select bool_and(is_mine) from public.provider_read_record((select id from x where name='g')) where kind = 'note'), true,
+  'the provider''s own note is marked as theirs');
+select is((select bool_or(is_mine) from public.provider_read_record((select id from x where name='g')) where kind = 'profile'), false,
+  'the client''s entries are not marked as the provider''s');
 reset role;
 
 insert into ids values ('eve', tests.new_user('eve@example.test'));

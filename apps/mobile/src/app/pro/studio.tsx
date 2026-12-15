@@ -8,6 +8,7 @@ import { AccountCard } from '@/ui/account-card';
 import { Overline } from '@/ui/record';
 import { StudioMonth } from '@/ui/studio-month';
 import { fontFiles, useTheme } from '@/ui/theme';
+import { RowIcon, type RowIconName } from '@/ui/row-icons';
 
 /** Studio: the business setup a provider needs before clients can book. */
 export default function Studio() {
@@ -32,37 +33,38 @@ export default function Studio() {
       )}
       {p?.isPublic ? <StudioMonth /> : null}
       <Overline>Your business</Overline>
-      <Row href="/business/profile" title="Profile" detail={p?.businessName ? `${p.businessName}${p.isPublic ? ' · Live' : ' · Hidden'}` : 'Add your business name and bio'} done={!!p?.businessName} />
-      <Row href="/business/services" title="Services" detail={activeServices ? `${activeServices} offered` : 'Add what you offer'} done={activeServices > 0} />
-      <Row href="/business/hours" title="Hours and time off" detail={hourBlocks ? `${hourBlocks} weekly ${hourBlocks === 1 ? 'block' : 'blocks'}` : 'Set when clients can book'} done={hourBlocks > 0} />
+      <Row href="/business/profile" icon="profile" title="Profile" detail={p?.businessName ? `${p.businessName}${p.isPublic ? ' · Live' : ' · Hidden'}` : 'Add your business name and bio'} done={!!p?.businessName} />
+      <Row href="/business/services" icon="services" title="Services" detail={activeServices ? `${activeServices} offered` : 'Add what you offer'} done={activeServices > 0} />
+      <Row href="/business/hours" icon="hours" title="Hours and time off" detail={hourBlocks ? `${hourBlocks} weekly ${hourBlocks === 1 ? 'block' : 'blocks'}` : 'Set when clients can book'} done={hourBlocks > 0} />
       <Overline>Grow</Overline>
-      <Row href="/business/verify" title="Verified badge" detail={p?.verified ? 'Verified' : 'Send your license to get the badge'} done={!!p?.verified} />
-      <Row href="/business/portfolio" title="Portfolio" detail="Photos of your work on your profile and in Discover" done={false} />
-      <Row href="/business/before-after" title="Before and after" detail="Pairs from visits, shown only with the client's OK" done={false} />
-      <Row href="/business/reviews" title="Reviews" detail="See what clients said and reply" done={false} />
-      <Row href="/business/link" title="Booking link and QR code" detail={p?.handle ? `Your link: /p/#${p.handle}` : 'Get a link clients can open to book you'} done={!!p?.handle} />
-      <Row href="/business/revenue" title="Earnings (estimated)" detail="From your listed prices, plus tips and cash you record" done={false} />
-      <Row href="/business/pro" title="OFALLTRADZZ Pro" detail={onPaid ? `${plan.data!.plan === 'studio' ? 'Studio' : 'Pro'} · ${daysLeft(plan.data!.endsAt)} days left, no charge` : plan.data?.trialUsed ? 'Free plan. Your trial has ended' : 'Try Pro free for 30 days. No card'} done={onPaid} />
-      <Row href="/business/referrals" title="Invite providers" detail={refs.data?.rewarded ? `${refs.data.daysEarned} free Pro days earned` : 'You both get free Pro days when they go live'} done={!!refs.data?.rewarded} />
+      <Row href="/business/verify" icon="verified" title="Verified badge" detail={p?.verified ? 'Verified' : 'Send your license to get the badge'} done={!!p?.verified} />
+      <Row href="/business/portfolio" icon="portfolio" title="Portfolio" detail="Photos of your work on your profile and in Discover" done={false} />
+      <Row href="/business/before-after" icon="beforeAfter" title="Before and after" detail="Pairs from visits, shown only with the client's OK" done={false} />
+      <Row href="/business/reviews" icon="reviews" title="Reviews" detail="See what clients said and reply" done={false} />
+      <Row href="/business/link" icon="link" title="Booking link and QR code" detail={p?.handle ? `Your link: /p/#${p.handle}` : 'Get a link clients can open to book you'} done={!!p?.handle} />
+      <Row href="/business/revenue" icon="earnings" title="Earnings (estimated)" detail="From your listed prices, plus tips and cash you record" done={false} />
+      <Row href="/business/pro" icon="pro" title="OFALLTRADZZ Pro" detail={onPaid ? `${plan.data!.plan === 'studio' ? 'Studio' : 'Pro'} · ${daysLeft(plan.data!.endsAt)} days left, no charge` : plan.data?.trialUsed ? 'Free plan. Your trial has ended' : 'Try Pro free for 30 days. No card'} done={onPaid} />
+      <Row href="/business/referrals" icon="invite" title="Invite providers" detail={refs.data?.rewarded ? `${refs.data.daysEarned} free Pro days earned` : 'You both get free Pro days when they go live'} done={!!refs.data?.rewarded} />
       <AccountCard current="provider" />
     </Screen>
   );
 }
 
-function Row({ href, title, detail, done }: { href: Href; title: string; detail: string; done: boolean }) {
+function Row({ href, icon, title, detail, done }: { href: Href; icon: RowIconName; title: string; detail: string; done: boolean }) {
   const t = useTheme();
   const router = useRouter();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPress={() => router.push(href)}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.colors.accent.fill : t.colors.surface[3] }}>
-        <Text variant="footnote" style={{ color: done ? t.colors.accent.onFill : t.colors.text.secondary, fontFamily: fontFiles.bold }}>{done ? '✓' : '·'}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${detail}${done ? '. Done' : ''}`} onPress={() => router.push(href)}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default, opacity: pressed ? 0.85 : 1 })}>
+      <View aria-hidden style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.accent.tint }}>
+        <RowIcon name={icon} color={t.colors.accent.text} />
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{title}</Text>
         <Text variant="footnote" tone="secondary">{detail}</Text>
       </View>
-      <Text tone="secondary">›</Text>
+      {done ? <View aria-hidden><RowIcon name="check" color={t.colors.accent.text} size={18} /></View> : null}
+      <Text aria-hidden tone="secondary">›</Text>
     </Pressable>
   );
 }

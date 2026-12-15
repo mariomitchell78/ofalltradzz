@@ -20,6 +20,9 @@
   .muted { color:var(--muted); }
   .small { font-size:14px; }
   .tag { display:inline-block; padding:3px 10px; border-radius:999px; background:rgba(68,229,194,0.14); color:var(--teal); font-weight:700; font-size:12px; margin:8px 6px 0 0; }
+  .panel { border-radius:20px; padding:16px; margin-bottom:8px; }
+  .panel h1 { color:#FFFFFF; margin-top:0; }
+  .iglink { display:inline-block; margin-top:10px; font-weight:700; font-size:14px; color:var(--teal); min-height:24px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px; margin-bottom:10px; }
   .row { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
   .name { font-weight:700; }
@@ -73,6 +76,18 @@
     var v = c % 100 === 0 ? '$' + c / 100 : '$' + (c / 100).toFixed(2);
     return from ? 'From ' + v : v;
   }
+  // Same presets as packages/tokens/src/provider-themes.ts (contrast checked there).
+  var THEMES = {
+    blue: { accent: '#367ABA', on: '#FFFFFF', panel: '#363B41', muted: '#D5DAE3', link: '#8CC4F2' },
+    plum: { accent: '#8A4FB3', on: '#FFFFFF', panel: '#3A3442', muted: '#DCD3E6', link: '#D2B3EC' },
+    rose: { accent: '#B8456A', on: '#FFFFFF', panel: '#41353A', muted: '#E6D5DB', link: '#F2AFC4' },
+    gold: { accent: '#E3B04B', on: '#231A06', panel: '#3F3A30', muted: '#E3DDD0', link: '#F0CD84' },
+    forest: { accent: '#2E7D55', on: '#FFFFFF', panel: '#2F3A35', muted: '#D3E0D8', link: '#9FDCB9' },
+  };
+  function servicePrice(s) {
+    if (s.price_cents != null && s.price_max_cents != null && s.price_max_cents > s.price_cents) return price(s.price_cents) + ' to ' + price(s.price_max_cents);
+    return price(s.price_cents, s.price_from);
+  }
   function duration(m) {
     var h = Math.floor(m / 60), r = m % 60;
     return h && r ? h + ' hr ' + r + ' min' : h ? h + ' hr' : r + ' min';
@@ -85,12 +100,12 @@
   if (!cfg.url || !cfg.key) return message('Booking is not set up yet', 'This page is missing its configuration.');
   if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(handle)) return message('Find your provider', 'Open the booking link your provider shared with you. It looks like /p/#their-name.');
 
-  api('provider_profiles?select=user_id,business_name,bio,city,region,specialties,cancellation_policy,instant_book,verified_at&is_public=eq.true&handle=eq.' + encodeURIComponent(handle))
+  api('provider_profiles?select=user_id,business_name,bio,city,region,specialties,cancellation_policy,instant_book,verified_at,theme,instagram_handle&is_public=eq.true&handle=eq.' + encodeURIComponent(handle))
     .then(function (rows) {
       var p = rows[0];
       if (!p) return message('Not taking bookings', 'This provider is not taking bookings right now, or the link has changed.');
       return Promise.all([
-        api('services?select=id,name,description,duration_minutes,price_cents,price_from&active=eq.true&order=sort.asc&provider_id=eq.' + p.user_id),
+        api('services?select=id,name,description,duration_minutes,price_cents,price_from,price_max_cents,duration_varies&active=eq.true&order=sort.asc&provider_id=eq.' + p.user_id),
         p.business_name ? Promise.resolve([]) : api('profiles?select=display_name&id=eq.' + p.user_id),
       ]).then(function (r) { render(p, r[0], (r[1][0] || {}).display_name); });
     })
@@ -104,10 +119,28 @@
     ].concat((p.specialties || []).map(function (s) { return el('span', { class: 'tag', text: categories[s] || s }); })));
     var where = [p.city, p.region].filter(Boolean).join(', ');
     var appLink = 'ofalltradzz://p/' + handle;
-    var nodes = [
+    // The provider's own theme colors their header and buttons; the rest stays OFALLTRADZZ.
+    var th = THEMES[p.theme];
+    if (th) {
+      document.documentElement.style.setProperty('--teal', th.accent);
+      document.documentElement.style.setProperty('--onTeal', th.on);
+    }
+    var ig = p.instagram_handle && /^[A-Za-z0-9._]{1,30}$/.test(p.instagram_handle)
+      ? el('a', { class: 'iglink', href: 'https://www.instagram.com/' + p.instagram_handle + '/', rel: 'noopener', target: '_blank', text: 'See more work on Instagram · @' + p.instagram_handle }) : null;
+    var head = el('div', { class: th ? 'panel' : '' }, [
       el('h1', { text: name }),
       where ? el('p', { class: 'muted', text: where }) : null,
       tags,
+      ig,
+    ]);
+    if (th) {
+      head.style.background = th.panel;
+      head.querySelectorAll('.muted').forEach(function (n) { n.style.color = th.muted; });
+      if (ig) ig.style.color = th.link;
+      head.querySelectorAll('.tag').forEach(function (n) { n.style.color = '#FFFFFF'; n.style.background = 'rgba(255,255,255,0.14)'; });
+    }
+    var nodes = [
+      head,
       p.bio ? el('p', { text: p.bio }) : null,
       el('a', { class: 'btn primary', href: appLink, text: 'Book in the OFALLTRADZZ app' }),
       el('p', { class: 'muted small', text: p.instant_book ? 'Times you pick in the app are booked right away.' : 'You send a request in the app and ' + name + ' confirms it.' }),
@@ -130,8 +163,8 @@
           .catch(function () { btn.disabled = false; btn.textContent = 'Try again'; });
       });
       nodes.push(el('div', { class: 'card' }, [
-        el('div', { class: 'row' }, [el('span', { class: 'name', text: s.name }), el('span', { text: price(s.price_cents, s.price_from) })]),
-        el('p', { class: 'muted small', text: duration(s.duration_minutes) + (s.description ? ' · ' + s.description : '') }),
+        el('div', { class: 'row' }, [el('span', { class: 'name', text: s.name }), el('span', { text: servicePrice(s) })]),
+        el('p', { class: 'muted small', text: duration(s.duration_minutes) + (s.duration_varies ? '+' : '') + (s.description ? ' · ' + s.description : '') }),
         slots,
         btn,
       ]));

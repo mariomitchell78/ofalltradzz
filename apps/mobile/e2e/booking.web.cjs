@@ -17,7 +17,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   };
   const signOut = async (tab) => { await p.getByText(tab, { exact: true }).last().click(); await p.getByRole('button', { name: 'Sign out' }).click(); await p.getByRole('button', { name: 'Sign in' }).waitFor(); };
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-  const dayLabel = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayLabel = (d) => new RegExp(`^${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { month: 'long' })}`);
   const timeChip = /^\d{1,2}:\d{2}\s?(AM|PM)$/;
   await p.goto('http://localhost:8123/');
 
@@ -31,7 +31,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByRole('button', { name: 'Hair', exact: true }).click();
     await p.getByRole('textbox', { name: 'Price ($)' }).fill('85');
     await p.getByRole('button', { name: 'Save service' }).click();
-    await p.getByText('1 hr · $85').waitFor();
+    await p.getByText('$85 · 1 hr').waitFor();
     await p.goBack();
     await p.getByRole('button', { name: /^Hours and time off\./ }).click();
     await p.getByRole('button', { name: 'Closed' }).filter({ visible: true }).first().click();
@@ -56,6 +56,11 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   await step('client finds the provider and requests a time', async () => {
     await signOut('Studio');
     await signIn('maya@example.com', 'I get beauty services');
+    await p.goto('http://localhost:8123/record/hair');
+    await p.getByRole('button', { name: '4C', exact: true }).click();
+    await p.getByRole('button', { name: 'Save' }).click();
+    await p.waitForTimeout(500);
+    await p.goto('http://localhost:8123/home');
     await p.getByText('Discover', { exact: true }).last().click();
     await p.getByRole('button', { name: 'Crown Studio, Las Vegas' }).click();
     await p.getByText('Please cancel 24 hours ahead.').waitFor();
@@ -65,8 +70,11 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     firstTime = await chip.getAttribute('aria-label');
     await chip.click();
     await p.getByRole('textbox', { name: 'Note for your provider (optional)' }).fill('Heat protectant please');
+    const share = p.getByRole('switch', { name: /Share my record with Crown Studio/ });
+    if ((await share.getAttribute('aria-checked')) !== 'true') throw new Error('record sharing should be on by default');
     await p.getByRole('button', { name: 'Request appointment' }).click();
     await p.getByText('Request sent. You will see here when it is confirmed.').waitFor();
+    await p.getByText('Your record is shared with Crown Studio. You can stop it any time in Share.').waitFor();
     await p.getByText('Waiting for approval').filter({ visible: true }).first().waitFor();
   });
   await shot(p, 'client-requested');

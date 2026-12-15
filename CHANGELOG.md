@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+### Provider themes (Rio chose option C, 2026-12-14)
+- Providers pick one of six color themes in Studio > Profile (OFALLTRADZZ teal, Blue on slate, Plum, Rose, Gold, Forest). It colors their profile's header panel, Book buttons and links, and their booking web page. The rest of the app keeps the OFALLTRADZZ brand. Every theme passes contrast checks.
+- My Beauty > Progress shows every photo of a recent check-in (not just one) and "See all N photos".
+
+### Rio's phone feedback (2026-12-14)
+- Studio scrolls (every screen built on the shared Screen layout now scrolls) and each row has its own icon, with a check mark when done.
+- The record ring, the section check marks and the Home hint now use one rule, so they agree and 100% is reachable. A new section can't be saved empty.
+- My Beauty > Progress shows only real photos plus one "Add photo" tile; no empty placeholders.
+- Services: descriptions show on the provider profile (cut to three lines with "See more"), on Book and in your own list. Prices can be a range ("$85 to $200") and times can be marked "can run longer" ("2 hr+"). Sample providers now have descriptions.
+- Providers can add their Instagram username in Studio > Profile; the profile shows "See more work on Instagram".
+
+### Rio's decisions (2026-12-13)
+- Your record goes with you: when you book, "Share my record with {provider}" is on by default. It shares the sections you've filled in (no photos) until 12 hours after the visit, follows the visit if it moves, and stops if it's cancelled or declined. You can turn it off on the booking screen or any time in Share. The visit screen offers one tap to share if you didn't.
+- The studio address now shows only once the provider confirms the booking.
+- Text fields, switches and checkboxes have stronger outlines (3:1 contrast).
+
+### Crash reports and fixes (Phase 6 launch slices 6 and 7)
+- When a screen crashes, the app shows "Something went wrong" with Try again, and sends a short report with no personal data. Staff see them in admin > App errors.
+- Fixed: tapping a booking alert as a provider showed "Not found".
+- Fixed: a provider's own visit notes showed as "Another provider" on the live app.
+- Added "Add a visit note" on a completed visit.
+- Fixed: saving a profile set to Live before it was ready threw away the other changes.
+- Visit rows show the date, not only the weekday.
+- Store builds are configured (not submitted).
+
+### Accessibility (Phase 6 launch slice 5)
+- On/off settings are now whole-row switches that screen readers announce with their state.
+- Record sections are announced as tabs; day buttons and calendar days read what they show.
+- Fixed: the rebook campaign message box showed black text in dark mode.
+- Light mode: teal tags and status chips now meet AA contrast.
+- CI runs an accessibility scan of 24 screens in dark and light mode.
+
+### Speed (Phase 6 launch slice 4)
+- Fixed: lists longer than 1,000 rows (appointments, the client list) were cut off by the hosted API. They now load page by page.
+- Appointment lists load the last 18 months plus everything ahead. Visit totals on client profiles and the client list still count every visit.
+- Indexes on every foreign key column.
+
+### Security (Phase 6 launch slice 1)
+- Staff powers now need an MFA session in the database itself. An admin or support account signed in without the second step is treated as a normal user by every staff function and policy, even when called straight from the API.
+- Booking request limits: 3 waiting requests per provider and 10 requests a day per client. Providers booking their own clients are not limited.
+- Trigger functions can no longer be called directly.
+- New security test (pgTAP 17): every table has RLS, tables without policies are closed, definer functions pin search_path, and signed-out callers can run only an approved list of functions.
+- CI now runs Semgrep and a dependency audit, and Dependabot opens weekly update PRs. Third-party GitHub Actions are pinned to a commit. The migrations workflow no longer puts its input straight into a shell.
+- Local auth config requires 10-character passwords, matching the app.
+- Threat model, rate limit review, scanner results and pen test scope: `docs/phase-6/security.md`.
+
 ### Added (Phase 6 slice B: prototype gaps, part 1)
 - Tab bar icons, using the prototype's icon shapes.
 - Reviews: after a finished visit (within 90 days) a client gives 1 to 5 stars, picks what stood out and writes a few words. Shown with the first name only. Providers can reply in public. Staff can hide a review with an audited reason (admin Reviews page).

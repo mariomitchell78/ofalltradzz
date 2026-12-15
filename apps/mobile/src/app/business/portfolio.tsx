@@ -69,8 +69,8 @@ export default function Portfolio() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {serviceCategories.map((k) => <Chip key={k} label={sectionByKey[k].label} selected={category === k} onPress={() => setCategory(category === k ? null : k)} />)}
             </View>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: consent }} onPress={() => setConsent(!consent)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44 }}>
-              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: consent ? t.colors.accent.fill : t.colors.border.default, backgroundColor: consent ? t.colors.accent.fill : 'transparent' }} />
+            <Pressable accessibilityRole="checkbox" aria-checked={consent} accessibilityState={{ checked: consent }} onPress={() => setConsent(!consent)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44 }}>
+              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: consent ? t.colors.accent.fill : t.colors.border.control, backgroundColor: consent ? t.colors.accent.fill : 'transparent' }} />
               <Text style={{ flex: 1 }}>The client agreed to this photo being shown, or no client is in it.</Text>
             </Pressable>
             <Button label="Add to portfolio" loading={add.isPending} onPress={save} />

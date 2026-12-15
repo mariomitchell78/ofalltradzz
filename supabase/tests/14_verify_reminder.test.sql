@@ -13,7 +13,7 @@ end $$;
 create function tests.login(p_uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', '', true);
-  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   perform set_config('role', 'authenticated', true);
 end $$;
 create function tests.visit(p_provider uuid, p_client uuid, p_status public.appointment_status, p_days_ago int) returns uuid language plpgsql as $$

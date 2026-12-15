@@ -1,7 +1,7 @@
 -- Phase 6 slice A: the testing kit (off by default, on only after the test seed)
 -- and in-app feedback.
 begin;
-select plan(44);
+select plan(45);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -14,7 +14,7 @@ end $$;
 create function tests.login(p_uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', '', true);
-  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   perform set_config('role', 'authenticated', true);
 end $$;
 grant execute on all functions in schema tests to anon, authenticated;
@@ -38,6 +38,7 @@ select public.test_enable_sample_mode();
 select ok(public.testing_enabled(), 'the seed turns the kit on');
 select is((select count(*)::int from public.provider_profiles where is_public and handle like 'sample-%'), 3, 'three live sample providers, and the seed can run twice');
 select is((select count(*)::int from public.services s join public.test_sample_accounts t on t.user_id = s.provider_id), 9, 'each sample provider has three services');
+select is((select count(*)::int from public.services s join public.test_sample_accounts t on t.user_id = s.provider_id where s.description is not null), 9, 'every sample service has a description');
 
 -- ---------- One tap ----------
 select tests.login((select id from ids where name = 'mo'));

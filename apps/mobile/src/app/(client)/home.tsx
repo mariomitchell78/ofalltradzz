@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { scheduleVisitReminder } from '@/lib/reminders';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { recordCompleteness, recordSections, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
+import { recordCompleteness, recordSections, sectionIsFilled, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
 import { useAuth } from '@/lib/auth';
 import { isUpcoming } from '@/lib/booking';
 import { useAppointments } from '@/lib/use-booking';
@@ -36,9 +36,10 @@ export default function Home() {
   const profiles = (record.data ?? []).filter((e) => e.kind === 'profile');
   const filled = Object.fromEntries(profiles.map((e) => [e.section, e.data])) as Partial<Record<RecordSectionKey, SectionData>>;
   const { percent } = recordCompleteness(filled);
-  const done = recordSections.filter((s) => filled[s.key]);
-  const next = recordSections.find((s) => !filled[s.key]);
-  const hint = !filled.sensitivities ? 'Add your sensitivities so every provider sees them first'
+  // One definition of "filled" for the ring, the chips and the hint, so they always agree.
+  const done = recordSections.filter((s) => sectionIsFilled(filled[s.key]));
+  const next = recordSections.find((s) => !sectionIsFilled(filled[s.key]));
+  const hint = !sectionIsFilled(filled.sensitivities) ? 'Add your sensitivities so every provider sees them first'
     : !journey.data?.length ? 'Add progress photos to start your hair journey'
     : next ? `Add your ${next.label.toLowerCase()} details` : 'Your record is complete. Keep it up to date.';
   const notes = (record.data ?? []).filter((e) => e.kind === 'note');
@@ -62,7 +63,7 @@ export default function Home() {
           </View>
         </View>
 
-        <Pressable accessibilityRole="button" accessibilityLabel={`Your beauty record, ${percent} percent complete. ${hint}`} onPress={() => router.push('/my-beauty')}
+        <Pressable accessibilityRole="button" onPress={() => router.push('/my-beauty')}
           style={({ pressed }) => ({ padding: 20, borderRadius: 24, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default, opacity: pressed ? 0.9 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Ring percent={percent} />

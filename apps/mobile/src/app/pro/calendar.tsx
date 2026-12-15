@@ -66,7 +66,7 @@ export default function Calendar() {
               const items = live.filter((a) => sameDay(new Date(a.startsAt), d));
               const blocked = blockedOn(d);
               return (
-                <Pressable key={d.toISOString()} accessibilityRole="button" accessibilityLabel={`${formatDay(d)}, ${items.length} booked, open day`} onPress={() => { setDay(d); setView('day'); }}>
+                <Pressable key={d.toISOString()} accessibilityRole="button" accessibilityHint="Opens this day" onPress={() => { setDay(d); setView('day'); }}>
                   <Card>
                     <View style={{ gap: 4 }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

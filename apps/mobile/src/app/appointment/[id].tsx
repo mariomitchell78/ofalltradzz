@@ -15,6 +15,9 @@ import { messagingErrorMessage } from '@/lib/messaging';
 import { useOpenConversation } from '@/lib/use-messaging';
 import { RebookCard } from '@/ui/rebook';
 import { PillButton } from '@/ui/record';
+import { useProviderGrants, useShareForBooking } from '@/lib/use-sharing';
+import { useRecord } from '@/lib/use-record';
+import { recordSections, sectionIsFilled } from '@ofalltradzz/schemas';
 
 /** One appointment, with the actions that fit the viewer's role and its status. */
 export default function AppointmentScreen() {
@@ -25,6 +28,7 @@ export default function AppointmentScreen() {
   const list = useAppointments(as);
   const history = useAppointmentHistory(id);
   const actions = useBookingActions();
+  const grants = useProviderGrants();
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
@@ -33,6 +37,9 @@ export default function AppointmentScreen() {
   const profile = useProviderProfile(a?.providerId);
   const details = useVisitDetails(a && a.clientId ? a.id : undefined);
   const confirm = useConfirmAttendance();
+  const record = useRecord();
+  const shareForBooking = useShareForBooking();
+  const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key && e.kind === 'profile' && sectionIsFilled(e.data))).map((s) => s.key);
 
   if (list.isLoading) return <Loading />;
   if (!a) {
@@ -83,9 +90,16 @@ export default function AppointmentScreen() {
             <View style={{ gap: 8 }}>
               <Overline>Before you go</Overline>
               {details.data.prepNote ? <Text>{details.data.prepNote}</Text> : null}
-              <Text tone={details.data.recordShared ? 'primary' : 'secondary'}>{details.data.recordShared ? `Record shared with ${a.providerName}` : 'Your record is not shared yet. Share it at check-in.'}</Text>
+              <Text tone={details.data.recordShared ? 'primary' : 'secondary'}>{details.data.recordShared ? `Your record is shared with ${a.providerName}. You can stop it any time in Share.` : `Your record is not shared with ${a.providerName}.`}</Text>
+              {a.status === 'pending' ? <Text variant="footnote" tone="secondary">The address shows here once {a.providerName} confirms.</Text> : null}
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                {!details.data.recordShared ? <PillButton label="Share my record" onPress={() => router.push('/share')} /> : null}
+                {!details.data.recordShared && filled.length > 0 ? (
+                  <PillButton
+                    label="Share my record with this visit"
+                    onPress={() => void shareForBooking.mutateAsync({ booking: { id: a.id, providerId: a.providerId, endsAt: a.endsAt }, sections: filled }).then(() => setMsg(null)).catch((e) => setMsg({ tone: 'danger', text: e instanceof Error ? e.message : 'Could not share your record' }))}
+                  />
+                ) : null}
+                {!details.data.recordShared ? <PillButton label="Choose what to share" onPress={() => router.push('/share')} /> : null}
                 <PillButton label="Take this week's journey photos" onPress={() => router.push('/journey/new')} />
               </View>
             </View>
@@ -127,7 +141,7 @@ export default function AppointmentScreen() {
           <View style={{ gap: 10 }}>
             <Overline>At the visit</Overline>
             <Button label="Check in with their code" onPress={() => router.push('/scan')} />
-            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. Add a visit note from their shared record.')} />
+            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. You can add a visit note below.')} />
             <Button label="Mark no-show" variant="secondary" onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'no_show' }), 'Marked as a no-show.')} />
           </View>
         ) : null}
@@ -135,6 +149,12 @@ export default function AppointmentScreen() {
         {as === 'provider' && a.status === 'completed' ? (
           <>
             <RebookCard a={a} />
+            {(() => {
+              const g = a.clientId ? (grants.data ?? []).find((x) => x.isActive && x.otherId === a.clientId) : undefined;
+              return g
+                ? <Button label="Add a visit note" onPress={() => router.push({ pathname: '/shared/[grant]', params: { grant: g.id } })} />
+                : a.clientId ? <Text variant="footnote" tone="secondary">To add a visit note, ask {a.clientName} to share their record with you.</Text> : null;
+            })()}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {a.providerClientId ? <PillButton label="Add formula" onPress={() => router.push({ pathname: '/clients/formula', params: { pc: a.providerClientId!, appt: a.id } })} /> : null}
               {a.clientId ? <PillButton label="Before and after" onPress={() => router.push({ pathname: '/business/before-after', params: { client: a.clientId!, name: a.clientName, appt: a.id } })} /> : null}

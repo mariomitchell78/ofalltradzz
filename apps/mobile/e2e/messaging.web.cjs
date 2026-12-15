@@ -18,7 +18,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
   const signOut = async (tab) => { await p.getByText(tab, { exact: true }).last().click(); await p.getByRole('button', { name: 'Sign out' }).click(); await p.getByRole('button', { name: 'Sign in' }).waitFor(); };
   const visible = (loc) => loc.filter({ visible: true }).first();
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-  const dayLabel = (d) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayLabel = (d) => new RegExp(`^${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}, ${d.toLocaleDateString('en-US', { month: 'long' })}`);
   await p.goto('http://localhost:8123/');
 
   await step('provider goes live with one service', async () => {
@@ -28,7 +28,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByRole('button', { name: 'Add a service' }).click();
     await p.getByRole('textbox', { name: 'Service name' }).fill('Lash fill');
     await p.getByRole('button', { name: 'Save service' }).click();
-    await p.getByText(/^1 hr · Price on request$/).waitFor();
+    await p.getByText(/^Price on request · 1 hr$/).waitFor();
     await p.goBack();
     await p.getByRole('button', { name: /^Hours and time off\./ }).click();
     await p.getByRole('button', { name: 'Closed' }).first().click();

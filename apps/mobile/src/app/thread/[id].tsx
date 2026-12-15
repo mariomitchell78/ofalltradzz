@@ -130,7 +130,7 @@ export default function Thread() {
               placeholderTextColor={t.colors.text.tertiary}
               multiline
               maxLength={2000}
-              style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border.strong, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16 }}
+              style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border.control, backgroundColor: t.colors.surface[1], color: t.colors.text.primary, fontFamily: fontFiles.regular, fontSize: 16 }}
             />
             <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!text.trim() || send.isPending} onPress={() => onSend()}
               style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: text.trim() ? t.colors.accent.fill : t.colors.surface[3] }}>

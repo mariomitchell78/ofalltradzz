@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { formatFieldValue, recordCompleteness, recordSections, sectionByKey, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
+import { formatFieldValue, recordCompleteness, recordSections, sectionByKey, sectionIsFilled, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
 import { useNoteAuthors, useRecord } from '@/lib/use-record';
 import { VisitNoteCard } from '@/ui/visit-note';
 import { useJourney } from '@/lib/use-journey';
+import { angleLabel } from '@/lib/journey';
 import { PhotoBox } from '@/ui/journey';
 import { Banner, Button, Loading, Text } from '@/ui/components';
 import { Card, Chip, Overline, PillButton, Tile, formatDate } from '@/ui/record';
@@ -30,6 +31,15 @@ export default function MyBeauty() {
   const sensText = sens ? sensDef.fields.map((f) => formatFieldValue(f, sens.data[f.key])).filter(Boolean).join(' · ') : null;
   const def = sectionByKey[active];
   const entry = bySection.get(active);
+  const entries = journey.data ?? [];
+  const day = (e: (typeof entries)[number]) => formatDate(e.takenOn + 'T12:00:00').replace(/, \d{4}$/, '');
+  const photoCount = entries.reduce((n, e) => n + e.photos.length, 0);
+  const progressTiles = entries.length >= 3
+    ? entries.slice(0, 3).reverse().map((e) => {
+        const front = e.photos.find((p) => p.angle === 'front') ?? e.photos[0];
+        return { key: e.id, uri: front?.uri, caption: `${day(e)}${e.lengthIn != null ? ` · ${e.lengthIn} in` : ''}` };
+      })
+    : entries.flatMap((e) => e.photos.map((p) => ({ key: `${e.id}-${p.angle}`, uri: p.uri, caption: `${day(e)} · ${angleLabel[p.angle]}` }))).slice(0, 3);
   const tiles = entry ? def.fields.filter((f) => f.key !== 'notes').map((f) => ({ f, v: formatFieldValue(f, entry.data[f.key]) })).filter((x) => x.v) : [];
 
   return (
@@ -58,7 +68,7 @@ export default function MyBeauty() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist" accessibilityLabel="Record sections">
           {categories.map((s) => (
-            <Chip key={s.key} label={bySection.has(s.key) ? `✓ ${s.label}` : s.label} selected={active === s.key} onPress={() => setActive(s.key)} />
+            <Chip key={s.key} label={sectionIsFilled(bySection.get(s.key)?.data) ? `✓ ${s.label}` : s.label} selected={active === s.key} onPress={() => setActive(s.key)} role="tab" />
           ))}
         </ScrollView>
 
@@ -100,19 +110,24 @@ export default function MyBeauty() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
           <Overline>Progress</Overline>
-          <PillButton label={journey.data?.length ? `See all ${journey.data.length}` : 'Start'} onPress={() => router.push('/journey')} />
+          <PillButton label={photoCount ? `See all ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}` : 'Start'} onPress={() => router.push('/journey')} />
         </View>
+        {/* Only real photos, no empty placeholders: with 3+ check-ins, the front photo of the latest three
+            (oldest on the left); with fewer, every photo of the latest check-ins. One add tile while there is room. */}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {[0, 1, 2].map((i) => {
-            const e = journey.data?.[2 - i];
-            const front = e?.photos.find((p) => p.angle === 'front') ?? e?.photos[0];
-            return (
-              <View key={i} style={{ flex: 1, gap: 6 }}>
-                <PhotoBox uri={front?.uri} label="Photo" />
-                <Text variant="footnote" tone="secondary">{e ? `${formatDate(e.takenOn + 'T12:00:00').replace(/, \d{4}$/, '')}${e.lengthIn != null ? ` · ${e.lengthIn} in` : ''}` : ' '}</Text>
-              </View>
-            );
-          })}
+          {progressTiles.map((tile) => (
+            <View key={tile.key} style={{ flex: 1, gap: 6, maxWidth: '33%' }}>
+              <PhotoBox uri={tile.uri} label="Photo" />
+              <Text variant="footnote" tone="secondary" numberOfLines={1}>{tile.caption}</Text>
+            </View>
+          ))}
+          {progressTiles.length < 3 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={progressTiles.length ? 'Add a progress photo' : 'Add your first progress photo'} onPress={() => router.push('/journey/new')}
+              style={({ pressed }) => ({ flex: progressTiles.length ? 1 : undefined, width: progressTiles.length ? undefined : '100%', maxWidth: progressTiles.length ? '33%' : undefined, height: 104, borderRadius: 14, backgroundColor: t.colors.accent.tint, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.85 : 1 })}>
+              <Text aria-hidden style={{ color: t.colors.accent.text, fontSize: 28, lineHeight: 30, fontFamily: fontFiles.bold }}>+</Text>
+              <Text variant="footnote" style={{ color: t.colors.accent.text, fontFamily: fontFiles.bold }}>{progressTiles.length ? 'Add photo' : 'Add your first progress photo'}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>

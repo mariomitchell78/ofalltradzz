@@ -54,8 +54,8 @@ export default function TestTour() {
     const on = done.includes(task.id);
     return (
       <View key={task.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: t.colors.border.default }}>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Done: ${task.title}`} onPress={() => void toggleTour(task.id).then(setDone)} hitSlop={10}
-          style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.colors.accent.fill : 'transparent', borderWidth: 2, borderColor: on ? t.colors.accent.fill : t.colors.border.strong }}>
+        <Pressable accessibilityRole="checkbox" aria-checked={on} accessibilityState={{ checked: on }} accessibilityLabel={`Done: ${task.title}`} onPress={() => void toggleTour(task.id).then(setDone)} hitSlop={10}
+          style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.colors.accent.fill : 'transparent', borderWidth: 2, borderColor: on ? t.colors.accent.fill : t.colors.border.control }}>
           {on ? <Text variant="footnote" style={{ color: t.colors.accent.onFill, fontFamily: fontFiles.bold }}>✓</Text> : null}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`${task.title}. ${task.detail}`} onPress={() => router.push(task.href)} style={{ flex: 1 }}>

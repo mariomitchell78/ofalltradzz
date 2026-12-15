@@ -12,6 +12,12 @@ export const serviceSchema = z.object({
   bufferMinutes: z.number().int().min(0).max(120, 'Buffer can be at most 2 hours').default(0),
   priceCents: z.number().int().min(0).max(10_000_000).nullable().optional(),
   priceFrom: z.boolean().default(false),
+  /** Top of a price range ("$85 to $200"). */
+  priceMaxCents: z.number().int().min(0).max(10_000_000).nullable().optional(),
+  /** The time is a minimum ("2 hr+"); bookings still block the listed length. */
+  durationVaries: z.boolean().default(false),
+}).refine((s) => s.priceMaxCents == null || (s.priceCents != null && s.priceMaxCents > s.priceCents), {
+  message: 'The top of the range must be more than the starting price', path: ['priceMaxCents'],
 });
 export type ServiceInput = z.infer<typeof serviceSchema>;
 
@@ -36,6 +42,19 @@ export function formatPrice(cents: number | null | undefined, from = false): str
   if (cents == null) return 'Price on request';
   const v = cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
   return from ? `From ${v}` : v;
+}
+
+const money = (cents: number) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
+
+/** Service price as clients see it: "$85", "From $85", "$85 to $200" or "Price on request". */
+export function formatServicePrice(s: { priceCents: number | null; priceFrom: boolean; priceMaxCents?: number | null }): string {
+  if (s.priceCents != null && s.priceMaxCents != null && s.priceMaxCents > s.priceCents) return `${money(s.priceCents)} to ${money(s.priceMaxCents)}`;
+  return formatPrice(s.priceCents, s.priceFrom);
+}
+
+/** Service time as clients see it: "1 hr 30 min", or "2 hr+" when it can run longer. */
+export function formatServiceTime(s: { durationMinutes: number; durationVaries?: boolean }): string {
+  return `${formatDuration(s.durationMinutes)}${s.durationVaries ? '+' : ''}`;
 }
 
 export function formatDuration(mins: number): string {

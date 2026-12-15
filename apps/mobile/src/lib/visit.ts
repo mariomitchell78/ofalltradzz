@@ -77,7 +77,8 @@ const demoVisit: VisitApi = {
     if (!a) throw new Error('not your appointment');
     const v = getV(d);
     const grants = ((d.sharing as { grants?: { clientId: string; providerId: string; revokedAt: string | null; expiresAt: string | null }[] } | undefined)?.grants ?? []);
-    const live = (a.status === 'pending' || a.status === 'confirmed') && Date.parse(a.endsAt) > Date.now() - 86_400_000;
+    // The address shows only once the booking is confirmed (Rio, 2026-12-13).
+    const live = a.status === 'confirmed' && Date.parse(a.endsAt) > Date.now() - 86_400_000;
     return {
       addressLine: live ? v.studio[a.providerId]?.addressLine ?? null : null,
       arrivalNote: v.studio[a.providerId]?.arrivalNote ?? null,

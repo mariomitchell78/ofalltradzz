@@ -24,9 +24,15 @@ export type Grant = {
   viewCount?: number;
   lastViewedAt?: string | null;
 };
-export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: 'redeem' | 'view_record' | 'view_photos' | 'add_note' | 'revoke'; sections: RecordSectionKey[]; at: string };
+export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke'; sections: RecordSectionKey[]; at: string };
+
+/** The booking a record share rides on (see public.share_record_for_booking). */
+export type BookingRef = { id: string; providerId: string; endsAt: string };
+/** A booking's share lasts until 12 hours after the visit. */
+export const BOOKING_SHARE_HOURS = 12;
 
 export type SharingApi = {
+  shareForBooking(clientId: string, booking: BookingRef, sections: RecordSectionKey[], includePhotos: boolean): Promise<string>;
   issue(clientId: string, sections: RecordSectionKey[], includePhotos: boolean, duration: ShareDuration): Promise<IssuedCode>;
   redeem(providerId: string, code: string): Promise<Redeemed | null>;
   providerGrants(providerId: string): Promise<Grant[]>;
@@ -45,6 +51,11 @@ export const shareUrl = (code: string) => `ofalltradzz://share/${code}`;
 
 // ---------- Supabase ----------
 const supabaseSharing: SharingApi = {
+  async shareForBooking(_c, booking, sections, includePhotos) {
+    const { data, error } = await supabase.rpc('share_record_for_booking', { p_appointment: booking.id, p_sections: sections, p_include_photos: includePhotos });
+    if (error) throw error;
+    return data;
+  },
   async issue(_c, sections, includePhotos, duration) {
     const { data, error } = await supabase.rpc('issue_share_code', { p_sections: sections, p_include_photos: includePhotos, p_duration: duration });
     if (error || !data?.[0]) throw error ?? new Error('no code');
@@ -61,10 +72,10 @@ const supabaseSharing: SharingApi = {
     if (error) throw error;
     return (data ?? []).map((g) => ({ id: g.grant_id, otherId: g.client_id, otherName: g.client_name, sections: g.sections ?? [], includePhotos: g.include_photos, duration: g.duration, startsAt: g.starts_at, expiresAt: g.expires_at, revokedAt: g.revoked_at, isActive: g.is_active }));
   },
-  async providerRead(_p, grantId) {
+  async providerRead(providerId, grantId) {
     const { data, error } = await supabase.rpc('provider_read_record', { p_grant: grantId });
     if (error) throw error;
-    return (data ?? []).map((r) => ({ id: r.entry_id, clientId: '', section: r.section_key, kind: r.kind, authorRole: r.author_role, source: r.source, version: r.version, data: r.data as RecordEntry['data'], note: r.note, updatedAt: r.updated_at }));
+    return (data ?? []).map((r) => ({ id: r.entry_id, clientId: '', section: r.section_key, kind: r.kind, authorRole: r.author_role, source: r.source, version: r.version, data: r.data as RecordEntry['data'], note: r.note, updatedAt: r.updated_at, authorId: r.is_mine ? providerId : null }));
   },
   async clientGrants() {
     const { data, error } = await supabase.rpc('client_list_grants');
@@ -86,7 +97,7 @@ const supabaseSharing: SharingApi = {
 
 // ---------- Demo: same rules, on the phone ----------
 type DemoCode = { code: string; clientId: string; sections: RecordSectionKey[]; includePhotos: boolean; duration: ShareDuration; expiresAt: string; usedAt: string | null };
-type DemoGrant = { id: string; clientId: string; providerId: string; sections: RecordSectionKey[]; includePhotos: boolean; duration: ShareDuration; startsAt: string; expiresAt: string | null; revokedAt: string | null };
+type DemoGrant = { id: string; clientId: string; providerId: string; sections: RecordSectionKey[]; includePhotos: boolean; duration: ShareDuration; startsAt: string; expiresAt: string | null; revokedAt: string | null; appointmentId?: string | null };
 type DemoLog = { id: string; grantId: string; clientId: string; providerId: string; action: AccessLogItem['action']; sections: RecordSectionKey[]; at: string };
 type DemoSharing = { codes: DemoCode[]; grants: DemoGrant[]; logs: DemoLog[] };
 const getS = (d: Record<string, unknown>) => ((d.sharing ??= { codes: [], grants: [], logs: [] }) as DemoSharing);
@@ -97,7 +108,42 @@ const newCode = () => {
   return Array.from(bytes, (b) => ALPHABET[b % 32]).join('');
 };
 
+/**
+ * Demo twin of the appointments_sync_booking_share trigger: a booking's share ends
+ * when the visit is cancelled or declined, and follows the visit when it moves.
+ */
+export function demoSyncBookingShare(d: Record<string, unknown>, a: { id: string; status: string; endsAt: string }) {
+  const s = getS(d);
+  const now = new Date().toISOString();
+  for (const g of s.grants) {
+    if (g.appointmentId !== a.id || g.revokedAt) continue;
+    if (a.status === 'cancelled' || a.status === 'declined') {
+      g.revokedAt = now;
+      s.logs.push({ id: demoId(), grantId: g.id, clientId: g.clientId, providerId: g.providerId, action: 'revoke', sections: [], at: now });
+    } else {
+      g.expiresAt = new Date(Date.parse(a.endsAt) + BOOKING_SHARE_HOURS * 3600_000).toISOString();
+    }
+  }
+}
+
 const demoSharing: SharingApi = {
+  shareForBooking(clientId, booking, sections, includePhotos) {
+    return updateDemo((d) => {
+      const picked = [...new Set(sections)];
+      if (picked.length === 0) throw new Error('pick at least one section to share');
+      if (Date.parse(booking.endsAt) <= Date.now()) throw new Error('only an upcoming booking can carry your record');
+      const s = getS(d);
+      const expiresAt = new Date(Date.parse(booking.endsAt) + BOOKING_SHARE_HOURS * 3600_000).toISOString();
+      let g = s.grants.find((x) => x.appointmentId === booking.id && x.clientId === clientId && !x.revokedAt);
+      if (g) Object.assign(g, { sections: picked, includePhotos, expiresAt });
+      else {
+        g = { id: demoId(), clientId, providerId: booking.providerId, sections: picked, includePhotos, duration: 'visit', startsAt: new Date().toISOString(), expiresAt, revokedAt: null, appointmentId: booking.id };
+        s.grants.push(g);
+      }
+      s.logs.push({ id: demoId(), grantId: g.id, clientId, providerId: booking.providerId, action: 'share_booking', sections: picked, at: new Date().toISOString() });
+      return g.id;
+    });
+  },
   issue(clientId, sections, includePhotos, duration) {
     return updateDemo((d) => {
       const s = getS(d);

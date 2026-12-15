@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { dashboardStats, formatPrice, pct, revenueBuckets } from '@ofalltradzz/schemas';
 import { useCampaign, useCampaignStats, useRunCampaignOnOpen } from '@/lib/campaign';
-import { useAppointments, useHours } from '@/lib/use-booking';
+import { firstSeenMap, useAppointments, useClientStats, useHours } from '@/lib/use-booking';
 import { useRevenue } from '@/lib/use-pro-tools';
 import { Text } from './components';
 import { PillButton } from './record';
@@ -21,6 +21,7 @@ export function StudioMonth() {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const appts = useAppointments('provider');
   const hours = useHours();
+  const clientStats = useClientStats();
   const entries = useRevenue(ymdLocal(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
   const campaign = useCampaign();
   const stats = useCampaignStats();
@@ -33,7 +34,7 @@ export function StudioMonth() {
   const change = prev.total ? Math.round(((cur.total - prev.total) / prev.total) * 100) : null;
   const weeks = revenueBuckets(stat, entries.data ?? [], 'week', 5, now).filter((w) => w.start.getTime() + 7 * 86_400_000 > monthStart.getTime());
   const max = Math.max(1, ...weeks.map((w) => w.total));
-  const s = dashboardStats(stat, hours.data ?? [], monthStart, now);
+  const s = dashboardStats(stat, hours.data ?? [], monthStart, now, firstSeenMap(clientStats.data));
   const avg = cur.visits ? Math.round(cur.services / Math.max(1, cur.visits - cur.unpriced)) : null;
   const monthName = now.toLocaleDateString('en-US', { month: 'long' });
 
