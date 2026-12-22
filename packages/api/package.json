@@ -7,6 +7,6 @@
   "types": "./dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": { "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit", "test": "vitest run" },
-  "dependencies": { "@ofalltradzz/schemas": "workspace:*", "@supabase/supabase-js": "^2.120.0" },
+  "dependencies": { "@ofalltradzz/schemas": "workspace:*", "@supabase/supabase-js": "^2.120.1" },
   "devDependencies": { "typescript": "~6.0.3", "vitest": "^5.1.2" }
 }
