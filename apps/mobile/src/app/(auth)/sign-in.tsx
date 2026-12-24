@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { signInSchema } from '@ofalltradzz/schemas';
 import { backend, isDemo } from '@/lib/backend';
+import { isQaBuild } from '@/lib/build-info';
+import { appVersion } from '@/lib/testing';
 import { socialAuth } from '@/lib/supabase';
 import { signInWithApple, signInWithGoogle } from '@/lib/social';
 import { Banner, Button, Screen, Text, TextField } from '@/ui/components';
@@ -44,6 +46,7 @@ export default function SignIn() {
         <Link href="/sign-up"><Text tone="link">New here? Create your record</Text></Link>
         <Link href="/recover"><Text tone="link">Forgot password?</Text></Link>
       </View>
+      {isQaBuild ? <Text variant="footnote" tone="secondary">Test environment. Version {appVersion()}</Text> : null}
     </Screen>
   );
 }

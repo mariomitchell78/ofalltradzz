@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { rolesFromAccessToken } from '@ofalltradzz/api';
 import { appRoles, type AppRole } from '@ofalltradzz/schemas';
+import { isQaBuild } from './build-info';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 /**
@@ -158,6 +159,9 @@ const demoBackend: Backend = {
     await save(s);
   },
 };
+
+// A QA build without a backend must fail loudly, never fall back to made-up data.
+if (isQaBuild && !isSupabaseConfigured) throw new Error('This QA build has no Supabase connection. Demo mode is turned off here.');
 
 export const backend: Backend = isSupabaseConfigured ? supabaseBackend : demoBackend;
 export const isDemo = backend.mode === 'demo';

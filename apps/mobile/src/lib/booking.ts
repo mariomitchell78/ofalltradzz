@@ -1,6 +1,7 @@
 import { generateSlots, type HoursBlock, type RecordSectionKey } from '@ofalltradzz/schemas';
 import type { AppointmentStatus } from '@ofalltradzz/api';
 import { demoDisplayName, isDemo } from './backend';
+import { isQaBuild, SAMPLE_PROVIDER_IDS } from './build-info';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
 import { supabase } from './supabase';
 import { demoRewardReferral } from './growth';
@@ -202,7 +203,10 @@ const supabaseBooking: BookingApi = {
     return rows.map((r) => ({ start: r.starts_at, end: r.ends_at }));
   },
   async directory() {
-    const profiles = (check(await supabase.from('provider_profiles').select(PROFILE_COLS).eq('is_public', true).limit(200)) ?? []) as ProfileRow[];
+    let q = supabase.from('provider_profiles').select(PROFILE_COLS).eq('is_public', true);
+    // Sample providers answer by themselves, so the QA build leaves them out of Discover.
+    if (isQaBuild) q = q.not('user_id', 'in', `(${SAMPLE_PROVIDER_IDS.join(',')})`);
+    const profiles = (check(await q.limit(200)) ?? []) as ProfileRow[];
     const svc = profiles.length
       ? check(await supabase.from('services').select('provider_id, price_cents').eq('active', true).in('provider_id', profiles.map((r) => r.user_id)).limit(1000)) ?? []
       : [];
