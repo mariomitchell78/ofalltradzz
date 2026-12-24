@@ -147,7 +147,59 @@ export const recordSections: readonly SectionDef[] = [
 
 export const sectionByKey = Object.fromEntries(recordSections.map((s) => [s.key, s])) as Record<RecordSectionKey, SectionDef>;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;
+const DATE_HELP = 'Use a date like 10/01/2026, 10/2026 or 2026';
+
+/**
+ * Reads a date the way people type it and returns YYYY-MM-DD, YYYY-MM or YYYY, keeping
+ * only the precision given. Month comes first (US order) unless that number can only be
+ * a day. Returns null when it is not a real date.
+ */
+export function parseRecordDate(input: string): string | null {
+  const s = input.trim().toLowerCase();
+  let y: string | undefined, m: string | undefined, d: string | undefined;
+  let hit: RegExpMatchArray | null;
+  if ((hit = s.match(/^(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/))) [, y, m, d] = hit;
+  else if ((hit = s.match(/^(\d{1,2})[-/. ](\d{4})$/))) [, m, y] = hit;
+  else if ((hit = s.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d{2})$/))) {
+    [, m, d, y] = hit;
+    if (Number(m) > 12) [m, d] = [d, m];
+  } else if ((hit = s.match(/^([a-z]+)\.?(?: (\d{1,2})(?:st|nd|rd|th)?)?,? (\d{4})$/))) {
+    [, m, d, y] = hit;
+    const name = m!;
+    const i = name.length >= 3 ? MONTHS.findIndex((x) => name.startsWith(x)) : -1;
+    if (i < 0) return null;
+    m = String(i + 1);
+  } else return null;
+
+  const year = y!.length === 2 ? 2000 + Number(y) : Number(y);
+  if (year < 1900 || year > 2100) return null;
+  if (m === undefined) return String(year);
+  const month = Number(m);
+  if (month < 1 || month > 12) return null;
+  const ym = `${year}-${String(month).padStart(2, '0')}`;
+  if (d === undefined) return ym;
+  const day = Number(d);
+  if (day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  return `${ym}-${String(day).padStart(2, '0')}`;
+}
+
+const recordDate = z.string().transform((v, ctx) => {
+  const parsed = parseRecordDate(v);
+  if (parsed) return parsed;
+  ctx.addIssue({ code: 'custom', message: DATE_HELP });
+  return z.NEVER;
+});
+
+/** "Oct 1, 2026", "Oct 2026" or "2026"; anything unreadable is shown as saved. */
+function formatRecordDate(v: string): string {
+  const [y, m, d] = (parseRecordDate(v) ?? '').split('-');
+  if (!y) return v;
+  if (!m) return y;
+  const name = MONTHS[Number(m) - 1]!;
+  const month = name[0]!.toUpperCase() + name.slice(1);
+  return d ? `${month} ${Number(d)}, ${y}` : `${month} ${y}`;
+}
 
 function fieldSchema(f: FieldDef) {
   switch (f.type) {
@@ -160,7 +212,7 @@ function fieldSchema(f: FieldDef) {
     case 'text':
       return z.string().trim().min(1).max(f.maxLength ?? 500, `Keep it under ${f.maxLength ?? 500} characters`);
     case 'date':
-      return isoDate;
+      return recordDate;
   }
 }
 
@@ -176,6 +228,7 @@ export type SectionData = Record<string, string | number | string[] | undefined>
 export function formatFieldValue(f: FieldDef, v: unknown): string | null {
   if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) return null;
   if (Array.isArray(v)) return v.join(', ');
+  if (f.type === 'date') return formatRecordDate(String(v));
   if (f.type === 'number') return f.unit ? `${v} ${f.unit}` : String(v);
   return String(v);
 }

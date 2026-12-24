@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFieldValue, recordCompleteness, recordSectionKeys, recordSections, sectionByKey, sectionDataSchema, sectionIsFilled, serviceCategories } from './index.js';
+import { formatFieldValue, parseRecordDate, recordCompleteness, recordSectionKeys, recordSections, sectionByKey, sectionDataSchema, sectionIsFilled, serviceCategories } from './index.js';
 
 describe('beauty record definitions', () => {
   it('covers the 8 service categories plus sensitivities, with sensitivities flagged', () => {
@@ -24,6 +24,18 @@ describe('beauty record definitions', () => {
     expect(hair.safeParse({ ssn: '123' }).success).toBe(false);
     expect(sectionDataSchema('color').safeParse({ last_colored: '2026-10-01' }).success).toBe(true);
     expect(sectionDataSchema('color').safeParse({ last_colored: 'October' }).success).toBe(false);
+  });
+
+  it('reads dates the way people type them, keeping only the precision given', () => {
+    const cases: [string, string | null][] = [
+      ['2026-10-01', '2026-10-01'], ['10/01/2026', '2026-10-01'], ['10/1/26', '2026-10-01'], ['10-1-2026', '2026-10-01'], ['25/12/2025', '2025-12-25'],
+      ['03/2024', '2024-03'], ['March 2024', '2024-03'], ['Mar 5, 2024', '2024-03-05'], [' 2024 ', '2024'],
+      ['2026-13-45', null], ['02/30/2026', null], ['October', null], ['2 weeks ago', null], ['0024', null],
+    ];
+    for (const [typed, saved] of cases) expect([typed, parseRecordDate(typed)]).toEqual([typed, saved]);
+    expect(sectionDataSchema('locs_braids').parse({ started: '03/2024' })).toEqual({ started: '2024-03' });
+    const started = sectionByKey.locs_braids.fields.find((f) => f.key === 'started')!;
+    expect(['2024-03-01', '2024-03', '2024'].map((v) => formatFieldValue(started, v))).toEqual(['Mar 1, 2024', 'Mar 2024', '2024']);
   });
 
   it('formats values and computes completeness', () => {

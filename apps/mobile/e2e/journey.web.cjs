@@ -34,7 +34,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByText('My Beauty').last().click();
     await p.getByRole('button', { name: 'Start', exact: true }).click();
     await addEntry('2026-09-01', '8', ['Front', 'Back']);
-    await addEntry('2026-12-01', '9', ['Front', 'Left side', 'Right side', 'Back']);
+    await addEntry('12/01/2026', '9', ['Front', 'Left side', 'Right side', 'Back']);
     await p.getByText('+1').first().waitFor();
   });
   await shot(p, 'journey');

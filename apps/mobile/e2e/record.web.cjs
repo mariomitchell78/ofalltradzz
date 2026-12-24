@@ -26,7 +26,7 @@ const shot = async (p, n) => { await p.waitForTimeout(700); await p.screenshot({
   await shot(p, 'mybeauty-empty');
   await step('add hair details', async () => {
     await p.getByRole('button', { name: 'Add hair details' }).click();
-    await p.getByText('Porosity').waitFor();
+    await p.getByText('Porosity', { exact: true }).waitFor();
     await p.getByRole('button', { name: '4C', exact: true }).click();
     await p.getByRole('button', { name: 'High', exact: true }).first().click();
     await p.getByLabel('Length (in)').fill('8.5');
@@ -63,6 +63,27 @@ const shot = async (p, n) => { await p.waitForTimeout(700); await p.screenshot({
     await p.getByLabel('Tender areas or limits').fill('Tender front hairline');
     await p.getByRole('button', { name: 'Save' }).click();
     await p.getByText(/PPD \(hair dye\) · Tender front hairline/).waitFor();
+  });
+  await step('a date that cannot be read is explained next to Save', async () => {
+    await p.getByRole('tab', { name: 'Color' }).click();
+    await p.getByRole('button', { name: 'Add color details' }).click();
+    await p.getByLabel('Current color').fill('Copper');
+    await p.getByLabel('Last colored').fill('02/30/2026');
+    await p.getByRole('button', { name: 'Save' }).click();
+    await p.getByText('Not saved yet. Please check: Last colored.').waitFor();
+  });
+  await step('a date typed as MM/DD/YYYY saves', async () => {
+    await p.getByLabel('Last colored').fill('10/01/2026');
+    await p.getByText('Saves as Oct 1, 2026').waitFor();
+    await p.getByRole('button', { name: 'Save' }).click();
+    await p.getByText('Oct 1, 2026', { exact: true }).waitFor();
+    await p.getByRole('tab', { name: /Hair/ }).click();
+  });
+  await step('saving works when the form was opened directly', async () => {
+    await p.goto('http://localhost:8123/record/nails');
+    await p.getByRole('button', { name: 'Almond' }).click();
+    await p.getByRole('button', { name: 'Save' }).click();
+    await p.getByText('Your record is').waitFor();
   });
   await step('data survives a reload', async () => {
     await p.reload();
