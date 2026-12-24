@@ -7,11 +7,13 @@
  * whoever holds the matching private key can read them.
  *
  * Everything the app lets a person do for themselves (roles, profile, services, hours,
- * record) is done signed in as that account, so the normal database rules apply. The
- * secret key is used only to create accounts and to grant the staff role.
+ * record) is done signed in as that account, so the normal database rules apply. Only
+ * creating the accounts and granting the staff role run as SQL, through the Supabase CLI
+ * and the same access token the migrations workflow uses. No secret API key is needed.
  */
 import { constants, createCipheriv, createHmac, publicEncrypt, randomBytes, randomInt } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
 const TEST_PROJECT = 'krrspwqgaodqeewmivgr';
@@ -25,18 +27,15 @@ const ok = (r, what) => {
   return r.data;
 };
 
-const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/api-keys?reveal=true`, { headers: { Authorization: `Bearer ${SUPABASE_ACCESS_TOKEN}` } });
+const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/api-keys`, { headers: { Authorization: `Bearer ${SUPABASE_ACCESS_TOKEN}` } });
 if (!res.ok) throw new Error(`api-keys returned ${res.status}`);
 const keys = await res.json();
-for (const k of keys) if (k.api_key) mask(k.api_key);
-const usable = (k) => k?.api_key && !/[*·•]/.test(k.api_key);
-const publicKey = (keys.find((k) => k.type === 'publishable' && usable(k)) ?? keys.find((k) => k.name === 'anon' && usable(k)))?.api_key;
-const secretKey = (keys.find((k) => k.type === 'secret' && usable(k)) ?? keys.find((k) => k.name === 'service_role' && usable(k)))?.api_key;
-if (!publicKey || !secretKey) throw new Error(`Keys missing: public ${!!publicKey}, secret ${!!secretKey}. The access token may not be allowed to read secret keys.`);
+const publicKey = (keys.find((k) => k.type === 'publishable') ?? keys.find((k) => k.name === 'anon'))?.api_key;
+if (!publicKey) throw new Error('No publishable key found');
+mask(publicKey);
 
 const url = `https://${PROJECT_REF}.supabase.co`;
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
-const admin = createClient(url, secretKey, opts);
 
 // No look-alike characters, so a person or a browser agent can type it.
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -50,24 +49,54 @@ const ACCOUNTS = [
   { key: 'admin', email: 'qa-admin@ofalltradzz.invalid', name: 'QA Admin', role: 'support' },
 ];
 
-const existing = new Map();
-for (let page = 1; ; page++) {
-  const { users } = ok(await admin.auth.admin.listUsers({ page, perPage: 1000 }), 'list users');
-  for (const u of users) if (u.email) existing.set(u.email, u.id);
-  if (users.length < 1000) break;
-}
-
 const out = {};
 for (const a of ACCOUNTS) {
-  const password = newPassword();
-  mask(password);
-  let id = existing.get(a.email);
-  if (id) ok(await admin.auth.admin.updateUserById(id, { password, email_confirm: true, user_metadata: { display_name: a.name } }), `reset ${a.key}`);
-  else id = ok(await admin.auth.admin.createUser({ email: a.email, password, email_confirm: true, user_metadata: { display_name: a.name } }), `create ${a.key}`).user.id;
+  a.password = newPassword();
+  mask(a.password);
+}
+
+// Creates each account, or only changes its password when it already exists. The admin's old
+// authenticator is removed so a new one can be set up below. All five or none.
+const q = (v) => `'${v.replace(/'/g, "''")}'`;
+const sqlFile = `${QA_CREDENTIALS_FILE}.sql`;
+writeFileSync(sqlFile, `do $qa$
+declare r record; v_id uuid;
+begin
+  for r in select * from (values
+    ${ACCOUNTS.map((a) => `(${q(a.email)}, ${q(a.password)}, ${q(a.name)}, ${q(a.role)})`).join(',\n    ')}
+  ) as t(email, password, name, role)
+  loop
+    select id into v_id from auth.users where email = r.email;
+    if v_id is null then
+      v_id := gen_random_uuid();
+      insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+        created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+      values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', r.email, extensions.crypt(r.password, extensions.gen_salt('bf')), now(),
+        '{"provider":"email","providers":["email"]}', jsonb_build_object('display_name', r.name), now(), now(), '', '', '', '');
+      insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+      values (gen_random_uuid(), v_id, v_id::text, 'email', jsonb_build_object('sub', v_id, 'email', r.email, 'email_verified', true), now(), now(), now());
+    else
+      update auth.users set encrypted_password = extensions.crypt(r.password, extensions.gen_salt('bf')), updated_at = now() where id = v_id;
+      delete from auth.sessions where user_id = v_id;
+    end if;
+    if r.role = 'support' then
+      delete from auth.mfa_factors where user_id = v_id;
+      insert into public.user_roles (user_id, role) values (v_id, 'support') on conflict do nothing;
+    end if;
+  end loop;
+end $qa$;
+`, { mode: 0o600 });
+try {
+  execFileSync('supabase', ['db', 'query', `--remote=${PROJECT_REF}`, '--yes', '--agent', 'no', '--file', sqlFile], { stdio: ['ignore', 'inherit', 'inherit'] });
+} finally {
+  rmSync(sqlFile, { force: true });
+}
+
+for (const { key, email, password } of ACCOUNTS) {
   const client = createClient(url, publicKey, opts);
-  ok(await client.auth.signInWithPassword({ email: a.email, password }), `sign in ${a.key}`);
-  out[a.key] = { email: a.email, password, id, client };
-  console.log(`ok   ${a.key} ready`);
+  const { user } = ok(await client.auth.signInWithPassword({ email, password }), `sign in ${key}`);
+  out[key] = { email, password, id: user.id, client };
+  console.log(`ok   ${key} signs in`);
 }
 
 // ---------- clients ----------
@@ -111,16 +140,13 @@ for (const [key, p] of Object.entries(PROVIDERS)) {
 
 // ---------- restricted admin: support role, second factor required ----------
 {
-  const { client, id, email, password } = out.admin;
-  ok(await admin.from('user_roles').upsert({ user_id: id, role: 'support' }, { onConflict: 'user_id,role', ignoreDuplicates: true }), 'grant support');
-  const roles = ok(await admin.from('user_roles').select('role').eq('user_id', id), 'read admin roles').map((r) => r.role);
+  const { client, id } = out.admin;
+  const roles = ok(await client.from('user_roles').select('role').eq('user_id', id), 'read admin roles').map((r) => r.role);
   if (roles.join() !== 'support') throw new Error(`QA admin should hold only support, has: ${roles.join()}`);
 
   const before = await client.rpc('admin_list_feedback', { p_status: null });
   if (!before.error) throw new Error('QA admin reached staff data without a second factor');
 
-  for (const f of ok(await admin.auth.admin.mfa.listFactors({ userId: id }), 'list factors').factors) ok(await admin.auth.admin.mfa.deleteFactor({ userId: id, id: f.id }), 'remove factor');
-  ok(await client.auth.signInWithPassword({ email, password }), 'sign in admin again');
   const factor = ok(await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'QA authenticator' }), 'enroll');
   mask(factor.totp.secret);
   ok(await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }), 'verify code');

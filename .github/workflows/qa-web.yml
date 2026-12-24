@@ -71,15 +71,17 @@ jobs:
       - name: Check the live address
         run: |
           set -eo pipefail
-          url=$(jq -r '[.aliases[]?.url, .url] | map(select(.)) | .[0]' "$RUNNER_TEMP/deploy.json")
+          url=$(jq -r '.aliases[] | select(.name == "qa") | .url' "$RUNNER_TEMP/deploy.json")
+          exact=$(jq -r .url "$RUNNER_TEMP/deploy.json")
           echo "QA URL: $url"
-          # The alias takes a minute or two to move to the new deployment.
-          for i in $(seq 1 24); do
-            code=$(curl -s -o "$RUNNER_TEMP/live.json" -w '%{http_code} %{content_type}' "$url/qa-build.json?t=$i-$GITHUB_RUN_ID" || true)
-            live=$(jq -r .commit "$RUNNER_TEMP/live.json" 2>/dev/null || true)
-            echo "qa-build.json: $code, commit '$live'"
-            [ "$live" = "$GITHUB_SHA" ] && break
-            sleep 10
+          for u in "$exact" "$url"; do
+            for i in $(seq 1 8); do
+              live=$(curl -s -D "$RUNNER_TEMP/headers.txt" "$u/qa-build.json" | jq -r .commit 2>/dev/null || true)
+              echo "$u: commit '$live'"
+              [ "$live" = "$GITHUB_SHA" ] && break
+              grep -iE '^(cache-control|cf-cache-status|age|etag|date|cf-ray):' "$RUNNER_TEMP/headers.txt" || true
+              sleep 8
+            done
           done
           for path in / /sign-in /record/hair; do curl -s -o /dev/null -w "$path %{http_code} %{content_type}\n" "$url$path"; done
           [ "$live" = "$GITHUB_SHA" ] || { echo "The live site is not on this commit"; exit 1; }
