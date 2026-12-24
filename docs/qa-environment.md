@@ -4,7 +4,7 @@ The real Expo app, built for the web and connected to the hosted Supabase **test
 
 | | QA environment | Production |
 | --- | --- | --- |
-| App | Expo Hosting, alias `qa`, on the Expo account's free plan | Doesn't exist yet |
+| App | https://ofalltradzz--qa.expo.app on Expo Hosting, on the Expo account's free plan | Doesn't exist yet |
 | Database | Test project `krrspwqgaodqeewmivgr` | Will be a new, separate project ([runbook](phase-6/production-runbook.md)) |
 | Data | Synthetic QA accounts. The Expo Go test build and the booking page use the same test project | None |
 

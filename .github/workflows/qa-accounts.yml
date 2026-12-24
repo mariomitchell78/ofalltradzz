@@ -4,9 +4,6 @@
 name: QA accounts (test project)
 
 on:
-  push:
-    branches: [claude/project-thread-tlfj73]
-    paths: ['apps/mobile/e2e/qa/**', '.github/workflows/qa-accounts.yml']
   workflow_dispatch:
 
 permissions:

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Browser QA environment (2026-12-24)
+- The app is published as a website for testing, connected to the Supabase test project, with demo mode and the testing kit off. It shows the commit it was built from. Synthetic client, provider and restricted admin accounts are made by a manual workflow. Guide: docs/qa-environment.md.
+
 ### Saving a record section (2026-12-24)
 - Fixed: dates had to be typed as YYYY-MM-DD or the section would not save. Dates now save as people type them (10/01/2026, 10/1/26, March 2024, 03/2024, 2024), month first, and the form shows how the date was read. Impossible dates such as 02/30/2026 are refused. Progress check-ins read dates the same way.
 - When something needs fixing, a message next to Save names the field. Before, the only message was at the field, which could be scrolled out of view.

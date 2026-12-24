@@ -5,7 +5,7 @@ name: QA web environment
 
 on:
   push:
-    branches: [main, claude/project-thread-tlfj73]
+    branches: [main]
     paths: ['apps/mobile/**', 'packages/**', 'pnpm-lock.yaml', '.github/workflows/qa-web.yml']
   workflow_dispatch:
 
