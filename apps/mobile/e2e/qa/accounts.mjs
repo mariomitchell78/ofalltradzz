@@ -3,7 +3,7 @@
  * Run by .github/workflows/qa-accounts.yml. Never point it at production.
  *
  * Passwords and the admin's authenticator secret are random on every run. This repo and
- * its logs are public, so they are only ever printed encrypted to credentials-key.pub.pem;
+ * its logs are public, so they are only ever printed encrypted to credentials-public-key.txt;
  * whoever holds the matching private key can read them.
  *
  * Everything the app lets a person do for themselves (roles, profile, services, hours,
@@ -175,7 +175,7 @@ writeFileSync(QA_CREDENTIALS_FILE, JSON.stringify(creds), { mode: 0o600 });
 const aes = randomBytes(32), iv = randomBytes(12);
 const cipher = createCipheriv('aes-256-gcm', aes, iv);
 const body = Buffer.concat([cipher.update(JSON.stringify(creds)), cipher.final()]);
-const wrapped = publicEncrypt({ key: readFileSync(new URL('./credentials-key.pub.pem', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, aes);
+const wrapped = publicEncrypt({ key: readFileSync(new URL('./credentials-public-key.txt', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, aes);
 console.log(`QA_CREDENTIALS_ENCRYPTED ${[wrapped, iv, cipher.getAuthTag(), body].map((b) => b.toString('base64url')).join('.')}`);
 
 function totp(secret) {

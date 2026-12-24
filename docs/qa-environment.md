@@ -35,7 +35,7 @@ The admin account is for the separate admin dashboard (`apps/admin`), which isn'
 ## Workflows
 
 - `qa-web.yml` builds and deploys on every app change on `main`, and checks that the live site reports the right commit.
-- `qa-accounts.yml` is run by hand. It creates the accounts or gives them new passwords, checks their permissions, and then uses the live site as a client and a provider. It prints the new passwords encrypted to `apps/mobile/e2e/qa/credentials-key.pub.pem`; replace that file with your own public key to be able to read them.
+- `qa-accounts.yml` is run by hand. It creates the accounts or gives them new passwords, checks their permissions, and then uses the live site as a client and a provider. It prints the new passwords encrypted to `apps/mobile/e2e/qa/credentials-public-key.txt`; replace that file with your own public key to be able to read them.
 
 ## What a browser can't test
 

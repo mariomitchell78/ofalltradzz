@@ -74,16 +74,21 @@ jobs:
           url=$(jq -r '.aliases[] | select(.name == "qa") | .url' "$RUNNER_TEMP/deploy.json")
           exact=$(jq -r .url "$RUNNER_TEMP/deploy.json")
           echo "QA URL: $url"
-          for u in "$exact" "$url"; do
-            for i in $(seq 1 8); do
-              live=$(curl -s -D "$RUNNER_TEMP/headers.txt" "$u/qa-build.json" | jq -r .commit 2>/dev/null || true)
-              echo "$u: commit '$live'"
-              [ "$live" = "$GITHUB_SHA" ] && break
-              grep -iE '^(cache-control|cf-cache-status|age|etag|date|cf-ray):' "$RUNNER_TEMP/headers.txt" || true
-              sleep 8
-            done
+          live=$(curl -sf "$exact/qa-build.json" | jq -r .commit)
+          [ "$live" = "$GITHUB_SHA" ] || { echo "The new deployment reports commit '$live'"; exit 1; }
+          # The qa address takes a few seconds to switch, and the edge keeps what it served last
+          # for up to an hour. So wait first, then check the page loads this build's code.
+          sleep 45
+          scripts() { grep -oE '_expo/static/js/web/[^"]+\.js' "$1" | sort -u || true; }
+          want=$(scripts apps/mobile/dist/index.html)
+          [ -n "$want" ] || { echo "No scripts in the build"; exit 1; }
+          for i in $(seq 1 8); do
+            curl -s -D "$RUNNER_TEMP/headers.txt" -o "$RUNNER_TEMP/page.html" "$url/sign-in" || true
+            [ "$(scripts "$RUNNER_TEMP/page.html")" = "$want" ] && live=yes && break
+            live=no
+            grep -iE '^(cache-control|cf-cache-status|age):' "$RUNNER_TEMP/headers.txt" || true
+            sleep 10
           done
-          for path in / /sign-in /record/hair; do curl -s -o /dev/null -w "$path %{http_code} %{content_type}\n" "$url$path"; done
-          [ "$live" = "$GITHUB_SHA" ] || { echo "The live site is not on this commit"; exit 1; }
+          [ "$live" = yes ] || { echo "The qa address still serves an older build"; exit 1; }
           curl -sf -o /dev/null "$url/record/hair" || { echo "Direct links do not open"; exit 1; }
           { echo "## QA web environment"; echo; echo "$url"; echo; echo "Commit $GITHUB_SHA"; } >> "$GITHUB_STEP_SUMMARY"
