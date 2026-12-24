@@ -73,12 +73,13 @@ jobs:
           set -eo pipefail
           url=$(jq -r '[.aliases[]?.url, .url] | map(select(.)) | .[0]' "$RUNNER_TEMP/deploy.json")
           echo "QA URL: $url"
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            code=$(curl -s -o "$RUNNER_TEMP/live.json" -w '%{http_code} %{content_type}' "$url/qa-build.json" || true)
+          # The alias takes a minute or two to move to the new deployment.
+          for i in $(seq 1 24); do
+            code=$(curl -s -o "$RUNNER_TEMP/live.json" -w '%{http_code} %{content_type}' "$url/qa-build.json?t=$i-$GITHUB_RUN_ID" || true)
             live=$(jq -r .commit "$RUNNER_TEMP/live.json" 2>/dev/null || true)
             echo "qa-build.json: $code, commit '$live'"
             [ "$live" = "$GITHUB_SHA" ] && break
-            sleep 5
+            sleep 10
           done
           for path in / /sign-in /record/hair; do curl -s -o /dev/null -w "$path %{http_code} %{content_type}\n" "$url$path"; done
           [ "$live" = "$GITHUB_SHA" ] || { echo "The live site is not on this commit"; exit 1; }

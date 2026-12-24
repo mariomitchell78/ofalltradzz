@@ -1,0 +1,163 @@
+/**
+ * Creates (or resets) the five synthetic QA accounts on the hosted TEST project.
+ * Run by .github/workflows/qa-accounts.yml. Never point it at production.
+ *
+ * Passwords and the admin's authenticator secret are random on every run. This repo and
+ * its logs are public, so they are only ever printed encrypted to credentials-key.pub.pem;
+ * whoever holds the matching private key can read them.
+ *
+ * Everything the app lets a person do for themselves (roles, profile, services, hours,
+ * record) is done signed in as that account, so the normal database rules apply. The
+ * secret key is used only to create accounts and to grant the staff role.
+ */
+import { constants, createCipheriv, createHmac, publicEncrypt, randomBytes, randomInt } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createClient } from '@supabase/supabase-js';
+
+const TEST_PROJECT = 'krrspwqgaodqeewmivgr';
+const { SUPABASE_ACCESS_TOKEN, PROJECT_REF, QA_CREDENTIALS_FILE } = process.env;
+if (PROJECT_REF !== TEST_PROJECT) throw new Error('QA accounts belong on the test project only.');
+if (!SUPABASE_ACCESS_TOKEN || !QA_CREDENTIALS_FILE) throw new Error('SUPABASE_ACCESS_TOKEN and QA_CREDENTIALS_FILE are required.');
+
+const mask = (s) => console.log(`::add-mask::${s}`);
+const ok = (r, what) => {
+  if (r.error) throw new Error(`${what}: ${r.error.message}`);
+  return r.data;
+};
+
+const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/api-keys?reveal=true`, { headers: { Authorization: `Bearer ${SUPABASE_ACCESS_TOKEN}` } });
+if (!res.ok) throw new Error(`api-keys returned ${res.status}`);
+const keys = await res.json();
+for (const k of keys) if (k.api_key) mask(k.api_key);
+const usable = (k) => k?.api_key && !/[*·•]/.test(k.api_key);
+const publicKey = (keys.find((k) => k.type === 'publishable' && usable(k)) ?? keys.find((k) => k.name === 'anon' && usable(k)))?.api_key;
+const secretKey = (keys.find((k) => k.type === 'secret' && usable(k)) ?? keys.find((k) => k.name === 'service_role' && usable(k)))?.api_key;
+if (!publicKey || !secretKey) throw new Error(`Keys missing: public ${!!publicKey}, secret ${!!secretKey}. The access token may not be allowed to read secret keys.`);
+
+const url = `https://${PROJECT_REF}.supabase.co`;
+const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const admin = createClient(url, secretKey, opts);
+
+// No look-alike characters, so a person or a browser agent can type it.
+const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newPassword = () => Array.from({ length: 20 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+
+const ACCOUNTS = [
+  { key: 'client1', email: 'qa-client-1@ofalltradzz.invalid', name: 'Avery Client (QA)', role: 'client' },
+  { key: 'client2', email: 'qa-client-2@ofalltradzz.invalid', name: 'Jordan Client (QA)', role: 'client' },
+  { key: 'provider1', email: 'qa-provider-1@ofalltradzz.invalid', name: 'Morgan Provider (QA)', role: 'provider' },
+  { key: 'provider2', email: 'qa-provider-2@ofalltradzz.invalid', name: 'Riley Provider (QA)', role: 'provider' },
+  { key: 'admin', email: 'qa-admin@ofalltradzz.invalid', name: 'QA Admin', role: 'support' },
+];
+
+const existing = new Map();
+for (let page = 1; ; page++) {
+  const { users } = ok(await admin.auth.admin.listUsers({ page, perPage: 1000 }), 'list users');
+  for (const u of users) if (u.email) existing.set(u.email, u.id);
+  if (users.length < 1000) break;
+}
+
+const out = {};
+for (const a of ACCOUNTS) {
+  const password = newPassword();
+  mask(password);
+  let id = existing.get(a.email);
+  if (id) ok(await admin.auth.admin.updateUserById(id, { password, email_confirm: true, user_metadata: { display_name: a.name } }), `reset ${a.key}`);
+  else id = ok(await admin.auth.admin.createUser({ email: a.email, password, email_confirm: true, user_metadata: { display_name: a.name } }), `create ${a.key}`).user.id;
+  const client = createClient(url, publicKey, opts);
+  ok(await client.auth.signInWithPassword({ email: a.email, password }), `sign in ${a.key}`);
+  out[a.key] = { email: a.email, password, id, client };
+  console.log(`ok   ${a.key} ready`);
+}
+
+// ---------- clients ----------
+const RECORDS = {
+  client1: {
+    hair: { texture: '4C', porosity: 'High', density: 'High', length_in: 8, scalp: 'Dry' },
+    locs_braids: { style: 'Locs', method: 'Interlocking', started: '2025-03', interval_weeks: 6 },
+    sensitivities: { allergies: ['Fragrance'], tender_areas: 'Front hairline (synthetic QA data)' },
+  },
+  client2: {
+    hair: { texture: '3B', porosity: 'Normal', density: 'Medium', length_in: 14, scalp: 'Balanced' },
+    color: { current: 'Copper (synthetic QA data)', developer: '20 vol' },
+  },
+};
+for (const [key, sections] of Object.entries(RECORDS)) {
+  const { client } = out[key];
+  ok(await client.rpc('select_role', { p_role: 'client' }), `${key} role`);
+  for (const [section, data] of Object.entries(sections)) ok(await client.rpc('save_record_entry', { p_section: section, p_data: data }), `${key} ${section}`);
+}
+
+// ---------- providers ----------
+const PROVIDERS = {
+  provider1: {
+    profile: { business_name: 'QA Loc Studio', bio: 'Synthetic provider for QA. Not a real business.', city: 'Las Vegas', region: 'NV', specialties: ['locs_braids', 'hair'], handle: 'qa-loc-studio', instant_book: false },
+    services: [{ name: 'QA Retwist', category: 'locs_braids', duration_minutes: 60, price_cents: 9500 }, { name: 'QA Silk press', category: 'hair', duration_minutes: 90, price_cents: 8500 }],
+  },
+  provider2: {
+    profile: { business_name: 'QA Color Bar', bio: 'Synthetic provider for QA. Not a real business. Books instantly.', city: 'Las Vegas', region: 'NV', specialties: ['color', 'hair'], handle: 'qa-color-bar', instant_book: true },
+    services: [{ name: 'QA Gloss', category: 'color', duration_minutes: 60, price_cents: 8000 }, { name: 'QA Haircut', category: 'hair', duration_minutes: 45, price_cents: 5500 }],
+  },
+};
+for (const [key, p] of Object.entries(PROVIDERS)) {
+  const { client, id } = out[key];
+  ok(await client.rpc('select_role', { p_role: 'provider' }), `${key} role`);
+  const have = ok(await client.from('services').select('name').eq('provider_id', id), `${key} services`).map((s) => s.name);
+  const missing = p.services.filter((s) => !have.includes(s.name)).map((s, sort) => ({ ...s, sort, provider_id: id }));
+  if (missing.length) ok(await client.from('services').insert(missing), `${key} add services`);
+  ok(await client.rpc('set_weekly_hours', { p_rules: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: '09:00', end: '18:00' })) }), `${key} hours`);
+  ok(await client.from('provider_profiles').update({ ...p.profile, timezone: 'America/Los_Angeles', is_public: true }).eq('user_id', id), `${key} profile`);
+}
+
+// ---------- restricted admin: support role, second factor required ----------
+{
+  const { client, id, email, password } = out.admin;
+  ok(await admin.from('user_roles').upsert({ user_id: id, role: 'support' }, { onConflict: 'user_id,role', ignoreDuplicates: true }), 'grant support');
+  const roles = ok(await admin.from('user_roles').select('role').eq('user_id', id), 'read admin roles').map((r) => r.role);
+  if (roles.join() !== 'support') throw new Error(`QA admin should hold only support, has: ${roles.join()}`);
+
+  const before = await client.rpc('admin_list_feedback', { p_status: null });
+  if (!before.error) throw new Error('QA admin reached staff data without a second factor');
+
+  for (const f of ok(await admin.auth.admin.mfa.listFactors({ userId: id }), 'list factors').factors) ok(await admin.auth.admin.mfa.deleteFactor({ userId: id, id: f.id }), 'remove factor');
+  ok(await client.auth.signInWithPassword({ email, password }), 'sign in admin again');
+  const factor = ok(await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'QA authenticator' }), 'enroll');
+  mask(factor.totp.secret);
+  ok(await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.totp.secret) }), 'verify code');
+  out.admin.totpSecret = factor.totp.secret;
+
+  ok(await client.rpc('admin_list_feedback', { p_status: null }), 'support can read feedback');
+  for (const [fn, args] of [
+    ['admin_suspend_user', { p_user: out.client1.id, p_reason: 'QA permission check' }],
+    ['admin_set_setting', { p_key: 'testing.enabled', p_value: true, p_reason: 'QA permission check' }],
+    ['admin_set_verified', { p_provider: out.provider1.id, p_verified: true, p_reason: 'QA permission check' }],
+  ]) {
+    const r = await client.rpc(fn, args);
+    if (r.error?.code !== '42501') throw new Error(`${fn} should be refused for the QA admin, got ${r.error?.code ?? 'success'}`);
+  }
+  console.log('ok   admin is support only: second factor required; suspend, settings and verify refused');
+}
+
+// ---------- isolation between accounts ----------
+const leaked = ok(await out.client2.client.from('record_entries').select('id').eq('client_id', out.client1.id), 'isolation read');
+if (leaked.length) throw new Error("client 2 can read client 1's record");
+console.log("ok   client 2 cannot read client 1's record");
+
+const creds = Object.fromEntries(Object.entries(out).map(([k, { client, id, ...rest }]) => [k, rest]));
+writeFileSync(QA_CREDENTIALS_FILE, JSON.stringify(creds), { mode: 0o600 });
+
+const aes = randomBytes(32), iv = randomBytes(12);
+const cipher = createCipheriv('aes-256-gcm', aes, iv);
+const body = Buffer.concat([cipher.update(JSON.stringify(creds)), cipher.final()]);
+const wrapped = publicEncrypt({ key: readFileSync(new URL('./credentials-key.pub.pem', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, aes);
+console.log(`QA_CREDENTIALS_ENCRYPTED ${[wrapped, iv, cipher.getAuthTag(), body].map((b) => b.toString('base64url')).join('.')}`);
+
+function totp(secret) {
+  const bits = [...secret.replace(/=+$/, '').toUpperCase()].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[19] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+}

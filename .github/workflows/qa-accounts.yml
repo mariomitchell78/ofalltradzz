@@ -1,0 +1,50 @@
+# Creates the five synthetic QA accounts on the hosted TEST project, or gives them new
+# passwords, then signs in to the live QA site with them. Run it by hand to rotate the
+# passwords. They are printed only in encrypted form. Guide: docs/qa-environment.md
+name: QA accounts (test project)
+
+on:
+  push:
+    branches: [claude/project-thread-tlfj73]
+    paths: ['apps/mobile/e2e/qa/**', '.github/workflows/qa-accounts.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-web
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  PROJECT_REF: krrspwqgaodqeewmivgr
+  QA_URL: ${{ vars.QA_URL || 'https://ofalltradzz--qa.expo.app' }}
+
+jobs:
+  accounts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create or reset the accounts
+        working-directory: apps/mobile
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: QA_CREDENTIALS_FILE="$RUNNER_TEMP/qa-creds.json" node e2e/qa/accounts.mjs
+      - name: Install Chromium for Playwright
+        working-directory: apps/mobile
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Use the live site with every account
+        working-directory: apps/mobile
+        run: |
+          curl -s "$QA_URL/qa-build.json"
+          QA_CREDENTIALS_FILE="$RUNNER_TEMP/qa-creds.json" node e2e/qa/live.cjs
+      - name: Remove the plain credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/qa-creds.json"
