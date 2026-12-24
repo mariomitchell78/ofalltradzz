@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { recordSectionKeys, sectionByKey, sectionDataSchema, sectionIsFilled, type FieldDef, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
+import { formatFieldValue, parseRecordDate, recordSectionKeys, sectionByKey, sectionDataSchema, sectionIsFilled, type FieldDef, type RecordSectionKey, type SectionData } from '@ofalltradzz/schemas';
+import { reportError } from '@/lib/errors';
 import { useRecord, useSaveEntry } from '@/lib/use-record';
 import { Banner, Button, Loading, Text, TextField } from '@/ui/components';
 import { Chip, Header } from '@/ui/record';
@@ -51,13 +52,19 @@ export default function EditSection() {
   if (!def || !key) return <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen, padding: 20 }}><Header title="Not found" /></SafeAreaView>;
   if (isLoading || !draft) return <Loading />;
 
-  const set = (k: string, v: string | string[]) => setDraft({ ...draft, [k]: v });
+  const set = (k: string, v: string | string[]) => {
+    setDraft({ ...draft, [k]: v });
+    // Changing a field clears its message, and the one next to Save.
+    setErrors(({ [k]: _fixed, _form, ...rest }) => rest);
+  };
   const onSave = async () => {
     const parsed = sectionDataSchema(key).safeParse(fromDraft(def.fields, draft));
     if (!parsed.success) {
       const e: Record<string, string> = {};
-      for (const issue of parsed.error.issues) e[String(issue.path[0])] = issue.message;
-      setErrors(e);
+      for (const issue of parsed.error.issues) e[String(issue.path[0])] ??= issue.message;
+      // The field can be scrolled out of view, so also say what to fix next to Save.
+      const names = def.fields.filter((f) => e[f.key]).map((f) => f.label);
+      setErrors({ ...e, _form: `Not saved yet. Please check: ${names.join(', ')}.` });
       return;
     }
     if (!entry && !sectionIsFilled(parsed.data as SectionData)) {
@@ -65,8 +72,14 @@ export default function EditSection() {
       return;
     }
     setErrors({});
-    await save.mutateAsync({ section: key, data: parsed.data as SectionData, note: changeNote, entryId: entry?.id });
-    router.back();
+    try {
+      await save.mutateAsync({ section: key, data: parsed.data as SectionData, note: changeNote, entryId: entry?.id });
+    } catch (e) {
+      reportError('js', e); // The error only, never what was typed.
+      return; // The banner below shows it; the form keeps what was typed.
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace('/my-beauty');
   };
 
   return (
@@ -126,15 +139,19 @@ function Field({ f, value, error, onChange, flagged }: { f: FieldDef; value: str
       </View>
     );
   }
+  const readAs = f.type === 'date' && !error ? parseRecordDate(value as string) : null;
   return (
-    <TextField
-      label={f.type === 'number' && f.unit ? `${f.label} (${f.unit})` : f.label}
-      value={value as string}
-      onChangeText={onChange}
-      error={error}
-      keyboardType={f.type === 'number' ? 'decimal-pad' : f.type === 'date' ? 'numbers-and-punctuation' : 'default'}
-      placeholder={f.type === 'date' ? 'YYYY-MM-DD' : undefined}
-      maxLength={f.type === 'text' ? f.maxLength : f.type === 'date' ? 10 : 8}
-    />
+    <View style={{ gap: 6 }}>
+      <TextField
+        label={f.type === 'number' && f.unit ? `${f.label} (${f.unit})` : f.label}
+        value={value as string}
+        onChangeText={onChange}
+        error={error}
+        keyboardType={f.type === 'number' ? 'decimal-pad' : f.type === 'date' ? 'numbers-and-punctuation' : 'default'}
+        placeholder={f.type === 'date' ? 'MM/DD/YYYY, or just the year' : undefined}
+        maxLength={f.type === 'text' ? f.maxLength : f.type === 'date' ? 20 : 8}
+      />
+      {readAs ? <Text variant="footnote" tone="secondary">Saves as {formatFieldValue(f, readAs)}</Text> : null}
+    </View>
   );
 }

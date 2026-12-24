@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Saving a record section (2026-12-24)
+- Fixed: dates had to be typed as YYYY-MM-DD or the section would not save. Dates now save as people type them (10/01/2026, 10/1/26, March 2024, 03/2024, 2024), month first, and the form shows how the date was read. Impossible dates such as 02/30/2026 are refused. Progress check-ins read dates the same way.
+- When something needs fixing, a message next to Save names the field. Before, the only message was at the field, which could be scrolled out of view.
+- Record dates display as "Oct 1, 2026" instead of 2026-10-01.
+- Fixed: after saving a form opened directly from a link, the app stayed on the form.
+
 ### Provider themes (Rio chose option C, 2026-12-14)
 - Providers pick one of six color themes in Studio > Profile (OFALLTRADZZ teal, Blue on slate, Plum, Rose, Gold, Forest). It colors their profile's header panel, Book buttons and links, and their booking web page. The rest of the app keeps the OFALLTRADZZ brand. Every theme passes contrast checks.
 - My Beauty > Progress shows every photo of a recent check-in (not just one) and "See all N photos".

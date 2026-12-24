@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { parseRecordDate } from '@ofalltradzz/schemas';
 import { angleLabel, angles, preparePhoto, type Angle, type JourneyPhoto } from '@/lib/journey';
 import { useAddJourney } from '@/lib/use-journey';
 import { Banner, Button, Text, TextField } from '@/ui/components';
@@ -54,11 +55,12 @@ export default function NewJourneyEntry() {
   async function save() {
     const n = length.trim() ? Number(length.replace(',', '.')) : null;
     if (n != null && (Number.isNaN(n) || n < 0 || n > 80)) return setErr('Use a length from 0 to 80 inches.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(takenOn)) return setErr('Use YYYY-MM-DD for the date.');
+    const day = parseRecordDate(takenOn);
+    if (day?.length !== 10) return setErr('Use a full date like 10/01/2026.');
     if (!Object.keys(photos).length && n == null && !note.trim() && !feel.length) return setErr('Add at least one photo, a length or a note.');
     const list: JourneyPhoto[] = angles.filter((a) => photos[a]).map((a) => ({ angle: a, uri: photos[a]! }));
     try {
-      await add.mutateAsync({ takenOn, lengthIn: n, note: [feel.length ? `Feels: ${feel.join(', ').toLowerCase()}.` : '', note.trim()].filter(Boolean).join(' ') || null, photos: list });
+      await add.mutateAsync({ takenOn: day, lengthIn: n, note: [feel.length ? `Feels: ${feel.join(', ').toLowerCase()}.` : '', note.trim()].filter(Boolean).join(' ') || null, photos: list });
       router.back();
     } catch {
       setErr('We could not save this entry. Please try again.');
@@ -84,7 +86,7 @@ export default function NewJourneyEntry() {
           ))}
         </View>
         <Overline>Details</Overline>
-        <TextField label="Date" value={takenOn} onChangeText={setTakenOn} placeholder="YYYY-MM-DD" maxLength={10} />
+        <TextField label="Date" value={takenOn} onChangeText={setTakenOn} placeholder="MM/DD/YYYY" maxLength={20} />
         <TextField label="Length (in)" value={length} onChangeText={setLength} keyboardType="decimal-pad" maxLength={5} placeholder="For example 8.5" />
         <Overline>How does your hair feel?</Overline>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
