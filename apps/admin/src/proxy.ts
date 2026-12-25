@@ -6,7 +6,8 @@ import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from './lib
 const PUBLIC_PATHS = ['/sign-in', '/forbidden'];
 
 /**
- * Admin gate, in order: signed in -> MFA verified (AAL2) -> holds admin or support.
+ * Admin gate, in order: signed in -> MFA verified (AAL2) -> holds admin or support
+ * (or is QA staff, who see synthetic accounts only).
  * The UI gate is convenience; Postgres RLS is what actually protects the data.
  */
 export async function proxy(request: NextRequest) {
@@ -41,7 +42,11 @@ export async function proxy(request: NextRequest) {
   if (path === '/mfa') return redirect('/');
 
   const { data: isStaff } = await supabase.rpc('is_staff');
-  if (!isStaff) return redirect('/forbidden');
+  if (!isStaff) {
+    // Testers' staff login: the database shows it synthetic accounts only (qa_staff_scope migration).
+    const { data: isQaStaff } = await supabase.rpc('is_qa_staff');
+    if (!isQaStaff) return redirect('/forbidden');
+  }
   return response;
 }
 

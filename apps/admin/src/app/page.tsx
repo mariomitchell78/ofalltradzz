@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminHome() {
   const supabase = await createClient();
+  const { data: isQa } = await supabase.rpc('is_qa_staff');
   const [{ data: flags }, { data: settings }, { data: audit, error: auditError }] = await Promise.all([
     supabase.from('feature_flags').select('*').order('key'),
     supabase.from('platform_settings').select('*').order('key'),
@@ -24,13 +25,21 @@ export default async function AdminHome() {
         <Link className="btn btn-secondary" href="/moderation">Reports</Link>
         <Link className="btn btn-secondary" href="/providers">Providers</Link>
         <Link className="btn btn-secondary" href="/users">Users</Link>
-        <Link className="btn btn-secondary" href="/metrics">Pilot metrics</Link>
+        {isQa ? null : <Link className="btn btn-secondary" href="/metrics">Pilot metrics</Link>}
         <Link className="btn btn-secondary" href="/feedback">Tester feedback</Link>
         <Link className="btn btn-secondary" href="/reviews">Reviews</Link>
         <Link className="btn btn-secondary" href="/licenses">License checks</Link>
-        <Link className="btn btn-secondary" href="/errors">App errors</Link>
-        <Link className="btn btn-secondary" href="/preflight">Launch checks</Link>
+        {isQa ? null : <Link className="btn btn-secondary" href="/errors">App errors</Link>}
+        {isQa ? null : <Link className="btn btn-secondary" href="/preflight">Launch checks</Link>}
       </nav>
+
+      {isQa ? (
+        <Card>
+          <h2>QA access</h2>
+          <p className="muted">You see synthetic test accounts only. You can handle their reports, reviews and feedback. Verifying providers, suspending people, plans, flags, settings and metrics are for real staff.</p>
+        </Card>
+      ) : (
+        <>
 
       <h2>Feature flags</h2>
       <Card>
@@ -97,6 +106,8 @@ export default async function AdminHome() {
           </table>
         )}
       </Card>
+        </>
+      )}
     </main>
   );
 }

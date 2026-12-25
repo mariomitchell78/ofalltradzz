@@ -1,0 +1,88 @@
+# Hosted QA copy of the admin dashboard, on Netlify's free plan, connected to the hosted
+# Supabase TEST project. It is a branch deploy of a site used for nothing else, so it costs no
+# credits and there is no production version. The QA login sees synthetic accounts only; the
+# database enforces that (20261225000200_qa_staff_scope.sql). Guide: docs/qa-environment.md
+#
+# Needs one repository secret, NETLIFY_AUTH_TOKEN. Without it this does nothing.
+name: QA admin dashboard
+
+on:
+  push:
+    branches: [main, claude/project-thread-tlfj73] # the thread branch comes out before merging
+    paths: ['apps/admin/**', 'packages/**', 'pnpm-lock.yaml', '.github/workflows/qa-admin.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-admin
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+  PROJECT_REF: krrspwqgaodqeewmivgr
+  SITE_NAME: ofalltradzz-qa-admin
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - name: Check for the Netlify token
+        id: token
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Skipped. Add a NETLIFY_AUTH_TOKEN repository secret to host the QA dashboard."; fi
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present == 'true'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.token.outputs.present == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.present == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.token.outputs.present == 'true'
+      - name: Build and deploy
+        id: deploy
+        if: steps.token.outputs.present == 'true'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -eo pipefail
+          key=$(curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys" \
+            | jq -r '([.[] | select(.type == "publishable")] + [.[] | select(.name == "anon")]) | .[0].api_key // empty')
+          [ -n "$key" ] || { echo "No publishable key found"; exit 1; }
+          case "$key" in sb_secret_*) echo "Refusing a secret key"; exit 1;; esac
+          echo "::add-mask::$key"
+          unset SUPABASE_ACCESS_TOKEN
+          # Never host the dashboard before the database limits the QA login to synthetic accounts.
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "apikey: $key" -H 'Content-Type: application/json' -d '{}' "https://$PROJECT_REF.supabase.co/rest/v1/rpc/is_qa_staff")
+          case "$status" in 200|401|403) ;; *) echo "20261225000200_qa_staff_scope isn't on the test project (HTTP $status)"; exit 1;; esac
+          export NEXT_PUBLIC_SUPABASE_URL="https://$PROJECT_REF.supabase.co" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$key" NEXT_PUBLIC_QA_COMMIT="$GITHUB_SHA"
+          api() { curl -sf -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H 'Content-Type: application/json' "$@"; }
+          site=$(api "https://api.netlify.com/api/v1/sites?name=$SITE_NAME&filter=all" | jq -r --arg n "$SITE_NAME" '[.[] | select(.name == $n)][0].id // empty')
+          if [ -z "$site" ]; then site=$(api -X POST https://api.netlify.com/api/v1/sites -d "{\"name\":\"$SITE_NAME\"}" | jq -r .id); fi
+          npx --yes netlify-cli@27.33.0 deploy --alias qa --site "$site" --filter @ofalltradzz/admin --json > "$RUNNER_TEMP/deploy.json"
+          url=$(jq -r .deploy_url "$RUNNER_TEMP/deploy.json")
+          curl -sf "$url/sign-in" | grep -q "${GITHUB_SHA:0:7}" || { echo "$url is not on this commit"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          { echo "## QA admin dashboard"; echo; echo "$url"; echo; echo "Commit $GITHUB_SHA"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: No secret keys in the browser bundle
+        if: steps.token.outputs.present == 'true'
+        run: node scripts/check-client-secrets.mjs apps/admin/.next/static
+
+  live-tests:
+    needs: deploy
+    if: needs.deploy.outputs.url != ''
+    uses: ./.github/workflows/live-e2e.yml
+    with:
+      admin: ${{ needs.deploy.outputs.url }}
+    secrets:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

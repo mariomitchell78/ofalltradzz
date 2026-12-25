@@ -3,6 +3,7 @@ import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isDemo } from './backend';
+import { buildCommit, isQaBuild, SAMPLE_PROVIDER_IDS } from './build-info';
 import { updateDemo, readDemo } from './demo-db';
 import { supabase } from './supabase';
 
@@ -12,13 +13,14 @@ import { supabase } from './supabase';
  * Production refuses all of it. Feedback ("Report a problem") works everywhere.
  */
 export const SAMPLE_PROVIDERS = [
-  { id: '5a000000-0000-4000-8000-000000000001', name: 'Nafeeza', business: 'The Natural Hair Effect (sample)' },
-  { id: '5a000000-0000-4000-8000-000000000002', name: 'Krit', business: 'Braid Bar (sample)' },
-  { id: '5a000000-0000-4000-8000-000000000003', name: 'Nami', business: 'Crown Studio (sample)' },
+  { id: SAMPLE_PROVIDER_IDS[0], name: 'Nafeeza', business: 'The Natural Hair Effect (sample)' },
+  { id: SAMPLE_PROVIDER_IDS[1], name: 'Krit', business: 'Braid Bar (sample)' },
+  { id: SAMPLE_PROVIDER_IDS[2], name: 'Nami', business: 'Crown Studio (sample)' },
 ] as const;
 
 export function appVersion(): string {
   const v = Constants.expoConfig?.version ?? '0.0.0';
+  if (isQaBuild) return `${v} · qa · ${buildCommit || 'unknown'}`;
   const update = Updates.updateId ? Updates.updateId.slice(0, 8) : 'dev';
   const channel = Updates.channel || (isDemo ? 'demo' : 'local');
   return `${v} · ${channel} · ${update}`;
@@ -37,7 +39,8 @@ export function useTestingEnabled() {
     queryKey: ['testing-enabled'],
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      if (isDemo) return false;
+      // The QA build tests real accounts only, so the kit stays hidden there.
+      if (isDemo || isQaBuild) return false;
       const { data, error } = await supabase.rpc('testing_enabled');
       return !error && !!data;
     },
