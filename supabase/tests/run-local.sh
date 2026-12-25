@@ -27,3 +27,5 @@ for f in "$ROOT"/migrations/*.sql; do
   "${PSQL[@]}" -d app -f "$f"
 done
 pg_prove -h "$WORK" -p "$PORT" -U postgres -d app ${TESTS:-"$ROOT"/tests/*.test.sql}
+# Two connections at once. Last, because these rows are really saved.
+[ -n "${TESTS:-}" ] || bash "$ROOT/tests/races.sh" psql -h "$WORK" -p "$PORT" -U postgres -d app
