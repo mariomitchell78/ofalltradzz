@@ -103,7 +103,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByLabel('Password').last().fill('password123');
     await p.getByRole('button', { name: 'Sign in' }).click();
     await p.getByText('Clients', { exact: true }).last().click();
-    await p.getByText(/Turned off by the client/).waitFor();
+    await p.getByText(/Access ended/).waitFor();
   });
   await step('client deletes the account and everything goes', async () => {
     await signOut('Studio');

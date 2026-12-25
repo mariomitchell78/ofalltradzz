@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Round 1 QA fixes: sharing consent (2026-12-25)
+- OFT-001: booking no longer shares your record unless you turn it on. The switch starts off, names the provider and the visit, and lists what it would share.
+- OFT-002: a visit now says whether your record is shared for that visit, and separately lists access the provider already had, where it came from and when it ends. "Stop sharing for this visit" is on the visit, and Book shows earlier access too.
+- OFT-003: Privacy > Access history says "you turned it off" only when you did. Access that ends with a cancelled or declined visit says it ended automatically, including for older entries. The stored log is never rewritten.
+- OFT-004: section choices are announced as checkboxes and durations as radio buttons, each in a named group with its on/off state. Every other pill in the app announces whether it is pressed, switches read their description on the web, and each "Turn off access" button names the provider and the share.
+
 ### QA infrastructure, round 1 (2026-12-25)
 - Each synthetic client and provider account has its own web address, so all four can stay signed in at once.
 - New live tests drive the real web build against the hosted Supabase test project, using throwaway accounts that are deleted afterwards.

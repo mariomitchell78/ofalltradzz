@@ -40,5 +40,16 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 ## Closed 2026-12-13 (Rio's decisions)
 
 - D-15: the address now shows only once the booking is confirmed.
-- D-16: the record goes with the booking. Book has a "Share my record with {provider}" switch, on by default; the share ends 12 hours after the visit, follows a moved visit, and ends on cancel or decline. The client can stop it any time in Share.
+- D-16 (default replaced by OFT-001 below): the record goes with the booking. Book has a "Share my record with {provider}" switch, on by default; the share ends 12 hours after the visit, follows a moved visit, and ends on cancel or decline. The client can stop it any time in Share.
 - D-18: input, switch and checkbox outlines use the new `border.control` color (3:1).
+
+## Round 1 external QA (build ccdbfd6), fixed 2026-12-25, waiting for independent validation
+
+| ID | Severity | What | Root cause | Regression tests |
+| --- | --- | --- | --- | --- |
+| OFT-001 | High | Record sharing was on by default when booking | The Book switch started on, from the D-16 decision. Rio replaced that decision: off unless the client turns it on | `consent.web.cjs`, `booking.web.cjs`, pgTAP 25 |
+| OFT-002 | Medium | A visit said "shared" when only earlier access existed | `record_shared` was true for any active share with that provider, and the app never received which visit a share was for | `consent.web.cjs`, pgTAP 25 |
+| OFT-003 | Medium | Automatic endings were logged as "you turned it off" | The cancel/decline trigger wrote the same `revoke` action as the client's own button | `consent.web.cjs`, pgTAP 21 and 25 |
+| OFT-004 | Medium | Sharing controls had no announced state | React Native Web ignores `accessibilityState` and `accessibilityHint`; the pills set nothing else | `consent.web.cjs`, `a11y.web.cjs` |
+
+The same checks also run on the hosted test backend in `apps/mobile/e2e/live/sharing-consent.spec.cjs`.

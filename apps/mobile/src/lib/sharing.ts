@@ -23,8 +23,23 @@ export type Grant = {
   isActive: boolean;
   viewCount?: number;
   lastViewedAt?: string | null;
+  /** Client lists only: the booking this share was made for. Null for a share code. */
+  appointmentId?: string | null;
+  visit?: { service: string; startsAt: string } | null;
 };
-export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke'; sections: RecordSectionKey[]; at: string };
+/** 'revoke' is the client turning access off. The 'revoke_visit_*' actions are automatic. */
+export type AccessAction = 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke' | 'revoke_visit_cancelled' | 'revoke_visit_declined';
+export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: AccessAction; sections: RecordSectionKey[]; at: string };
+
+/**
+ * What a provider can see right now, split by where the permission came from: shared for
+ * this appointment, or already allowed by a share code or another visit.
+ */
+export function providerAccess(grants: Grant[], providerId: string, appointmentId?: string) {
+  const live = grants.filter((g) => g.isActive && g.otherId === providerId);
+  const forVisit = appointmentId ? live.find((g) => g.appointmentId === appointmentId) : undefined;
+  return { forVisit, earlier: live.filter((g) => g !== forVisit) };
+}
 
 /** The booking a record share rides on (see public.share_record_for_booking). */
 export type BookingRef = { id: string; providerId: string; endsAt: string };
@@ -80,14 +95,14 @@ const supabaseSharing: SharingApi = {
   async clientGrants() {
     const { data, error } = await supabase.rpc('client_list_grants');
     if (error) throw error;
-    return (data ?? []).map((g) => ({ id: g.grant_id, otherId: g.provider_id, otherName: g.business_name ?? g.provider_name, sections: g.sections ?? [], includePhotos: g.include_photos, duration: g.duration, startsAt: g.starts_at, expiresAt: g.expires_at, revokedAt: g.revoked_at, isActive: g.is_active, viewCount: Number(g.view_count), lastViewedAt: g.last_viewed_at }));
+    return (data ?? []).map((g) => ({ id: g.grant_id, otherId: g.provider_id, otherName: g.business_name ?? g.provider_name, sections: g.sections ?? [], includePhotos: g.include_photos, duration: g.duration, startsAt: g.starts_at, expiresAt: g.expires_at, revokedAt: g.revoked_at, isActive: g.is_active, viewCount: Number(g.view_count), lastViewedAt: g.last_viewed_at, appointmentId: g.appointment_id, visit: g.visit_service && g.visit_starts_at ? { service: g.visit_service, startsAt: g.visit_starts_at } : null }));
   },
   async revoke(_c, grantId) {
     const { error } = await supabase.rpc('revoke_share_grant', { p_grant: grantId });
     if (error) throw error;
   },
   async accessLog(clientId) {
-    const { data, error } = await supabase.from('access_logs').select('id, grant_id, provider_id, action, sections, created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await supabase.rpc('client_access_log');
     if (error) throw error;
     const grants = await this.clientGrants(clientId);
     const names = new Map(grants.map((g) => [g.otherId, g.otherName]));
@@ -119,7 +134,7 @@ export function demoSyncBookingShare(d: Record<string, unknown>, a: { id: string
     if (g.appointmentId !== a.id || g.revokedAt) continue;
     if (a.status === 'cancelled' || a.status === 'declined') {
       g.revokedAt = now;
-      s.logs.push({ id: demoId(), grantId: g.id, clientId: g.clientId, providerId: g.providerId, action: 'revoke', sections: [], at: now });
+      s.logs.push({ id: demoId(), grantId: g.id, clientId: g.clientId, providerId: g.providerId, action: a.status === 'cancelled' ? 'revoke_visit_cancelled' : 'revoke_visit_declined', sections: [], at: now });
     } else {
       g.expiresAt = new Date(Date.parse(a.endsAt) + BOOKING_SHARE_HOURS * 3600_000).toISOString();
     }
@@ -187,11 +202,14 @@ const demoSharing: SharingApi = {
     return entries.filter((e) => g.sections.includes(e.section)).sort((a, b) => Number(b.section === 'sensitivities') - Number(a.section === 'sensitivities'));
   },
   async clientGrants(clientId) {
-    const s = getS(structuredClone(await readDemo()));
+    const d = structuredClone(await readDemo());
+    const s = getS(d);
+    const appts = (d.booking as { appts?: { id: string; serviceName: string; startsAt: string }[] } | undefined)?.appts ?? [];
     const mine = s.grants.filter((g) => g.clientId === clientId).reverse();
     return Promise.all(mine.map(async (g) => {
       const views = s.logs.filter((l) => l.grantId === g.id && l.action === 'view_record');
-      return { id: g.id, otherId: g.providerId, otherName: await demoDisplayName(g.providerId), sections: g.sections, includePhotos: g.includePhotos, duration: g.duration, startsAt: g.startsAt, expiresAt: g.expiresAt, revokedAt: g.revokedAt, isActive: active(g), viewCount: views.length, lastViewedAt: views.at(-1)?.at ?? null };
+      const visit = appts.find((a) => a.id === g.appointmentId);
+      return { id: g.id, otherId: g.providerId, otherName: await demoDisplayName(g.providerId), sections: g.sections, includePhotos: g.includePhotos, duration: g.duration, startsAt: g.startsAt, expiresAt: g.expiresAt, revokedAt: g.revokedAt, isActive: active(g), viewCount: views.length, lastViewedAt: views.at(-1)?.at ?? null, appointmentId: g.appointmentId ?? null, visit: visit ? { service: visit.serviceName, startsAt: visit.startsAt } : null };
     }));
   },
   revoke(clientId, grantId) {

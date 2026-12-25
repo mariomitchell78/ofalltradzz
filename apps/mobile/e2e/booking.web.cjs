@@ -71,10 +71,11 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await chip.click();
     await p.getByRole('textbox', { name: 'Note for your provider (optional)' }).fill('Heat protectant please');
     const share = p.getByRole('switch', { name: /Share my record with Crown Studio/ });
-    if ((await share.getAttribute('aria-checked')) !== 'true') throw new Error('record sharing should be on by default');
+    if ((await share.getAttribute('aria-checked')) !== 'false') throw new Error('record sharing must be off by default');
+    await share.click();
     await p.getByRole('button', { name: 'Request appointment' }).click();
     await p.getByText('Request sent. You will see here when it is confirmed.').waitFor();
-    await p.getByText('Your record is shared with Crown Studio. You can stop it any time in Share.').waitFor();
+    await p.getByText(/^Shared with Crown Studio for this visit: Hair\./).waitFor();
     await p.getByText('Waiting for approval').filter({ visible: true }).first().waitFor();
   });
   await shot(p, 'client-requested');

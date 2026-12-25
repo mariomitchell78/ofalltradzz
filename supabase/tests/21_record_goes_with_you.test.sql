@@ -86,7 +86,7 @@ select ok((select revoked_at is not null from public.share_grants where id = (se
 select tests.login((select id from ids where name = 'pro'));
 select throws_ok(format($$select * from public.provider_read_record(%L)$$, (select id from grants where name = 'g')), '42501', null, 'and the provider can no longer read it');
 select tests.login((select id from ids where name = 'ana'));
-select is((select count(*)::int from public.access_logs where action = 'revoke'), 1, 'the client''s log shows the share ended');
+select is((select count(*)::int from public.access_logs where action = 'revoke_visit_cancelled'), 1, 'the client''s log shows the share ended with the visit');
 
 select * from finish();
 rollback;

@@ -3,8 +3,9 @@ import type { HoursBlock } from '@ofalltradzz/schemas';
 import { useAuth } from './auth';
 import { bookingApi, type ClientStats, type ProfilePatch, type ServiceDraft } from './booking';
 
+// Shares made for a booking follow it, so moving or cancelling a visit changes grants too.
 const invalidateBooking = (qc: ReturnType<typeof useQueryClient>) => {
-  for (const k of ['appointments', 'slots', 'appointment-history', 'provider-clients', 'client-stats']) qc.invalidateQueries({ queryKey: [k] });
+  for (const k of ['appointments', 'slots', 'appointment-history', 'provider-clients', 'client-stats', 'grants', 'access-log']) qc.invalidateQueries({ queryKey: [k] });
 };
 
 export function useProviderProfile(providerId?: string) {

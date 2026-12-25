@@ -9,7 +9,7 @@ import { supabase } from './supabase';
  * Visit reminder details (studio address for booked clients, what to do before, "I'll be
  * there") and license submission for the verified badge.
  */
-export type VisitDetails = { addressLine: string | null; arrivalNote: string | null; prepNote: string | null; clientConfirmedAt: string | null; recordShared: boolean };
+export type VisitDetails = { addressLine: string | null; arrivalNote: string | null; prepNote: string | null; clientConfirmedAt: string | null };
 export type StudioDetails = { addressLine: string | null; arrivalNote: string | null };
 export type LicenseStatus = 'pending' | 'approved' | 'rejected';
 export type LicenseSubmission = { id: string; state: string; licenseType: string; licenseNumber: string; insured: boolean; status: LicenseStatus; staffNote: string | null; createdAt: string };
@@ -38,7 +38,7 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 const supabaseVisit: VisitApi = {
   async details(apptId) {
     const r = (check(await supabase.rpc('appointment_details', { p_appointment: apptId })) ?? [])[0];
-    return { addressLine: r?.address_line ?? null, arrivalNote: r?.arrival_note ?? null, prepNote: r?.prep_note ?? null, clientConfirmedAt: r?.client_confirmed_at ?? null, recordShared: !!r?.record_shared };
+    return { addressLine: r?.address_line ?? null, arrivalNote: r?.arrival_note ?? null, prepNote: r?.prep_note ?? null, clientConfirmedAt: r?.client_confirmed_at ?? null };
   },
   async confirm(_u, apptId) {
     check(await supabase.rpc('confirm_attendance', { p_appointment: apptId }));
@@ -76,7 +76,6 @@ const demoVisit: VisitApi = {
     const a = b?.appts?.find((x) => x.id === apptId);
     if (!a) throw new Error('not your appointment');
     const v = getV(d);
-    const grants = ((d.sharing as { grants?: { clientId: string; providerId: string; revokedAt: string | null; expiresAt: string | null }[] } | undefined)?.grants ?? []);
     // The address shows only once the booking is confirmed (Rio, 2026-12-13).
     const live = a.status === 'confirmed' && Date.parse(a.endsAt) > Date.now() - 86_400_000;
     return {
@@ -84,7 +83,6 @@ const demoVisit: VisitApi = {
       arrivalNote: v.studio[a.providerId]?.arrivalNote ?? null,
       prepNote: b?.services?.find((s) => s.id === a.serviceId)?.prepNote ?? null,
       clientConfirmedAt: v.confirmed[apptId] ?? null,
-      recordShared: grants.some((g) => g.clientId === a.clientId && g.providerId === a.providerId && !g.revokedAt && (!g.expiresAt || g.expiresAt > new Date().toISOString())),
     };
   },
   confirm(userId, apptId) {

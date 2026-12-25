@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View, type TextInputProps, type TextProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { fontFiles, useTheme } from './theme';
 
 type Variant = 'display' | 'title1' | 'title2' | 'title3' | 'body' | 'callout' | 'footnote' | 'caption' | 'overline';
@@ -98,6 +98,7 @@ export function SwitchRow({ label, detail, value, onValueChange, disabled = fals
   label: string; detail?: string; value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; bold?: boolean; labelLines?: number;
 }) {
   const t = useTheme();
+  const detailId = useId();
   return (
     <Pressable
       accessibilityRole="switch"
@@ -105,13 +106,15 @@ export function SwitchRow({ label, detail, value, onValueChange, disabled = fals
       accessibilityState={{ checked: value, disabled }}
       accessibilityLabel={label}
       accessibilityHint={detail}
+      // The web has no hint, and the label hides the text inside, so point at the detail.
+      {...(detail ? { 'aria-describedby': detailId } : null)}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, opacity: disabled ? 0.6 : 1 }}
     >
       <View style={{ flex: 1 }}>
         <Text variant="callout" numberOfLines={labelLines} style={bold ? { fontFamily: fontFiles.bold } : undefined}>{label}</Text>
-        {detail ? <Text variant="footnote" tone="secondary">{detail}</Text> : null}
+        {detail ? <Text nativeID={detailId} variant="footnote" tone="secondary">{detail}</Text> : null}
       </View>
       <View style={{ width: 51, height: 31, borderRadius: 16, padding: 3, borderWidth: value ? 0 : 1, borderColor: t.colors.border.control,
         backgroundColor: value ? t.colors.accent.fill : t.colors.surface[4], alignItems: value ? 'flex-end' : 'flex-start', justifyContent: 'center' }}>
