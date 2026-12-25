@@ -6,10 +6,9 @@ export const fileBytes = async (uri: string): Promise<ArrayBuffer> =>
   Platform.OS === 'web' ? (await fetch(uri)).arrayBuffer() : new File(uri).arrayBuffer();
 
 /**
- * Options for uploading a photo. Supabase's edge servers keep a copy of every file that is opened, for
- * an hour unless told otherwise, and an open link still works from that copy after the file is deleted.
- * So private photos are kept for 1 second, and portfolio photos, which are public, for a minute.
- * Not 0 or no-store: the edge ignores those and keeps the file anyway (measured 2026-12-25).
+ * How long a link to a private photo works. Supabase's edge servers may keep a copy of an opened file,
+ * and on the free plan an open link still works from that copy after the file is deleted. No upload
+ * setting prevents that reliably (measured 2026-12-25), but an expired link is always refused. So this
+ * is the longest a deleted photo can still be opened. Keep it short.
  */
-export const PRIVATE_PHOTO = { contentType: 'image/jpeg', upsert: false, cacheControl: '1' };
-export const PUBLIC_PHOTO = { contentType: 'image/jpeg', upsert: false, cacheControl: '60' };
+export const PHOTO_LINK_SECONDS = 300;

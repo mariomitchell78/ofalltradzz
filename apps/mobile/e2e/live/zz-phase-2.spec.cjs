@@ -62,30 +62,27 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
   };
 
   let theirs, links, othersRecord;
-  await step('photos added in the app are not kept by the storage cache', async () => {
+  await step('the app opens private photos only through links that last 5 minutes at most', async () => {
+    const life = (url) => { const t = JSON.parse(Buffer.from(new URL(url).searchParams.get('token').split('.')[1], 'base64url')); return t.exp - t.iat; };
+    const shown = (bucket) => p.waitForRequest((r) => r.url().includes(`/object/sign/${bucket}/`) && r.method() === 'GET', { timeout: 45_000 });
     await p.goto(`${appUrl}/journey`);
     await vis(p.getByRole('button', { name: 'Add progress' })).click();
     await vis(p.getByRole('button', { name: 'Photo library' })).click();
     await choose(p, 'Add Front photo');
     await p.getByRole('button', { name: 'Retake Front photo' }).waitFor();
     await p.getByLabel('Date').last().fill('12/01/2026');
-    await vis(p.getByRole('button', { name: 'Save', exact: true })).click();
-    const until = async (what, find) => { for (let i = 0; i < 30; i++) { const x = await find(); if (x) return x; await p.waitForTimeout(1000); } throw new Error(`${what} was not saved`); };
-    const progress = await until('the progress photo', async () => ok(await client.from('progress_photos').select('storage_path').eq('client_id', clientId))[0]?.storage_path);
+    const [progress] = await Promise.all([shown('progress-photos'), vis(p.getByRole('button', { name: 'Save', exact: true })).click()]);
     const conv = ok(await client.rpc('open_conversation', { p_other: providerId, p_as: 'client' }));
     await p.goto(`${appUrl}/thread/${conv}`);
-    await choose(p, 'Send a photo');
-    const message = await until('the message photo', async () => ok(await client.from('messages').select('photo_path').eq('conversation_id', conv).not('photo_path', 'is', null))[0]?.photo_path);
+    const [message] = await Promise.all([shown('message-photos'), choose(p, 'Send a photo')]);
     links = [];
-    for (const [bucket, x] of [['progress-photos', progress], ['message-photos', message]]) {
-      const url = ok(await client.storage.from(bucket).createSignedUrl(x, 3600)).signedUrl;
-      for (let i = 0; i < 3; i++) {
-        if (i) await p.waitForTimeout(2500); // they may be kept for 1 second
-        const s = await status(url);
-        if (!s.startsWith('200')) throw new Error(`${bucket} did not open before the deletion: ${s}`);
-        if (i && s.includes('HIT')) throw new Error(`${bucket} came from the cache: ${s}`);
-      }
-      links.push([bucket, url]);
+    for (const [bucket, r] of [['progress-photos', progress], ['message-photos', message]]) {
+      if (!(life(r.url()) <= 300)) throw new Error(`a ${bucket} link lasts ${life(r.url())} seconds`);
+      const path = decodeURIComponent(new URL(r.url()).pathname.split(`/object/sign/${bucket}/`)[1]);
+      const link = async (seconds) => ok(await client.storage.from(bucket).createSignedUrl(path, seconds)).signedUrl;
+      links.push({ bucket, brief: await link(60), until: Date.now() + 60_000, unopened: await link(3600) });
+      const { brief } = links.at(-1);
+      for (let i = 0; i < 2; i++) if (!(await status(brief)).startsWith('200')) throw new Error(`${bucket} did not open before the deletion`);
     }
   });
   await step('a client deletes their account in the app', async () => {
@@ -112,7 +109,12 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
     equal('their record', ok(await other.from('record_entries').select('id').eq('client_id', otherId)).length, othersRecord);
   });
   await step('links to the deleted photos stop working', async () => {
-    for (const [bucket, url] of links) await gone(`an opened link in ${bucket}`, url);
+    // An opened link may still work from Supabase's edge copy until it expires, so wait for that.
+    for (const { bucket, brief, until, unopened } of links) {
+      await gone(`a link nobody opened in ${bucket}`, unopened);
+      await p.waitForTimeout(Math.max(0, until + 3000 - Date.now()));
+      await gone(`an opened and expired link in ${bucket}`, brief);
+    }
   });
 
   await step('a provider deletes their account from Studio: business, portfolio and sign-in are gone', async () => {
@@ -136,9 +138,7 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
     equal('services', ok(await other.from('services').select('id').eq('provider_id', providerId)).length, 0);
     const left = await row(other, theirs.id);
     if (left && left.status !== 'cancelled') throw new Error(`the client's visit is still ${left.status}`);
-    // Public photos may stay in the cache for a minute.
-    let last = await status(seen);
-    for (let i = 0; i < 9 && last.startsWith('200'); i++) { await q.waitForTimeout(10_000); last = await status(seen); }
-    if (last.startsWith('200')) throw new Error(`the portfolio photo still opens after 90 seconds: ${last}`);
+    // A new address skips the edge copy, which the free plan keeps for a while: see P2-11 in defects.md.
+    await gone('the portfolio photo', `${seen}?fresh=${Date.now()}`);
   });
 };

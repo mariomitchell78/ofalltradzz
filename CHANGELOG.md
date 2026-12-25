@@ -8,7 +8,7 @@
 - A notification is sent once, even when two runs overlap. Failures are retried up to five times, a little later each time, and delivery receipts are checked.
 - Notifications no longer name the service. Signing out stops them on that phone.
 - Visit reminders come from the server, so a moved or cancelled visit no longer leaves an old reminder behind.
-- Private photos stay in the storage cache for 1 second instead of an hour, so an opened link stops when the photo is deleted. Portfolio photos, which are public, can stay for a minute.
+- Links to private photos last 5 minutes at most. Message and license photos had 10. An opened link can work for that long after the photo is deleted.
 - When a provider moves a visit, the client is asked whether the new time works, and the provider sees the answer. The visit stays booked meanwhile.
 - Launch checks (admin) shows stuck notifications, photos waiting to be removed and unfinished deletions.
 

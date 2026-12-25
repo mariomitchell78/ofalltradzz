@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
-import { fileBytes, PRIVATE_PHOTO } from './file-bytes';
+import { fileBytes, PHOTO_LINK_SECONDS } from './file-bytes';
 import { getR } from './reputation';
 import { supabase } from './supabase';
 
@@ -44,7 +44,7 @@ const supabaseBA: BAApi = {
     const people = check(await supabase.rpc('before_after_people', { p_ids: rows.map((r) => r.id) })) ?? [];
     const paths = rows.flatMap((r) => (r.status === 'pending' || r.status === 'approved' ? [r.before_path, r.after_path] : []));
     const urls = new Map<string, string>();
-    if (paths.length) for (const s of (await supabase.storage.from('before-after').createSignedUrls(paths, 300)).data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    if (paths.length) for (const s of (await supabase.storage.from('before-after').createSignedUrls(paths, PHOTO_LINK_SECONDS)).data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
     const published = new Set((check(await supabase.from('portfolio_items').select('request_id').eq('provider_id', userId).not('request_id', 'is', null)) ?? []).map((x) => x.request_id));
     return rows.map((r) => {
       const p = people.find((x) => x.id === r.id);
@@ -56,7 +56,7 @@ const supabaseBA: BAApi = {
     const before = `${providerId}/${stamp}-before.jpg`;
     const after = `${providerId}/${stamp}-after.jpg`;
     for (const [path, uri] of [[before, v.beforeUri], [after, v.afterUri]] as const) {
-      const up = await supabase.storage.from('before-after').upload(path, await fileBytes(uri), PRIVATE_PHOTO);
+      const up = await supabase.storage.from('before-after').upload(path, await fileBytes(uri), { contentType: 'image/jpeg', upsert: false, cacheControl: '300' });
       if (up.error) throw up.error;
     }
     check(await supabase.rpc('request_before_after', { p_client: v.clientId, p_before: before, p_after: after, p_caption: v.caption, p_appointment: v.appointmentId }));

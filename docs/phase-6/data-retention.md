@@ -38,7 +38,7 @@ Deletion is in the app: Privacy > Delete my account for clients, Studio > Delete
 
 ## Photos the client says no to
 
-When a client declines or withdraws a before-and-after pair, both photo files are deleted within the hour, including the provider's private originals. Links made earlier stop working then. (An open link otherwise lasts 5 minutes.) A photo on a public portfolio can stay in the storage cache for one more minute, and a browser may keep its own copy. **Needs approval:** the alternative is to let the provider keep the originals.
+When a client declines or withdraws a before-and-after pair, both photo files are deleted within the hour, including the provider's private originals. A link opened just before can work for up to 5 more minutes. After any deletion, the public address of a portfolio photo can keep working for up to about an hour on Supabase's free plan, and a minute on a paid plan. A browser may keep its own copy. **Needs approval:** the alternative is to let the provider keep the originals.
 
 ## Not covered yet
 
