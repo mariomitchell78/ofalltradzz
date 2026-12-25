@@ -12,6 +12,10 @@
 - Hours have a business time zone, chosen in Studio > Hours. A phone in another zone never changes it. Visit times show on the business clock, with your own time beside it when it differs. The web booking page names the zone.
 - Fixed: photos could not be uploaded from the browser build.
 
+### Staff dashboard permissions (2026-12-25)
+- OFT-008: the staff dashboard shows only the actions and pages your staff role may use. Verify, Suspend, Give free days, license decisions, flags and settings are for admins. Restricted pages and form submissions are refused on the server as well, and the database still decides.
+- Disposable synthetic reports, feedback, reviews and license requests for testing the dashboard, replaced on demand.
+
 ### Round 1 QA fixes: sharing consent (2026-12-25)
 - OFT-001: booking no longer shares your record unless you turn it on. The switch starts off, names the provider and the visit, and lists what it would share.
 - OFT-002: a visit now says whether your record is shared for that visit, and separately lists access the provider already had, where it came from and when it ends. "Stop sharing for this visit" is on the visit, and Book shows earlier access too.

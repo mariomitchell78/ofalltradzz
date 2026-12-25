@@ -52,6 +52,14 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 
 The same checks also run on the hosted test backend in `apps/mobile/e2e/live/sharing-consent.spec.cjs`.
 
+## QA admin dashboard (2026-12-25)
+
+| ID | Severity | What | Root cause | Regression tests |
+| --- | --- | --- | --- | --- |
+| OFT-008 | Medium | The QA support account saw working-looking Verify, Suspend and Give free days controls. Approve and Reject had the same problem, and so did real support staff, including flags and settings | The pages drew every control for any staff member and relied on the database to refuse. The refusal was not shown | `e2e/staff/roles.cjs`, live `admin.spec.cjs`, pgTAP 28 |
+
+The database refused these actions before the fix too, so no permission was exceeded.
+
 ## Round 2 (build d94a7c9), fixed 2026-12-25, waiting for independent validation
 
 OFT-001 to OFT-004 were independently validated as resolved on d94a7c9.

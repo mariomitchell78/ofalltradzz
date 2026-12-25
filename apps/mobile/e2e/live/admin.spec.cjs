@@ -51,8 +51,20 @@ module.exports = async ({ step, open, api, creds, totp, tag, context }) => {
     await p.goto(`${base}/moderation`);
     await p.getByText(`Report from ${tag}`).waitFor();
   });
-  await step('metrics are refused even by direct link', async () => {
-    await p.goto(`${base}/metrics`);
-    if (await p.getByText('Rebook rate').count()) throw new Error('metrics are showing');
+  // OFT-008. Every staff role is covered on a local stack by e2e/staff/roles.cjs.
+  await step('no page offers an action the role is refused', async () => {
+    for (const page of ['users', 'providers', 'licenses', 'moderation', 'reviews', 'feedback', '']) {
+      await p.goto(`${base}/${page}`);
+      await p.getByRole(page ? 'link' : 'heading', { name: page ? 'Back' : 'QA access' }).waitFor();
+      for (const name of ['Verify', 'Remove', 'Suspend', 'Restore', 'Give free days', 'Approve', 'Reject', 'Turn on', 'Turn off']) {
+        if (await p.getByRole('button', { name, exact: true }).count()) throw new Error(`/${page} shows ${name}`);
+      }
+    }
+  });
+  await step('restricted pages are refused by direct link', async () => {
+    for (const page of ['metrics', 'errors', 'preflight', 'metrics/', 'errors?days=30']) {
+      await p.goto(`${base}/${page}`);
+      await p.getByRole('heading', { name: 'Not available for your role' }).waitFor();
+    }
   });
 };

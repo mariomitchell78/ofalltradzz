@@ -3,6 +3,8 @@
  *
  *   node accounts.mjs qa            the five standing QA accounts (qa-accounts.yml, by hand).
  *                                   Gives them new passwords. Data they already have is kept.
+ *   node accounts.mjs admin-seed    fresh disposable reports, feedback, reviews and license requests for
+ *                                   testing the staff dashboard (supabase/qa/admin_seed.sql)
  *   node accounts.mjs e2e           throwaway accounts for one automated run (live-e2e.yml)
  *   node accounts.mjs e2e-cleanup   deletes that run's throwaway accounts and everything in them
  *
@@ -24,8 +26,8 @@ import { createClient } from '@supabase/supabase-js';
 const TEST_PROJECT = 'krrspwqgaodqeewmivgr';
 const { SUPABASE_ACCESS_TOKEN, PROJECT_REF, QA_CREDENTIALS_FILE, E2E_RUN_ID } = process.env;
 const mode = process.argv[2];
-if (!['qa', 'e2e', 'e2e-cleanup'].includes(mode)) throw new Error('usage: accounts.mjs qa|e2e|e2e-cleanup');
-const isE2e = mode !== 'qa';
+if (!['qa', 'admin-seed', 'e2e', 'e2e-cleanup'].includes(mode)) throw new Error('usage: accounts.mjs qa|admin-seed|e2e|e2e-cleanup');
+const isE2e = mode.startsWith('e2e');
 if (isE2e && !/^[0-9]{1,20}$/.test(E2E_RUN_ID ?? '')) throw new Error('E2E_RUN_ID must be a number');
 if (PROJECT_REF !== TEST_PROJECT) throw new Error('QA accounts belong on the test project only.');
 if (!SUPABASE_ACCESS_TOKEN || !QA_CREDENTIALS_FILE) throw new Error('SUPABASE_ACCESS_TOKEN and QA_CREDENTIALS_FILE are required.');
@@ -45,6 +47,12 @@ function runSql(sql) {
   } finally {
     rmSync(file, { force: true });
   }
+}
+
+if (mode === 'admin-seed') {
+  runSql(readFileSync(new URL('../../../../supabase/qa/admin_seed.sql', import.meta.url), 'utf8'));
+  console.log('ok   fresh data for testing the staff dashboard');
+  process.exit(0);
 }
 
 if (mode === 'e2e-cleanup') {

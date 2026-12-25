@@ -1,10 +1,19 @@
-# Creates the five synthetic QA accounts on the hosted TEST project, or gives them new
-# passwords. Data they already have is kept. Run it by hand. The passwords are printed
-# only in encrypted form. Guide: docs/qa-environment.md
+# Run by hand, on the hosted TEST project. Either:
+# - admin test data: a fresh set of disposable reports, feedback, reviews and license requests
+#   for testing the staff dashboard. Touches only the qa-seed-* accounts.
+# - new passwords: creates the five synthetic QA accounts, or gives them new passwords. Data
+#   they already have is kept. The passwords are printed only in encrypted form.
+# Guide: docs/qa-environment.md
 name: QA accounts (test project)
 
 on:
   workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [admin test data, new passwords]
+        default: admin test data
 
 permissions:
   contents: read
@@ -31,7 +40,14 @@ jobs:
         with:
           version: 3.6.0
       - run: pnpm install --frozen-lockfile
+      - name: Fresh admin test data
+        if: inputs.task == 'admin test data'
+        working-directory: apps/mobile
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: QA_CREDENTIALS_FILE="$RUNNER_TEMP/seed" node e2e/qa/accounts.mjs admin-seed
       - name: Create or reset the accounts
+        if: inputs.task == 'new passwords'
         working-directory: apps/mobile
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
