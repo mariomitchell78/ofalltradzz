@@ -1,17 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { formatServicePrice, formatServiceTime, recordSections, sectionIsFilled } from '@ofalltradzz/schemas';
+import { dayInZone, formatServicePrice, formatServiceTime, recordSections, sectionIsFilled, timeZoneLabel } from '@ofalltradzz/schemas';
 import { bookingErrorMessage } from '@/lib/booking';
-import { useBookingActions, useProviderProfile, useServices, useSlots } from '@/lib/use-booking';
+import { useBookingActions, useBusinessTimeZone, useProviderProfile, useServices, useSlots } from '@/lib/use-booking';
 import { useRecord } from '@/lib/use-record';
 import { providerAccess } from '@/lib/sharing';
 import { useClientGrants, useShareForBooking } from '@/lib/use-sharing';
 import { reportError } from '@/lib/errors';
 import { Banner, Button, SwitchRow, Text, TextField } from '@/ui/components';
 import { Card, Chip, Header, Overline } from '@/ui/record';
-import { addDays, DayStrip, formatDay, formatTime, sameDay, startOfDay } from '@/ui/booking';
+import { addDays, DayStrip, formatDay, formatTime, sameDay, zoneNote } from '@/ui/booking';
 import { EarlierAccess } from '@/ui/sharing';
 import { fontFiles, useTheme } from '@/ui/theme';
 
@@ -28,13 +28,17 @@ export default function Book() {
   const profile = useProviderProfile(provider);
   const services = useServices(provider);
   const service = (services.data ?? []).find((s) => s.id === serviceId);
-  const today = useMemo(() => startOfDay(new Date()), []);
+  // Days and times are the business's, wherever this phone is.
+  const { timeZone, ready } = useBusinessTimeZone(provider);
+  const today = useMemo(() => dayInZone(new Date(), timeZone), [timeZone]);
   const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDays(today, i)), [today]);
-  const slots = useSlots(serviceId, today, DAYS, reschedule);
-  const [day, setDay] = useState(today);
+  const slots = useSlots(ready ? serviceId : undefined, today, DAYS, reschedule);
+  const [picked, setDay] = useState<Date | null>(null);
+  const day = picked ?? today;
   const [pick, setPick] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const sending = useRef(false); // a second tap can land before the button shows it is busy
   const { request, reschedule: move } = useBookingActions();
   // Sharing is off until the client turns it on for this booking (Rio, 2026-12-25, OFT-001).
   const record = useRecord();
@@ -42,11 +46,13 @@ export default function Book() {
   const [shareRecord, setShareRecord] = useState(false);
   const shareForBooking = useShareForBooking();
   const { earlier } = providerAccess(useClientGrants().data ?? [], provider);
-  const daySlots = (slots.data ?? []).filter((s) => sameDay(new Date(s.start), day));
+  const daySlots = (slots.data ?? []).filter((s) => sameDay(dayInZone(s.start, timeZone), day));
   const firstOpen = (slots.data ?? [])[0];
+  const zone = zoneNote(daySlots[0]?.start ?? firstOpen?.start ?? new Date(), timeZone).trim();
 
   async function submit() {
-    if (!pick || !serviceId) return;
+    if (!pick || !serviceId || sending.current) return;
+    sending.current = true;
     setError(null);
     try {
       if (reschedule) {
@@ -61,6 +67,7 @@ export default function Book() {
         router.replace({ pathname: '/appointment/[id]', params: { id: a.id, as: 'client', fresh: '1' } });
       }
     } catch (e) {
+      sending.current = false;
       setError(bookingErrorMessage(e));
       setPick(null);
       slots.refetch();
@@ -79,16 +86,18 @@ export default function Book() {
           </Card>
         ) : null}
         <Overline>Day</Overline>
-        <DayStrip days={days} selected={day} onSelect={(d) => { setDay(d); setPick(null); }} marks={(d) => (slots.data ?? []).some((s) => sameDay(new Date(s.start), d))} />
+        <DayStrip days={days} selected={day} onSelect={(d) => { setDay(d); setPick(null); }} marks={(d) => (slots.data ?? []).some((s) => sameDay(dayInZone(s.start, timeZone), d))} />
         <Overline>Time on {formatDay(day)}</Overline>
-        {slots.isLoading ? <Text tone="secondary">Finding open times…</Text> : null}
-        {!slots.isLoading && daySlots.length === 0 ? (
+        {zone ? <Text variant="footnote" tone="secondary">Times are in {timeZoneLabel(timeZone)} time ({zone}), where {profile.data?.businessName ?? 'the provider'} works.</Text> : null}
+        {slots.isPending ? <Text tone="secondary">Finding open times…</Text> : null}
+        {slots.isError ? <Button label="We could not load open times. Try again" variant="secondary" onPress={() => void slots.refetch()} /> : null}
+        {slots.isSuccess && daySlots.length === 0 ? (
           <Text tone="secondary">
-            No open times this day.{firstOpen ? ` The next opening is ${formatDay(firstOpen.start)} at ${formatTime(firstOpen.start)}.` : ' There are no openings in the next two weeks.'}
+            No open times this day.{firstOpen ? ` The next opening is ${formatDay(firstOpen.start, timeZone)} at ${formatTime(firstOpen.start, timeZone)}.` : ' There are no openings in the next two weeks.'}
           </Text>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {daySlots.map((s) => <Chip key={s.start} label={formatTime(s.start)} selected={pick === s.start} onPress={() => setPick(s.start)} />)}
+          {daySlots.map((s) => <Chip key={s.start} label={formatTime(s.start, timeZone)} selected={pick === s.start} onPress={() => setPick(s.start)} />)}
         </View>
         {!reschedule ? <TextField label="Note for your provider (optional)" value={note} onChangeText={setNote} maxLength={500} multiline placeholder="Anything they should know before the visit" /> : null}
         <Overline>Cancellation policy</Overline>

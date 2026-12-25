@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { clocksDiffer, dayInZone, generateSlots, timeZoneAbbr, timeZoneLabel, zonedTime } from './index.js';
+import { clocksDiffer, dayInZone, generateSlots, timeZoneAbbr, timeZoneLabel, visitReminderTimes, zonedTime } from './index.js';
 
 const LA = 'America/Los_Angeles', NY = 'America/New_York';
 const own = process.env.TZ;
@@ -42,6 +42,14 @@ describe('business time zone', () => {
     // select ('2027-03-14 02:30'::timestamp at time zone 'America/Los_Angeles') and the 7 November 01:30 one
     expect(zonedTime(new Date(2027, 2, 14), 150, LA).toISOString()).toBe('2027-03-14T10:30:00.000Z');
     expect(zonedTime(new Date(2027, 10, 7), 90, LA).toISOString()).toBe('2027-11-07T09:30:00.000Z');
+  }));
+
+  it('reminds on the business clock, also the evening before a clock change', () => onEveryPhone(() => {
+    const at = (iso: string, now = '2027-01-01T00:00:00Z') => visitReminderTimes(new Date(iso), LA, new Date(now)).map((x) => `${x.kind} ${x.at.toISOString()}`);
+    expect(at('2027-01-12T17:00:00Z')).toEqual(['evening 2027-01-12T02:00:00.000Z', 'soon 2027-01-12T15:00:00.000Z']);
+    expect(at('2027-03-14T16:00:00Z')).toEqual(['evening 2027-03-14T02:00:00.000Z', 'soon 2027-03-14T14:00:00.000Z']);
+    expect(at('2027-01-12T17:00:00Z', '2027-01-12T03:00:00Z')).toEqual(['soon 2027-01-12T15:00:00.000Z']);
+    expect(at('2027-01-12T17:00:00Z', '2027-01-12T16:00:00Z')).toEqual([]);
   }));
 
   it('says when the viewer’s clock differs, and names the zone', () => {

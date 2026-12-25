@@ -1,18 +1,19 @@
-import { File } from 'expo-file-system';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
+import { fileBytes } from './file-bytes';
 import { getR } from './reputation';
 import { supabase } from './supabase';
 
 /**
  * Before and after with the client's OK (prototype "BeforeAfter"). The provider's photos stay
  * private until the client approves; only then can the provider add the pair to their public
- * portfolio. The client can withdraw at any time, which takes it off the portfolio.
+ * portfolio. The client can withdraw at any time, which takes it off the portfolio. The files
+ * never leave the private bucket.
  */
 export type BAStatus = 'pending' | 'approved' | 'declined' | 'withdrawn';
-export type BARequest = { id: string; providerId: string; clientId: string; providerName: string; clientName: string; beforeUri: string | null; afterUri: string | null; caption: string | null; status: BAStatus; createdAt: string; published: boolean };
+export type BARequest = { id: string; providerId: string; clientId: string; providerName: string; clientName: string; beforeUri: string | null; afterUri: string | null; caption: string | null; status: BAStatus; createdAt: string; published: boolean; beforePath?: string; afterPath?: string };
 
 type BAApi = {
   list(userId: string): Promise<BARequest[]>;
@@ -26,6 +27,7 @@ export function beforeAfterErrorMessage(e: unknown): string {
   if (m.includes('not_your_client')) return 'You can ask clients you have seen.';
   if (m.includes('too_many_pending')) return 'Wait for the client to answer your other requests.';
   if (m.includes('not_approved')) return 'The client has not approved this yet.';
+  if (m.includes('photo_already_used')) return 'Those photos were already used in a request. Take new ones.';
   if (m.includes('portfolio_full')) return 'Your portfolio is full. Remove a photo first.';
   return 'Something went wrong. Try again.';
 }
@@ -34,7 +36,6 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
   return r.data;
 }
 const uuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : demoId());
-const bytes = (uri: string) => new File(uri).arrayBuffer();
 
 const supabaseBA: BAApi = {
   async list(userId) {
@@ -47,7 +48,7 @@ const supabaseBA: BAApi = {
     const published = new Set((check(await supabase.from('portfolio_items').select('request_id').eq('provider_id', userId).not('request_id', 'is', null)) ?? []).map((x) => x.request_id));
     return rows.map((r) => {
       const p = people.find((x) => x.id === r.id);
-      return { id: r.id, providerId: r.provider_id, clientId: r.client_id, providerName: p?.provider_name ?? 'Provider', clientName: p?.client_name ?? 'Client', beforeUri: urls.get(r.before_path) ?? null, afterUri: urls.get(r.after_path) ?? null, caption: r.caption, status: r.status, createdAt: r.created_at, published: published.has(r.id) };
+      return { id: r.id, providerId: r.provider_id, clientId: r.client_id, providerName: p?.provider_name ?? 'Provider', clientName: p?.client_name ?? 'Client', beforeUri: urls.get(r.before_path) ?? null, afterUri: urls.get(r.after_path) ?? null, caption: r.caption, status: r.status, createdAt: r.created_at, published: published.has(r.id), beforePath: r.before_path, afterPath: r.after_path };
     });
   },
   async request(providerId, v) {
@@ -55,7 +56,7 @@ const supabaseBA: BAApi = {
     const before = `${providerId}/${stamp}-before.jpg`;
     const after = `${providerId}/${stamp}-after.jpg`;
     for (const [path, uri] of [[before, v.beforeUri], [after, v.afterUri]] as const) {
-      const up = await supabase.storage.from('before-after').upload(path, await bytes(uri), { contentType: 'image/jpeg', upsert: false });
+      const up = await supabase.storage.from('before-after').upload(path, await fileBytes(uri), { contentType: 'image/jpeg', upsert: false, cacheControl: '300' });
       if (up.error) throw up.error;
     }
     check(await supabase.rpc('request_before_after', { p_client: v.clientId, p_before: before, p_after: after, p_caption: v.caption, p_appointment: v.appointmentId }));
@@ -64,17 +65,9 @@ const supabaseBA: BAApi = {
     check(await supabase.rpc('decide_before_after', { p_id: id, p_approve: approve }));
   },
   async publish(providerId, r) {
-    if (!r.beforeUri || !r.afterUri) throw new Error('not_approved');
-    const id = uuid();
-    const after = `${providerId}/${id}.jpg`;
-    const before = `${providerId}/${id}-before.jpg`;
-    for (const [path, url] of [[after, r.afterUri], [before, r.beforeUri]] as const) {
-      const body = await (await fetch(url)).arrayBuffer();
-      const up = await supabase.storage.from('portfolio').upload(path, body, { contentType: 'image/jpeg', upsert: false });
-      if (up.error) throw up.error;
-    }
-    const ins = await supabase.from('portfolio_items').insert({ id, provider_id: providerId, storage_path: after, before_path: before, request_id: r.id, caption: r.caption, consent_confirmed: true });
-    if (ins.error) { await supabase.storage.from('portfolio').remove([after, before]); throw ins.error; }
+    if (!r.beforePath || !r.afterPath) throw new Error('not_approved');
+    // Nothing is copied. The item points at the private files, and storage opens them only while it exists.
+    check(await supabase.from('portfolio_items').insert({ provider_id: providerId, storage_path: r.afterPath, before_path: r.beforePath, request_id: r.id, caption: r.caption, consent_confirmed: true }));
   },
 };
 

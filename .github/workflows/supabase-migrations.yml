@@ -79,6 +79,13 @@ jobs:
           supabase db push --remote --dry-run --debug 2>&1 | grep -viE "token|password|authorization|bearer|postgres(ql)?://|apikey|secret" | tee dry-run.txt
           { echo '### Pending migrations (dry run)'; echo '```'; cat dry-run.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # Counts only, so nothing private reaches this public log. Every number should be 0 after applying.
+      - name: Privacy counts before
+        if: steps.token.outputs.present == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase db query --remote="$PROJECT_REF" --yes --agent no --file supabase/checks/privacy.sql | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Apply migrations
         if: steps.token.outputs.present == 'true' && github.event_name == 'workflow_dispatch' && inputs.apply
         env:
@@ -91,3 +98,10 @@ jobs:
           else
             supabase db push --remote --yes
           fi
+
+      # Counts only, so nothing private reaches this public log. Every number should be 0 after applying.
+      - name: Privacy counts after applying
+        if: steps.token.outputs.present == 'true' && github.event_name == 'workflow_dispatch' && inputs.apply
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase db query --remote="$PROJECT_REF" --yes --agent no --file supabase/checks/privacy.sql | tee -a "$GITHUB_STEP_SUMMARY"

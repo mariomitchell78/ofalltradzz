@@ -3,12 +3,15 @@ import { Platform } from 'react-native';
 import type { RecordSectionKey } from '@ofalltradzz/schemas';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
+import { fileBytes } from './file-bytes';
 import { supabase } from './supabase';
 
 /**
  * Reviews, ratings and portfolio photos. Only a client with a completed visit can review it,
  * once per visit, within 90 days. The public sees the reviewer's first name only.
  * Portfolio photos are public, and the provider confirms the client agreed before posting.
+ * Before-and-after pairs are different: they stay in the private bucket and are shown through
+ * links that last PAIR_LINK_SECONDS, so nothing is left behind when the client withdraws.
  */
 export const REVIEW_TAGS = [
   { key: 'read_record', label: 'Read my record' },
@@ -37,6 +40,7 @@ export type ReputationApi = {
 };
 
 export const PORTFOLIO_MAX = 30;
+export const PAIR_LINK_SECONDS = 300;
 export const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'A client';
 
 export function reputationErrorMessage(e: unknown): string {
@@ -81,13 +85,20 @@ const supabaseRep: ReputationApi = {
   async portfolio(ids) {
     if (!ids.length) return [];
     const rows = check(await supabase.from('portfolio_items').select('*').in('provider_id', ids).order('created_at', { ascending: false })) ?? [];
-    return rows.map((r) => ({ id: r.id, providerId: r.provider_id, uri: supabase.storage.from('portfolio').getPublicUrl(r.storage_path).data.publicUrl, caption: r.caption, category: r.category, createdAt: r.created_at,
-      beforeUri: r.before_path ? supabase.storage.from('portfolio').getPublicUrl(r.before_path).data.publicUrl : null, requestId: r.request_id }));
+    const pairPaths = rows.flatMap((r) => (r.before_path ? [r.storage_path, r.before_path] : []));
+    const links = new Map<string, string>();
+    if (pairPaths.length) for (const s of (await supabase.storage.from('before-after').createSignedUrls(pairPaths, PAIR_LINK_SECONDS)).data ?? []) if (s.path && s.signedUrl) links.set(s.path, s.signedUrl);
+    return rows.flatMap((r): PortfolioItem[] => {
+      const item = { id: r.id, providerId: r.provider_id, caption: r.caption, category: r.category, createdAt: r.created_at, requestId: r.request_id };
+      if (!r.before_path) return [{ ...item, uri: supabase.storage.from('portfolio').getPublicUrl(r.storage_path).data.publicUrl, beforeUri: null }];
+      const uri = links.get(r.storage_path), beforeUri = links.get(r.before_path);
+      return uri && beforeUri ? [{ ...item, uri, beforeUri }] : [];
+    });
   },
   async addPhoto(userId, localUri, caption, category) {
     const id = uuid();
     const path = `${userId}/${id}.jpg`;
-    const body = await new File(localUri).arrayBuffer();
+    const body = await fileBytes(localUri);
     const up = await supabase.storage.from('portfolio').upload(path, body, { contentType: 'image/jpeg', upsert: false });
     if (up.error) throw up.error;
     const ins = await supabase.from('portfolio_items').insert({ id, provider_id: userId, storage_path: path, caption, category, consent_confirmed: true });
@@ -97,9 +108,14 @@ const supabaseRep: ReputationApi = {
     }
   },
   async removePhoto(userId, id) {
-    const row = check(await supabase.from('portfolio_items').select('storage_path, before_path').eq('id', id).eq('provider_id', userId).maybeSingle());
+    const row = check(await supabase.from('portfolio_items').select('storage_path, request_id').eq('id', id).eq('provider_id', userId).maybeSingle());
+    // The public file goes first: if that fails the photo stays listed, so it can be removed again.
+    // A pair has no public file; its private originals stay with the request.
+    if (row && !row.request_id) {
+      const gone = await supabase.storage.from('portfolio').remove([row.storage_path]);
+      if (gone.error) throw gone.error;
+    }
     check(await supabase.from('portfolio_items').delete().eq('id', id).eq('provider_id', userId));
-    if (row) await supabase.storage.from('portfolio').remove([row.storage_path, ...(row.before_path ? [row.before_path] : [])]);
   },
 };
 

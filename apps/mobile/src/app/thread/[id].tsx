@@ -6,10 +6,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { preparePhoto } from '@/lib/journey';
 import { messagingErrorMessage, type Message, type ReportReason } from '@/lib/messaging';
 import { useAppointments } from '@/lib/use-booking';
-import { useBlockActions, useBlocks, useConversations, useMarkRead, useMessages, useSendMessage } from '@/lib/use-messaging';
-import { Banner, Button, Text, TextField } from '@/ui/components';
+import { useBlockActions, useBlocks, useConversation, useMarkRead, useMessages, useSendMessage } from '@/lib/use-messaging';
+import { Banner, Button, EmptyState, Loading, Text, TextField } from '@/ui/components';
 import { Card, Chip, Header } from '@/ui/record';
-import { formatDay, formatTime } from '@/ui/booking';
+import { formatDay, formatTime, zoneNote } from '@/ui/booking';
 import { fontFiles, useTheme } from '@/ui/theme';
 
 const reasons: { key: ReportReason; label: string }[] = [
@@ -25,10 +25,11 @@ export default function Thread() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const convs = useConversations();
-  const conv = (convs.data ?? []).find((c) => c.id === id);
-  const msgs = useMessages(id);
-  const send = useSendMessage(id);
+  // Membership comes first. Messages, sending, photos and reports all wait for it.
+  const found = useConversation(id);
+  const conv = found.data ?? undefined;
+  const msgs = useMessages(conv?.id);
+  const send = useSendMessage(conv?.id);
   const markRead = useMarkRead();
   const blocks = useBlocks();
   const { block, unblock, report } = useBlockActions();
@@ -45,9 +46,23 @@ export default function Thread() {
   const lastFromThem = [...(msgs.data ?? [])].reverse().find((m) => !m.mine);
 
   useEffect(() => {
-    if (id && count) markRead.mutate(id);
+    if (conv && count) markRead.mutate(conv.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, count]);
+  }, [conv?.id, count]);
+
+  if (!conv) {
+    if (found.isPending) return <Loading />;
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen, padding: 20 }}>
+        <Header title="Messages" />
+        {found.isError ? (
+          <EmptyState title="We could not load this conversation" body="Check your connection and try again." action={{ label: 'Try again', onPress: () => void found.refetch() }} />
+        ) : (
+          <EmptyState title="This conversation isn't available" body="You can only open conversations you are part of. It may have been removed, or it belongs to another account." action={{ label: 'Go to home', onPress: () => router.replace('/') }} />
+        )}
+      </SafeAreaView>
+    );
+  }
 
   async function onSend(photoUri?: string) {
     setError(null);
@@ -86,8 +101,8 @@ export default function Thread() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ padding: 20, paddingBottom: 10, gap: 10 }}>
-          <Header title={conv?.otherName ?? 'Messages'} right={<Pressable accessibilityRole="button" accessibilityLabel="Conversation options" onPress={() => setMenu(menu === 'closed' ? 'open' : 'closed')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Text variant="title2">⋯</Text></Pressable>} />
-          {menu === 'open' && conv ? (
+          <Header title={conv.otherName} right={<Pressable accessibilityRole="button" accessibilityLabel="Conversation options" onPress={() => setMenu(menu === 'closed' ? 'open' : 'closed')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Text variant="title2">⋯</Text></Pressable>} />
+          {menu === 'open' ? (
             <Card>
               <View style={{ gap: 10 }}>
                 <Button label={iBlocked ? `Unblock ${conv.otherName}` : `Block ${conv.otherName}`} variant="secondary" onPress={async () => { await (iBlocked ? unblock : block).mutateAsync(conv.otherId); setMenu('closed'); setNotice(iBlocked ? 'Unblocked.' : `${conv.otherName} can no longer message you or book with you.`); }} />
@@ -107,17 +122,18 @@ export default function Thread() {
             </Card>
           ) : null}
           {notice ? <Banner tone="info">{notice}</Banner> : null}
-          {conv?.blocked ? <Banner tone="warning">Messaging is turned off between you.</Banner> : null}
+          {conv.blocked ? <Banner tone="warning">Messaging is turned off between you.</Banner> : null}
         </View>
         <ScrollView ref={scroll} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 8 }}>
-          {count === 0 && !msgs.isLoading ? <Text tone="secondary" style={{ textAlign: 'center', marginTop: 20 }}>Say hello. Messages are private to the two of you. Your beauty record is never shared through messages.</Text> : null}
+          {msgs.isError && !msgs.data ? <Button label="We could not load messages. Try again" variant="secondary" onPress={() => void msgs.refetch()} /> : null}
+          {count === 0 && msgs.isSuccess ? <Text tone="secondary" style={{ textAlign: 'center', marginTop: 20 }}>Say hello. Messages are private to the two of you. Your beauty record is never shared through messages.</Text> : null}
           {(msgs.data ?? []).map((m) => (
             <Bubble key={m.id} m={m} appt={m.appointmentId ? (appts.data ?? []).find((a) => a.id === m.appointmentId) : undefined}
-              onOpenAppt={() => m.appointmentId && router.push({ pathname: '/appointment/[id]', params: { id: m.appointmentId, as: conv?.mySide ?? 'client' } })} />
+              onOpenAppt={() => m.appointmentId && router.push({ pathname: '/appointment/[id]', params: { id: m.appointmentId, as: conv.mySide } })} />
           ))}
         </ScrollView>
         {error ? <View style={{ paddingHorizontal: 20 }}><Banner tone="danger">{error}</Banner></View> : null}
-        {!conv?.blocked ? (
+        {!conv.blocked ? (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: t.colors.border.default }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Send a photo" onPress={pickPhoto} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surface[3] }}>
               <Text variant="title3">＋</Text>
@@ -143,7 +159,7 @@ export default function Thread() {
   );
 }
 
-function Bubble({ m, appt, onOpenAppt }: { m: Message; appt?: { serviceName: string; startsAt: string }; onOpenAppt: () => void }) {
+function Bubble({ m, appt, onOpenAppt }: { m: Message; appt?: { serviceName: string; startsAt: string; timezone: string }; onOpenAppt: () => void }) {
   const t = useTheme();
   const bg = m.mine ? t.colors.accent.fill : t.colors.surface[2];
   const fg = m.mine ? t.colors.accent.onFill : t.colors.text.primary;
@@ -152,7 +168,7 @@ function Bubble({ m, appt, onOpenAppt }: { m: Message; appt?: { serviceName: str
       {m.kind === 'appointment' ? (
         <Pressable accessibilityRole="button" onPress={onOpenAppt} style={{ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: t.colors.accent.fill, backgroundColor: t.colors.surface[2] }}>
           <Text variant="footnote" tone="secondary">Appointment</Text>
-          <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{appt ? `${appt.serviceName}, ${formatDay(appt.startsAt)} at ${formatTime(appt.startsAt)}` : 'View appointment'}</Text>
+          <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{appt ? `${appt.serviceName}, ${formatDay(appt.startsAt, appt.timezone)} at ${formatTime(appt.startsAt, appt.timezone)}${zoneNote(appt.startsAt, appt.timezone)}` : 'View appointment'}</Text>
         </Pressable>
       ) : null}
       {m.kind === 'photo' && m.photoUrl ? <Image accessibilityLabel="Photo" source={{ uri: m.photoUrl }} style={{ width: 220, height: 220, borderRadius: 16 }} /> : null}

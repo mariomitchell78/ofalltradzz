@@ -62,3 +62,13 @@ export const clocksDiffer = (at: Date | string, a: string, b: string) => wallClo
 export function timeZoneAbbr(at: Date | string, timeZone: string): string {
   return new Date(at).toLocaleTimeString('en-US', { timeZone, timeZoneName: 'short' }).split(' ').at(-1)!;
 }
+
+/**
+ * When to remind someone about a visit: 6 PM the evening before, and two hours before. Both follow
+ * the business clock, because that is the time the reminder names. Moments already past are left out.
+ */
+export function visitReminderTimes(startsAt: Date, timeZone: string, now = new Date()): { kind: 'evening' | 'soon'; at: Date }[] {
+  const day = dayInZone(startsAt, timeZone);
+  const eve = zonedTime(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1), 18 * 60, timeZone);
+  return [{ kind: 'evening' as const, at: eve }, { kind: 'soon' as const, at: new Date(startsAt.getTime() - 2 * 3_600_000) }].filter((x) => x.at > now);
+}

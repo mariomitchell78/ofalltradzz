@@ -72,13 +72,14 @@ export function Banner({ tone = 'info', children }: { tone?: 'info' | 'warning' 
   );
 }
 
-export function EmptyState({ title, body }: { title: string; body: string }) {
+export function EmptyState({ title, body, action }: { title: string; body: string; action?: { label: string; onPress: () => void } }) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: t.space[2], padding: t.space[6] }}>
       <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: t.colors.accent.tint, marginBottom: t.space[2] }} />
       <Text variant="title2" style={{ textAlign: 'center' }}>{title}</Text>
       <Text tone="secondary" style={{ textAlign: 'center' }}>{body}</Text>
+      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
     </View>
   );
 }

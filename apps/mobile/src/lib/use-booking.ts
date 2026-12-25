@@ -1,17 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { HoursBlock } from '@ofalltradzz/schemas';
+import { deviceTimeZone, type HoursBlock } from '@ofalltradzz/schemas';
 import { useAuth } from './auth';
 import { bookingApi, type ClientStats, type ProfilePatch, type ServiceDraft } from './booking';
 
 // Shares made for a booking follow it, so moving or cancelling a visit changes grants too.
 const invalidateBooking = (qc: ReturnType<typeof useQueryClient>) => {
-  for (const k of ['appointments', 'slots', 'appointment-history', 'provider-clients', 'client-stats', 'grants', 'access-log']) qc.invalidateQueries({ queryKey: [k] });
+  for (const k of ['appointments', 'appointment', 'slots', 'appointment-history', 'provider-clients', 'client-stats', 'grants', 'access-log']) qc.invalidateQueries({ queryKey: [k] });
 };
 
 export function useProviderProfile(providerId?: string) {
   const { user } = useAuth();
   const id = providerId ?? user?.id;
   return useQuery({ queryKey: ['provider-profile', id], enabled: !!id, queryFn: () => bookingApi.getProfile(id!) });
+}
+/** The time zone a business works in. Until the profile loads, this phone's own. */
+export function useBusinessTimeZone(providerId?: string) {
+  const profile = useProviderProfile(providerId);
+  return { timeZone: profile.data?.timezone ?? deviceTimeZone(), ready: !profile.isPending };
 }
 export function useSaveProfile() {
   const { user } = useAuth();
@@ -40,7 +45,7 @@ export function useHours() {
 export function useSetHours() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  return useMutation({ mutationFn: (b: HoursBlock[]) => bookingApi.setHours(user!.id, b), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hours'] }); qc.invalidateQueries({ queryKey: ['slots'] }); } });
+  return useMutation({ mutationFn: (v: { blocks: HoursBlock[]; timezone: string }) => bookingApi.setHours(user!.id, v.blocks, v.timezone), onSuccess: () => { for (const k of ['provider-profile', 'appointments', 'appointment']) qc.invalidateQueries({ queryKey: [k] }); qc.invalidateQueries({ queryKey: ['hours'] }); qc.invalidateQueries({ queryKey: ['slots'] }); } });
 }
 export function useTimeOff() {
   const { user } = useAuth();
@@ -66,6 +71,11 @@ export function useDirectory() {
 export function useAppointments(as: 'client' | 'provider') {
   const { user } = useAuth();
   return useQuery({ queryKey: ['appointments', as, user?.id], enabled: !!user, queryFn: () => bookingApi.list(user!.id, as) });
+}
+/** One visit, read by its id. Always checked again on opening, and every 30 seconds while open, so its status is current. */
+export function useAppointment(id: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({ queryKey: ['appointment', id, user?.id], enabled: !!user && !!id, refetchOnMount: 'always', refetchInterval: 30_000, queryFn: () => bookingApi.get(user!.id, id!) });
 }
 export function useClientStats() {
   const { user } = useAuth();

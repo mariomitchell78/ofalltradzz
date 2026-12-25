@@ -9,7 +9,7 @@ type AuthorRole = 'client' | 'provider';
 type EntrySource = 'client' | 'provider' | 'import';
 type EntryKind = 'profile' | 'note';
 type ShareDuration = 'visit' | '30d' | 'until_revoked';
-type AccessAction = 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke' | 'revoke_visit_cancelled' | 'revoke_visit_declined';
+type AccessAction = 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke' | 'revoke_visit_cancelled' | 'revoke_visit_declined' | 'revoke_replaced';
 type PhotoAngle = 'front' | 'back' | 'left' | 'right';
 type InviteKind = 'claim' | 'stylist';
 type ReportReason = 'spam' | 'harassment' | 'inappropriate' | 'safety' | 'other';
@@ -68,7 +68,7 @@ export type Database = {
       reviews: Table<{ id: string; appointment_id: string; provider_id: string; client_id: string; rating: number; body: string | null; tags: string[]; reply: string | null; replied_at: Timestamp | null; hidden_at: Timestamp | null; hidden_reason: string | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
       portfolio_items: Table<
         { id: string; provider_id: string; storage_path: string; caption: string | null; category: RecordSectionKey | null; consent_confirmed: boolean; before_path: string | null; request_id: string | null; created_at: Timestamp },
-        { id: string; provider_id: string; storage_path: string; caption?: string | null; category?: RecordSectionKey | null; consent_confirmed: boolean; before_path?: string | null; request_id?: string | null },
+        { id?: string; provider_id: string; storage_path: string; caption?: string | null; category?: RecordSectionKey | null; consent_confirmed: boolean; before_path?: string | null; request_id?: string | null },
         { caption?: string | null; category?: RecordSectionKey | null }
       >;
       license_submissions: Table<{ id: string; provider_id: string; state: string; license_type: string; license_number: string; photo_path: string | null; insured: boolean; status: 'pending' | 'approved' | 'rejected'; staff_note: string | null; reviewed_by: string | null; reviewed_at: Timestamp | null; created_at: Timestamp }, never, never>;
@@ -154,7 +154,7 @@ export type Database = {
       cancel_booking: { Args: { p_id: string; p_reason?: string | null }; Returns: AppointmentRow };
       reschedule_booking: { Args: { p_id: string; p_starts_at: Timestamp }; Returns: AppointmentRow };
       finish_booking: { Args: { p_id: string; p_status: AppointmentStatus }; Returns: AppointmentRow };
-      appointment_people: { Args: { p_ids: string[] }; Returns: { appointment_id: string; provider_name: string; client_name: string }[] };
+      appointment_people: { Args: { p_ids: string[] }; Returns: { appointment_id: string; provider_name: string; client_name: string; provider_timezone: string }[] };
       open_conversation: { Args: { p_other: string; p_as: string }; Returns: string };
       send_message: { Args: { p_conversation: string; p_body?: string | null; p_kind?: string; p_appointment?: string | null; p_photo_path?: string | null }; Returns: Database['public']['Tables']['messages']['Row'] };
       mark_conversation_read: { Args: { p_conversation: string }; Returns: undefined };

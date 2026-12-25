@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { formatDuration } from '@ofalltradzz/schemas';
+import { dayInZone, formatDuration, zonedTime } from '@ofalltradzz/schemas';
 import { bookingErrorMessage } from '@/lib/booking';
-import { useBookingActions, useServices, useSlots } from '@/lib/use-booking';
+import { useBookingActions, useBusinessTimeZone, useServices, useSlots } from '@/lib/use-booking';
 import { useProviderClients } from '@/lib/use-invites';
 import { Banner, Button, Text, TextField } from '@/ui/components';
 import { Chip, Header, Overline } from '@/ui/record';
-import { addDays, DayStrip, formatDay, formatTime, sameDay, startOfDay } from '@/ui/booking';
+import { addDays, DayStrip, formatDay, formatTime, sameDay, zoneNote } from '@/ui/booking';
 import { useTheme } from '@/ui/theme';
 
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -19,7 +19,8 @@ export default function NewAppointment() {
   const router = useRouter();
   const clients = useProviderClients();
   const services = useServices();
-  const today = useMemo(() => startOfDay(new Date()), []);
+  const { timeZone, ready } = useBusinessTimeZone();
+  const today = useMemo(() => dayInZone(new Date(), timeZone), [timeZone]);
   const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(today, i)), [today]);
   const params = useLocalSearchParams<{ pc?: string; date?: string }>();
   const initialDay = useMemo(() => {
@@ -30,14 +31,16 @@ export default function NewAppointment() {
   }, [params.date, days, today]);
   const [clientId, setClientId] = useState<string | null>(params.pc ?? null);
   const [serviceId, setServiceId] = useState<string | null>(null);
-  const [day, setDay] = useState(initialDay);
+  const [picked, setDay] = useState<Date | null>(null);
+  const day = picked ?? initialDay;
+  const sending = useRef(false);
   const [pick, setPick] = useState<string | null>(null);
   const [custom, setCustom] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const slots = useSlots(serviceId ?? undefined, today, 21);
+  const slots = useSlots(ready && serviceId ? serviceId : undefined, today, 21);
   const { providerBook } = useBookingActions();
-  const daySlots = (slots.data ?? []).filter((s) => sameDay(new Date(s.start), day));
+  const daySlots = (slots.data ?? []).filter((s) => sameDay(dayInZone(s.start, timeZone), day));
 
   async function submit() {
     setError(null);
@@ -46,13 +49,16 @@ export default function NewAppointment() {
     if (custom) {
       if (!hhmm.test(custom)) return setError('Enter the time as HH:MM, like 14:30.');
       const [h, m] = custom.split(':').map(Number) as [number, number];
-      startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).toISOString();
+      startsAt = zonedTime(day, h * 60 + m, timeZone).toISOString();
     }
     if (!startsAt) return setError('Pick a time.');
+    if (sending.current) return;
+    sending.current = true;
     try {
       const a = await providerBook.mutateAsync({ providerClientId: clientId, serviceId, startsAt, note: note.trim() || null });
       router.replace({ pathname: '/appointment/[id]', params: { id: a.id, as: 'provider' } });
     } catch (e) {
+      sending.current = false;
       setError(bookingErrorMessage(e));
     }
   }
@@ -73,10 +79,10 @@ export default function NewAppointment() {
         </View>
         <Overline>Day</Overline>
         <DayStrip days={days} selected={day} onSelect={(d) => { setDay(d); setPick(null); }} />
-        <Overline>Time on {formatDay(day)}</Overline>
+        <Overline>Time on {formatDay(day)}{zoneNote(zonedTime(day, 12 * 60, timeZone), timeZone)}</Overline>
         {serviceId && daySlots.length === 0 ? <Text tone="secondary">No open times inside your hours. Enter a time below.</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {daySlots.map((s) => <Chip key={s.start} label={formatTime(s.start)} selected={pick === s.start && !custom} onPress={() => { setPick(s.start); setCustom(''); }} />)}
+          {daySlots.map((s) => <Chip key={s.start} label={formatTime(s.start, timeZone)} selected={pick === s.start && !custom} onPress={() => { setPick(s.start); setCustom(''); }} />)}
         </View>
         <TextField label="Or another time (HH:MM)" value={custom} onChangeText={setCustom} maxLength={5} placeholder="14:30" />
         <TextField label="Note (optional)" value={note} onChangeText={setNote} maxLength={500} />
