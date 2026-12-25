@@ -20,6 +20,7 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   let failed = 0, apiCalls = 0;
+  const files = new Map();
   for (const spec of specs) {
     const errors = [], contexts = [], lost = [];
     let current;
@@ -36,6 +37,18 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
       async context(opts = {}) {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', timezoneId: 'America/Los_Angeles', ...opts });
         contexts.push(ctx);
+        // Files with a hash in their name never change, so contexts share one copy, like one browser's
+        // cache would. Without this the run asks for them dozens of times and the host refuses some.
+        await ctx.route(/\/(_expo\/static|assets)\/.*[.-][0-9a-f]{32}\.\w+$/, async (route) => {
+          const name = new URL(route.request().url()).pathname;
+          if (files.has(name)) return route.fulfill(files.get(name));
+          try {
+            const res = await route.fetch();
+            const file = { status: res.status(), contentType: res.headers()['content-type'], body: await res.body() };
+            if (res.status() === 200) files.set(name, file);
+            await route.fulfill(file);
+          } catch { await route.abort().catch(() => undefined); }
+        });
         return ctx;
       },
       async open(url = `${appUrl}/sign-in`, ctx) {

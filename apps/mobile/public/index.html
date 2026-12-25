@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <script>
+      // If the host refuses one of the app's own scripts (HTTP 429), the page would stay blank.
+      // Reload it after a pause, a few times at most. Screens opened later: src/lib/screen-loader.ts.
+      (function () {
+        var KEY = 'oft-reloads', waits = [2000, 4000, 8000];
+        var tries = 0, planned = false;
+        try { tries = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return; }
+        addEventListener('error', function (event) {
+          var el = event.target;
+          if (planned || !el || el.tagName !== 'SCRIPT' || !el.defer || !el.hasAttribute('src') || tries >= waits.length) return;
+          planned = true;
+          sessionStorage.setItem(KEY, String(tries + 1));
+          setTimeout(function () { location.reload(); }, waits[tries]);
+        }, true);
+        addEventListener('load', function () { if (!planned) sessionStorage.removeItem(KEY); });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  </body>
+</html>
