@@ -33,6 +33,14 @@ const { chromium } = require('playwright');
     await p.getByText('Home', { exact: true }).last().waitFor();
   });
 
+  await step('the app opens in the system font when its own fonts cannot be fetched', async () => {
+    const other = await (await b.newContext()).newPage();
+    await other.route('**/*.ttf', (r) => r.abort());
+    await other.goto('http://localhost:8123/sign-in');
+    await other.getByText('Welcome back').waitFor();
+    await other.close();
+  });
+
   console.log('errors', JSON.stringify(errors));
   await b.close();
   if (errors.length) process.exit(1);
