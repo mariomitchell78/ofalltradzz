@@ -11,7 +11,7 @@ import { Card, Header, Overline } from '@/ui/record';
 import { formatDay, formatTime, StatusTag, zoneNote } from '@/ui/booking';
 import { fontFiles, useTheme } from '@/ui/theme';
 import { shareAppointmentToCalendar } from '@/lib/calendar-file';
-import { scheduleAppointmentReminders } from '@/lib/reminders';
+import { turnOnVisitReminders } from '@/lib/reminders';
 import { messagingErrorMessage } from '@/lib/messaging';
 import { useOpenConversation } from '@/lib/use-messaging';
 import { RebookCard } from '@/ui/rebook';
@@ -97,7 +97,18 @@ export default function AppointmentScreen() {
         </Card>
         {msg && (!msg.status || msg.status === a.status) ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
         {as === 'provider' && upcoming && details.data?.clientConfirmedAt ? <Banner tone="success">{a.clientName} confirmed they're coming.</Banner> : null}
-        {as === 'client' && upcoming && a.status === 'confirmed' ? (
+        {as === 'client' && upcoming && a.status === 'confirmed' && a.movedFrom ? (
+          <Card>
+            <View style={{ gap: 10 }}>
+              <Overline>New time</Overline>
+              <Text accessibilityLiveRegion="polite">{a.providerName} moved this visit from {formatDay(a.movedFrom, a.timezone)} at {formatTime(a.movedFrom, a.timezone)} to {formatDay(a.startsAt, a.timezone)} at {formatTime(a.startsAt, a.timezone)}{zone}. Does that work for you?</Text>
+              <Button label="Yes, that works" loading={actions.acceptNewTime.isPending} onPress={() => run(() => actions.acceptNewTime.mutateAsync({ id: a.id, startsAt: a.startsAt }), `${a.providerName} will see that the new time works.`, 'confirmed')} />
+              <Text variant="footnote" tone="secondary">If it does not, move or cancel the visit below. It stays booked until you do.</Text>
+            </View>
+          </Card>
+        ) : null}
+        {as === 'provider' && upcoming && a.status === 'confirmed' && a.movedFrom ? <Banner tone="info">You moved this visit. {a.clientName} has not said yet whether the new time works.</Banner> : null}
+        {as === 'client' && upcoming && a.status === 'confirmed' && !a.movedFrom ? (
           details.data?.clientConfirmedAt
             ? <Banner tone="success">You told {a.providerName} you'll be there.</Banner>
             : <Button label="I'll be there" loading={confirm.isPending} onPress={() => void confirm.mutateAsync(a.id).then(() => setMsg(null)).catch((e) => setMsg({ tone: 'danger', text: visitErrorMessage(e) }))} />
@@ -210,8 +221,8 @@ export default function AppointmentScreen() {
           <View style={{ gap: 10 }}>
             <Button label="Add to calendar" variant="secondary" onPress={() => shareAppointmentToCalendar({ id: a.id, title: `${a.serviceName} with ${a.providerName}`, start: new Date(a.startsAt), end: new Date(a.endsAt), location: details.data?.addressLine ?? ([profile.data?.city, profile.data?.region].filter(Boolean).join(', ') || null) })} />
             <Button label="Remind me" variant="secondary" onPress={async () => {
-              const r = await scheduleAppointmentReminders(new Date(a.startsAt), a.timezone, a.serviceName, a.providerName);
-              setMsg({ tone: r === 'scheduled' ? 'success' : 'danger', text: { scheduled: "We'll remind you the evening before and 2 hours before.", denied: 'Allow notifications in Settings to get reminders.', past: 'It is too close to remind you.', unsupported: 'Reminders work in the phone app.' }[r] });
+              const r = await turnOnVisitReminders(user!.id, new Date(a.startsAt), a.timezone, a.serviceName, a.providerName);
+              setMsg({ tone: r === 'scheduled' ? 'success' : 'danger', text: { scheduled: "We'll remind you the evening before and 2 hours before.", denied: 'Allow notifications in Settings to get reminders.', past: 'It is too close to remind you.', unsupported: 'Reminders work in the phone app.', off: 'Turn on Bookings in Notifications to get reminders.', error: 'We could not turn on reminders. Please try again.' }[r] });
             }} />
           </View>
         ) : null}

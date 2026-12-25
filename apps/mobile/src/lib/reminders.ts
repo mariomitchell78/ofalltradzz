@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
 import { visitReminderTimes } from '@ofalltradzz/schemas';
+import { isDemo } from './backend';
+import { growthApi } from './growth';
+import { enablePush } from './push';
 import { formatTime, zoneNote } from './when';
 
 /**
@@ -23,8 +26,22 @@ export async function scheduleVisitReminder(due: Date, service: string): Promise
   return 'scheduled';
 }
 
-/** Two local reminders for a booked appointment: the evening before (6 PM at the business) and two hours before. */
-export async function scheduleAppointmentReminders(startsAt: Date, timeZone: string, title: string, withWhom: string): Promise<'scheduled' | 'denied' | 'past' | 'unsupported'> {
+export type ReminderState = 'scheduled' | 'denied' | 'past' | 'unsupported' | 'off' | 'error';
+
+/**
+ * Reminders for a booked visit: the evening before (6 PM at the business) and two hours before.
+ * The server sends them, so they follow a visit that is moved or cancelled. All this phone has to do
+ * is allow notifications. Demo mode has no server, so there the phone keeps them itself.
+ */
+export async function turnOnVisitReminders(userId: string, startsAt: Date, timeZone: string, title: string, withWhom: string): Promise<ReminderState> {
+  if (isDemo) return scheduleDemoReminders(startsAt, timeZone, title, withWhom);
+  if (!visitReminderTimes(startsAt, timeZone).length) return 'past';
+  const push = await enablePush(userId, true);
+  if (push !== 'enabled') return push === 'denied' || push === 'error' ? push : 'unsupported';
+  return (await growthApi.prefs(userId)).booking ? 'scheduled' : 'off';
+}
+
+async function scheduleDemoReminders(startsAt: Date, timeZone: string, title: string, withWhom: string): Promise<'scheduled' | 'denied' | 'past' | 'unsupported'> {
   if (Platform.OS === 'web') return 'unsupported';
   const N = await import('expo-notifications');
   const perm = await N.requestPermissionsAsync();

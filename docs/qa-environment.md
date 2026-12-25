@@ -72,7 +72,7 @@ Run `qa-accounts.yml` with **admin test data** for a fresh set of reports, feedb
 - `live-e2e.yml` runs the [live tests](../apps/mobile/e2e/live/README.md) against the test project on pull requests, with throwaway accounts that are deleted afterwards.
 - `qa-admin.yml` builds and deploys the QA admin dashboard, then runs the live tests against it.
 - `staff-roles.yml` tests the dashboard as an admin, support, QA support and a client, on a local Supabase stack.
-- `qa-accounts.yml` is run by hand. **Admin test data** replaces the disposable staff dashboard data. **New passwords** creates the accounts, or gives them new passwords and keeps their data. It prints the new passwords encrypted to `apps/mobile/e2e/qa/credentials-public-key.txt`; replace that file with your own public key to be able to read them.
+- `qa-accounts.yml` is run by hand. **Admin test data** replaces the disposable staff dashboard data. **New passwords** creates the accounts, or gives them new passwords and keeps their data. It prints the new passwords encrypted to `apps/mobile/e2e/qa/credentials-public-key.txt`; replace that file with your own public key to be able to read them. Or give your own key as `public_key` when you run it. The task "disposable accounts" makes `qa-disposable-*` accounts for testing account deletion.
 
 ## What a browser can't test
 

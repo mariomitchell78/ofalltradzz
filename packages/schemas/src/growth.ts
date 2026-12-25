@@ -50,7 +50,7 @@ export function cleanEventProps(p: EventProps | undefined): EventProps {
 export const notificationKinds = ['booking', 'messages', 'waitlist', 'rebook'] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 export const notificationLabels: Record<NotificationKind, { title: string; detail: string }> = {
-  booking: { title: 'Bookings', detail: 'Requests, confirmations, changes and cancellations' },
+  booking: { title: 'Bookings', detail: 'Requests, changes, cancellations and visit reminders' },
   messages: { title: 'Messages', detail: 'Who wrote to you. Never what they wrote.' },
   waitlist: { title: 'Waitlist openings', detail: 'When a time opens in your waitlist dates' },
   rebook: { title: 'Rebook reminders', detail: 'For providers: clients due back this week' },

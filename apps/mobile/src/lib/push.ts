@@ -19,6 +19,15 @@ export function pushSupportNote(): string | null {
   return null;
 }
 
+/** Can this phone get pushes from our server at all? */
+const reachable = () => Platform.OS !== 'web' && !isDemo && !(Platform.OS === 'android' && Constants.executionEnvironment === 'storeClient');
+
+async function pushToken(): Promise<string> {
+  const N = await import('expo-notifications');
+  const projectId = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId ?? Constants.easConfig?.projectId;
+  return (await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+}
+
 export async function enablePush(userId: string, ask: boolean): Promise<PushState> {
   if (Platform.OS === 'web') return 'unsupported';
   if (isDemo) return 'demo';
@@ -31,9 +40,7 @@ export async function enablePush(userId: string, ask: boolean): Promise<PushStat
     if (Platform.OS === 'android') {
       await N.setNotificationChannelAsync('default', { name: 'Default', importance: N.AndroidImportance.DEFAULT });
     }
-    const projectId = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId ?? Constants.easConfig?.projectId;
-    const { data } = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-    await growthApi.registerPushToken(userId, data, Platform.OS === 'ios' ? 'ios' : 'android');
+    await growthApi.registerPushToken(userId, await pushToken(), Platform.OS === 'ios' ? 'ios' : 'android');
     if (ask) void growthApi.track(userId, 'push_enabled');
     return 'enabled';
   } catch {
@@ -41,3 +48,15 @@ export async function enablePush(userId: string, ask: boolean): Promise<PushStat
   }
 }
 
+/**
+ * Call before signing out: this phone stops getting that person's alerts. Never blocks signing
+ * out, so it gives up after 4 seconds without a connection.
+ */
+export async function disablePush(): Promise<void> {
+  if (!reachable()) return;
+  const forget = async () => {
+    const N = await import('expo-notifications');
+    if ((await N.getPermissionsAsync()).granted) await growthApi.removePushToken(await pushToken());
+  };
+  await Promise.race([forget().catch(() => undefined), new Promise((r) => setTimeout(r, 4000))]);
+}

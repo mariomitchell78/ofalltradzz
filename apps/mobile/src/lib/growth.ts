@@ -19,6 +19,7 @@ export type GrowthApi = {
   prefs(userId: string): Promise<NotificationPrefs>;
   savePrefs(userId: string, prefs: NotificationPrefs): Promise<void>;
   registerPushToken(userId: string, token: string, platform: 'ios' | 'android'): Promise<void>;
+  removePushToken(token: string): Promise<void>;
   referralCode(userId: string): Promise<string>;
   referrals(userId: string): Promise<Referrals>;
   redeemReferral(userId: string, code: string): Promise<void>;
@@ -65,6 +66,9 @@ const supabaseGrowth: GrowthApi = {
     const existing = check(await supabase.from('notification_prefs').select('user_id').eq('user_id', userId).maybeSingle());
     if (existing) check(await supabase.from('notification_prefs').update({ ...p, updated_at: new Date().toISOString() }).eq('user_id', userId));
     else check(await supabase.from('notification_prefs').insert({ user_id: userId, ...p }));
+  },
+  async removePushToken(token) {
+    check(await supabase.from('push_tokens').delete().eq('token', token));
   },
   async registerPushToken(_u, token, platform) {
     check(await supabase.rpc('register_push_token', { p_token: token, p_platform: platform }));
@@ -169,6 +173,7 @@ const demoGrowth: GrowthApi = {
   async savePrefs(userId, p) {
     await updateDemo((d) => { getG(d).prefs[userId] = p; });
   },
+  async removePushToken() { /* no server in demo mode */ },
   async registerPushToken() {
     // Demo mode has no server to send pushes from.
   },

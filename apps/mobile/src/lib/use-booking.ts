@@ -100,6 +100,7 @@ export function useBookingActions() {
     respond: useMutation({ mutationFn: (v: { id: string; accept: boolean }) => bookingApi.respond(user!.id, v.id, v.accept), ...done }),
     cancel: useMutation({ mutationFn: (v: { id: string; reason: string | null }) => bookingApi.cancel(user!.id, v.id, v.reason), ...done }),
     reschedule: useMutation({ mutationFn: (v: { id: string; startsAt: string }) => bookingApi.reschedule(user!.id, v.id, v.startsAt), ...done }),
+    acceptNewTime: useMutation({ mutationFn: (v: { id: string; startsAt: string }) => bookingApi.acceptNewTime(user!.id, v.id, v.startsAt), onSettled: () => invalidateBooking(qc) }),
     finish: useMutation({ mutationFn: (v: { id: string; status: 'completed' | 'no_show' }) => bookingApi.finish(user!.id, v.id, v.status), ...done }),
   };
 }

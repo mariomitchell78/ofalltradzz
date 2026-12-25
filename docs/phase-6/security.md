@@ -18,7 +18,7 @@ Status: done for the pilot, 2026-12-12. Scope: the database (Supabase Postgres a
 
 1. **Phone or browser to the API.** Everything a client sends is untrusted. The app holds only the publishable key. All access rules live in the database (RLS plus security definer functions with `search_path = ''`).
 2. **Admin web app to the API.** The admin app is a convenience. The database decides what staff can do.
-3. **Edge Functions.** `notify` runs only with the `x-notify-secret` header. `delete-account` checks the caller's own token before it deletes anything. The service role key exists only inside the functions.
+3. **Edge Functions.** `notify` and `cleanup-files` run only with the `x-notify-secret` header, checked against a secret in the database. `delete-account` checks the caller's own token before it deletes anything. The service role key exists only inside the functions.
 4. **CI to the hosted project.** The Supabase access token and the Expo token are GitHub secrets. Workflows never print them, and a check stops secret keys from reaching any client bundle.
 
 ## 3. Threats and what stops them
@@ -100,7 +100,7 @@ These can't be set from the repo for the hosted project:
 - The mobile app (iOS build from EAS, internal distribution) and its local storage.
 - The admin web app and its MFA flow.
 - The public booking page.
-- The `delete-account` and `notify` Edge Functions.
+- The `delete-account`, `notify` and `cleanup-files` Edge Functions.
 - Storage buckets: `portfolio` (public), `licenses`, `before-after` and journey photos (private).
 
 **Test cases to cover at minimum**

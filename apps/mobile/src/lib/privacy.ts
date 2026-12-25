@@ -100,6 +100,9 @@ function downloadOnWeb(name: string, text: string, type: string) {
   a.click();
 }
 
+/** The server refuses to delete a staff account from the app (HTTP 409). */
+export const isStaffAccountError = (e: unknown) => (e as { context?: { status?: number } } | null)?.context?.status === 409;
+
 /** Deletes the account and everything that belongs to it, then signs out. */
 export async function deleteAccount(user: AppUser): Promise<void> {
   if (!isDemo) {

@@ -69,6 +69,8 @@ export type Appointment = {
   cancelReason: string | null;
   cancelledBy: string | null;
   priceCents: number | null;
+  /** Set while the client has not answered a new time from the provider: the time they last agreed to. */
+  movedFrom?: string | null;
   /** The business time zone. Visit days and times are shown in it. */
   timezone: string;
 };
@@ -95,6 +97,8 @@ export type BookingApi = {
   respond(userId: string, id: string, accept: boolean): Promise<void>;
   cancel(userId: string, id: string, reason: string | null): Promise<void>;
   reschedule(userId: string, id: string, startsAt: string): Promise<void>;
+  /** The client says a time the provider moved the visit to works. `startsAt` is the time they saw. */
+  acceptNewTime(userId: string, id: string, startsAt: string): Promise<void>;
   finish(userId: string, id: string, status: 'completed' | 'no_show'): Promise<void>;
   list(userId: string, as: 'client' | 'provider'): Promise<Appointment[]>;
   /** One visit. Null when it does not exist or belongs to other people: the database does not say which. */
@@ -111,6 +115,7 @@ export function bookingErrorMessage(e: unknown): string {
   if (m.includes('rate_limited') && m.includes('waiting')) return 'You already have 3 requests waiting with this provider. Wait for an answer first.';
   if (m.includes('rate_limited')) return 'That’s a lot of booking requests today. Try again tomorrow.';
   if (m.includes('not taking bookings') || m.includes('not available')) return 'This provider is not taking bookings right now.';
+  if (m.includes('time_changed')) return 'This visit changed again. Check the time shown now.';
   if (m.includes('cannot be cancelled') || m.includes('cannot be moved')) return 'This appointment can no longer be changed.';
   if (m.includes('cannot book yourself')) return 'You cannot book yourself.';
   if (m.includes('sign in as a client')) return 'Switch to your client account to book.';
@@ -140,11 +145,11 @@ const fromService = (r: ServiceRow): Service => ({
   bufferMinutes: r.buffer_minutes, priceCents: r.price_cents, priceFrom: r.price_from, active: r.active, sort: r.sort, prepNote: r.prep_note ?? null,
   priceMaxCents: r.price_max_cents ?? null, durationVaries: !!r.duration_varies,
 });
-type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null; price_cents?: number | null };
+type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null; price_cents?: number | null; moved_from?: string | null };
 const fromAppt = (r: ApptRow, person?: { provider_name: string; provider_timezone: string }): Appointment => ({
   id: r.id, providerId: r.provider_id, providerName: person?.provider_name ?? 'Provider', clientId: r.client_id, providerClientId: r.provider_client_id, clientName: r.client_name,
   serviceId: r.service_id, serviceName: r.service_name, startsAt: r.starts_at, endsAt: r.ends_at, status: r.status,
-  clientNote: r.client_note, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by, priceCents: r.price_cents ?? null, timezone: person?.provider_timezone ?? deviceTimeZone(),
+  clientNote: r.client_note, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by, priceCents: r.price_cents ?? null, movedFrom: r.moved_from ?? null, timezone: person?.provider_timezone ?? deviceTimeZone(),
 });
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function check<T>(r: { data: T; error: { message: string } | null }): T {
@@ -234,6 +239,9 @@ const supabaseBooking: BookingApi = {
   },
   async reschedule(_u, id, startsAt) {
     check(await supabase.rpc('reschedule_booking', { p_id: id, p_starts_at: startsAt }));
+  },
+  async acceptNewTime(_u, id, startsAt) {
+    check(await supabase.rpc('accept_new_time', { p_appointment: id, p_starts_at: startsAt }));
   },
   async finish(_u, id, status) {
     check(await supabase.rpc('finish_booking', { p_id: id, p_status: status }));
@@ -488,12 +496,23 @@ const demoBooking: BookingApi = {
         if (!s || !demoSlots(b, s, new Date(start - 86_400_000), 3, a.id).some((x) => x.start.toISOString() === startsAt)) throw err('slot_taken');
       } else if (overlaps(b, a.providerId, start, start + dur + buf, a.id)) throw err('slot_taken');
       openWaitlist(d, a);
+      const agreed = a.movedFrom ?? a.startsAt;
+      a.movedFrom = isClient || !a.clientId || agreed === startsAt ? null : agreed;
+      // A new time needs a new "I'll be there", as on the server.
+      delete (d.visit as { confirmed?: Record<string, string> } | undefined)?.confirmed?.[a.id];
       a.startsAt = startsAt;
       a.endsAt = new Date(start + dur).toISOString();
       a.blockedUntil = new Date(start + dur + buf).toISOString();
       a.status = isClient && !b.profiles[a.providerId]?.instantBook ? 'pending' : 'confirmed';
       demoSyncBookingShare(d, a);
       pushHist(b, a, userId);
+    });
+  },
+  async acceptNewTime(userId, id, startsAt) {
+    await updateDemo((d) => {
+      const a = getB(d).appts.find((x) => x.id === id && x.clientId === userId && x.status === 'confirmed' && x.startsAt === startsAt && x.movedFrom);
+      if (!a) throw err('time_changed');
+      a.movedFrom = null;
     });
   },
   async finish(userId, id, status) {

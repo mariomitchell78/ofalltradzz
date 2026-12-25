@@ -7,7 +7,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-const CLIENT = ['/home', '/my-beauty', '/visits', '/inbox', '/discover', '/privacy', '/share', '/journey', '/notifications', '/feedback'];
+const CLIENT = ['/home', '/my-beauty', '/visits', '/inbox', '/discover', '/privacy', '/share', '/journey', '/notifications', '/feedback', '/delete-account'];
 const PROVIDER = ['/pro/today', '/pro/calendar', '/pro/clients', '/pro/studio', '/pro/inbox', '/business/profile', '/business/services', '/business/hours', '/business/link', '/business/revenue', '/business/portfolio', '/business/verify', '/business/campaign'];
 
 (async () => {

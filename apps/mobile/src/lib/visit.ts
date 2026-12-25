@@ -68,7 +68,7 @@ const supabaseVisit: VisitApi = {
 // ---------- Demo: nobody reviews licenses on the phone, so they stay "checking". ----------
 type DemoVisit = { studio: Record<string, StudioDetails>; confirmed: Record<string, string>; licenses: (LicenseSubmission & { providerId: string })[] };
 const getV = (d: DemoData) => ((d.visit ??= { studio: {}, confirmed: {}, licenses: [] }) as DemoVisit);
-type DemoAppt = { id: string; providerId: string; clientId: string | null; serviceId: string | null; status: string; startsAt: string; endsAt: string };
+type DemoAppt = { id: string; providerId: string; clientId: string | null; serviceId: string | null; status: string; startsAt: string; endsAt: string; movedFrom?: string | null };
 const demoVisit: VisitApi = {
   async details(apptId) {
     const d = structuredClone(await readDemo());
@@ -89,6 +89,7 @@ const demoVisit: VisitApi = {
     return updateDemo((d) => {
       const a = ((d.booking as { appts?: DemoAppt[] } | undefined)?.appts ?? []).find((x) => x.id === apptId);
       if (!a || a.clientId !== userId || a.status !== 'confirmed' || Date.parse(a.startsAt) <= Date.now()) throw new Error('not_confirmable');
+      a.movedFrom = null;
       getV(d).confirmed[apptId] = new Date().toISOString();
     });
   },

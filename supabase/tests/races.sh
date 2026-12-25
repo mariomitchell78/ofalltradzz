@@ -73,4 +73,14 @@ slot=$(sql "select min(starts_at) from public.bookable_slots('$v', current_date 
 for n in $(seq 12); do sql "$(as "bbbbbbbb-0000-4000-8000-$(printf %012d "$n")") select public.request_booking('$v', '$slot');" >/dev/null 2>&1 & done; wait
 check "twelve requests for one time make one booking" "$(sql "select count(*) from public.appointments where service_id = '$v' and starts_at = '$slot'")" 1
 
+# Six runs of the push sender at once: every alert goes to exactly one of them.
+sql "delete from public.notification_outbox; insert into public.notification_outbox (user_id, kind, title, body) select '$ANA', 'waitlist', 'n' || n, 'x' from generate_series(1, 200) n"
+claimed=$(for _ in $(seq 6); do sql "select id from public.claim_notifications(60)" & done; wait)
+check "six senders at once take each alert once" "$(echo "$claimed" | wc -l) $(echo "$claimed" | sort -u | wc -l)" "200 200"
+
+# A client deletes their account while a booking for them is being saved.
+sql "begin; $(as $ANA) select public.request_booking('$v', (select max(starts_at) from public.bookable_slots('$v', current_date + 20, 1))); select pg_sleep(1); commit;" >/dev/null & sleep 0.4
+sql "select public.prepare_account_deletion('$ANA'); delete from auth.users where id = '$ANA'" >/dev/null; wait
+check "deleting an account during a booking leaves no visit holding a time" "$(sql "select count(*) from public.appointments where provider_id = '$PRO' and client_name in ('Ana', 'race-ana', 'Deleted client') and status in ('pending', 'confirmed') and starts_at > now()")" 0
+
 exit $failed

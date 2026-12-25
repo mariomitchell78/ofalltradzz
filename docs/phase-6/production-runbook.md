@@ -19,7 +19,7 @@
 3. **Rio:** create a project-scoped access token and save it as the GitHub secret `PROD_SUPABASE_ACCESS_TOKEN` inside a `production` environment with Rio as required reviewer.
 4. **Me:** add a production job to the migrations workflow that only runs in that environment. It does a dry run first and never runs `seed.sql` (the seed turns on the testing kit).
 5. **Me:** apply all migrations. Then, as the first admin, run admin > **Launch checks** (`launch_preflight()`). Every check must pass: testing kit off, no sample accounts, RLS everywhere, scheduler installed, staff present.
-6. **Me:** deploy the `notify` and `delete-account` functions with their secrets, and schedule the jobs (slice 2's steps, repeated on production).
+6. **Me:** deploy the `notify`, `cleanup-files` and `delete-account` functions, and schedule the jobs (slice 2's steps, repeated on production).
 7. **Rio:** make the first admin account (sign up, then one SQL line that grants the role, run by Rio in the dashboard), and enrol an authenticator app.
 8. **Me:** build the store apps with the `production` profile once the logo and accounts exist (slice 6). Submitting is Rio's call.
 

@@ -1,6 +1,39 @@
 # Defect log
 
-Open items found by tests, reviews and earlier phases. Critical and high items block the pilot.
+## Register
+
+Every defect since external QA began, in one place. **Independent** is ChatGPT's result, never ours. A defect is closed only when that column says Pass. Details, root causes and tests are in the sections below.
+
+| ID | Severity | Defect | Status | Fixed in | Independent |
+| --- | --- | --- | --- | --- | --- |
+| OFT-001 | High | Record sharing on by default when booking | Closed | PR 20, `d94a7c9` | Pass, Round 2. Checked again in Round 3 |
+| OFT-002 | Medium | Earlier access looked like sharing for this visit | Closed | PR 20, `d94a7c9` | Pass, Round 2 |
+| OFT-003 | Medium | Automatic endings logged as "you turned it off" | Closed | PR 20, `d94a7c9` | Pass, Round 2 |
+| OFT-004 | Medium | Sharing controls had no announced state | Closed | PR 20, `d94a7c9` | Pass, Round 2 |
+| OFT-005 | Medium | "You are booked" on a cancelled visit | Closed | PR 22, `c8a5bb6` | Pass, Round 3 |
+| OFT-006 | Medium | "Not found" right after booking | Closed | PR 22, `c8a5bb6` | Pass, Round 3, without a slow network. Our live test covers that: every read delayed 3 seconds, and a failed connection |
+| OFT-007 | Low | Conversation screen open to outsiders | Closed | PR 22, `c8a5bb6` | Pass, Round 3 |
+| OFT-008 | Medium | Staff dashboard showed controls the role can't use | Fixed, on the QA dashboard | PR 24, `987dc05` | Waiting |
+| P1-01 | High | Record access could outlive a cancelled visit | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
+| P1-02 | High | Arrival notes sent for every booking status | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
+| P1-03 | High | Withdrawn before-and-after photos stayed public | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
+| P1-04 | High | Business hours moved with the phone's time zone | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
+| P1-05 | Medium | Record history blank when not yours, or offline | Fixed, on the QA site | PR 22, `c8a5bb6` | Partly: another client's history was refused in Round 3 |
+| P1-06 | Medium | Photo uploads failed in the browser | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
+| P2-01 | High | Deletion left photos in storage | Built, not deployed | PR 23 | Waiting for deployment |
+| P2-02 | High | Deleted accounts' upcoming visits stayed booked | Built, not deployed | PR 23 | Waiting for deployment |
+| P2-03 | Medium | Name and note stayed on past visits | Built, not deployed | PR 23 | Waiting for deployment |
+| P2-04 | Medium | Former staff could not be deleted | Built, not deployed | PR 23 | Waiting for deployment |
+| P2-05 | Medium | Providers could not delete their account | Built, not deployed | PR 23 | Waiting for deployment |
+| P2-06 | High | The same alert could be sent twice | Built, not deployed | PR 23 | Needs a phone |
+| P2-07 | High | Alerts named the service on the lock screen | Built, not deployed | PR 23 | Needs a phone |
+| P2-08 | High | A phone kept getting alerts after sign-out | Built, not deployed. No automated test | PR 23 | Needs a phone |
+| P2-09 | Medium | Reminders fired after a visit was moved or cancelled | Built, not deployed | PR 23 | Needs a phone |
+| P2-10 | Medium | A client was never asked about a new time | Built, not deployed | PR 23 | Waiting for deployment |
+
+## Open items from our own tests
+
+Found by tests, reviews and earlier phases. Critical and high items block the pilot.
 
 | ID | Severity | Area | What happens | Plan |
 | --- | --- | --- | --- | --- |
@@ -12,7 +45,7 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | D-09 | Low | Booking page | "Book in the app" uses `ofalltradzz://`, which Expo Go doesn't open | Store builds (slice 6) |
 | D-10 | Low | Demo mode | On the web, demo photos break after a page reload | Won't fix; phones are fine |
 | D-11 | Low | Referrals | Nothing stops one person running two provider accounts to earn trial days | After pilot |
-| D-12 | Low | Push | Expo push receipts aren't checked, only the first ticket | Slice 2 |
+| D-12 | Low | Push | Expo push receipts aren't checked, only the first ticket | Built in PR 23, not deployed |
 | D-13 | Info | Dependencies | 5 moderate advisories in Expo build-time packages | Dependabot, next Expo SDK |
 | D-14 | Info | Settings | Hosted minimum password length is 6; the app requires 10 | Rio, in the Supabase dashboard |
 | D-17 | Low | Design | Light mode follows the phone setting; the design is dark only | Rio's decision |
@@ -41,7 +74,7 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 - D-16 (default replaced by OFT-001 below): the record goes with the booking. Book has a "Share my record with {provider}" switch, on by default; the share ends 12 hours after the visit, follows a moved visit, and ends on cancel or decline. The client can stop it any time in Share.
 - D-18: input, switch and checkbox outlines use the new `border.control` color (3:1).
 
-## Round 1 external QA (build ccdbfd6), fixed 2026-12-25, waiting for independent validation
+## Round 1 external QA (build ccdbfd6), fixed 2026-12-25, validated in Round 2
 
 | ID | Severity | What | Root cause | Regression tests |
 | --- | --- | --- | --- | --- |
@@ -60,9 +93,9 @@ The same checks also run on the hosted test backend in `apps/mobile/e2e/live/sha
 
 The database refused these actions before the fix too, so no permission was exceeded.
 
-## Round 2 (build d94a7c9), fixed 2026-12-25, waiting for independent validation
+## Round 2 (build d94a7c9), fixed 2026-12-25
 
-OFT-001 to OFT-004 were independently validated as resolved on d94a7c9.
+OFT-005 to OFT-007 were validated in Round 3 on c8a5bb6. The P1 items were not in that round's scope, except part of P1-05.
 
 | ID | Severity | What | Root cause | Regression tests |
 | --- | --- | --- | --- | --- |
@@ -77,3 +110,20 @@ OFT-001 to OFT-004 were independently validated as resolved on d94a7c9.
 | P1-06 | Medium | Photo uploads failed in the browser build (portfolio, progress photos, before and after, license) | They read the file with a phone-only module | live `trust.spec.cjs` (before and after) |
 
 P1-03 closes D-04 and P1-04 closes D-06, which were open in this log before Round 2.
+
+## Phase 2 (2026-12-25), built and not deployed yet
+
+The code for D-01, D-02, D-03 and D-12 is ready. They stay open until the functions run on the test project.
+
+| ID | Severity | What | Root cause | Regression tests |
+| --- | --- | --- | --- | --- |
+| P2-01 | High | Deletion left license, portfolio and before-and-after photos in storage, and any photos past the first 1,000 | The function read two tables, one page each. It now lists files from storage until none are left | pgTAP 27, `functions.test.mjs` |
+| P2-02 | High | A deleted client's upcoming visits stayed booked, and a deleted provider's clients were not told | Nothing cancelled them | pgTAP 27, `races.sh`, `functions.test.mjs` |
+| P2-03 | Medium | A deleted client's name and note stayed on past visits | They are copied onto the visit | pgTAP 27 |
+| P2-04 | Medium | Someone who had been staff could not be deleted | The audit log refused the change to its author column | pgTAP 27 |
+| P2-05 | Medium | Providers had no way to delete their account | The button was only in the client's Privacy screen | `visit.web.cjs` |
+| P2-06 | High | Two overlapping runs could send the same alert twice | A claimed alert was not reserved | pgTAP 27, `races.sh`, `functions.test.mjs` |
+| P2-07 | High | Alerts named the service on the lock screen | The text included it | pgTAP 11 and 27, `functions.test.mjs` |
+| P2-08 | High | After signing out, a phone kept getting that person's alerts | The phone was never unregistered | None yet: needs a real phone |
+| P2-09 | Medium | "Remind me" reminders still fired after a visit was moved or cancelled | They were stored on the phone | pgTAP 27 |
+| P2-10 | Medium | A provider could move a visit, and the client was never asked | There was no answer to give | pgTAP 27, `visit.web.cjs` |

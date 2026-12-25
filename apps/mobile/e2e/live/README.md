@@ -16,6 +16,6 @@ Add `something.spec.cjs` here. It exports `async (kit) => {}` and needs no regis
 | `tag` | Name prefix of this run's businesses and services: `` `${tag} Loc Studio` ``, `` `${tag} Retwist` `` |
 | `dayLabel(n)`, `timeChip` | Find a day `n` days ahead, and a time, on the booking page |
 
-Specs run in name order and share the accounts, so don't count on an empty calendar.
+Specs run in name order and share the accounts (`zz-phase-2` runs last, because it deletes two of them), so don't count on an empty calendar.
 
 If a spec needs a new migration, apply it to the test project first (Actions > Supabase migrations).

@@ -462,6 +462,14 @@
     // },
   },
 
+  // notify and cleanup-files are called by the scheduler (pg_net) with its own secret, not a user's JWT.
+  // delete-account keeps JWT checks: only a signed-in user can delete their own account.
+  "functions": {
+    "notify": { "verify_jwt": false },
+    "cleanup-files": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": true }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

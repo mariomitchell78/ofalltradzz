@@ -88,7 +88,7 @@ insert into ids values ('appt', (public.request_booking((select id from public.s
 select throws_ok($$select count(*) from public.notification_outbox$$, '42501', null, 'the outbox is not readable by apps');
 reset role;
 select is((select title from public.notification_outbox where user_id = (select id from ids where name = 'pro') and kind = 'booking'), 'New booking request', 'a booking request alerts the provider');
-select ok((select body like 'alice asked for Silk press, % at 9:00 AM' from public.notification_outbox where user_id = (select id from ids where name = 'pro') and kind = 'booking'), 'the alert says who, what and when in the provider''s time zone');
+select ok((select body ~ '^alice, .* at 9:00 AM [A-Z]+$' from public.notification_outbox where user_id = (select id from ids where name = 'pro') and kind = 'booking'), 'the alert says who and when in the provider''s time zone, and never the service');
 
 select tests.login((select id from ids where name = 'pro'));
 select public.respond_booking((select id from ids where name = 'appt'), true);

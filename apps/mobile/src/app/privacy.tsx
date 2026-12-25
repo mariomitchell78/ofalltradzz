@@ -4,9 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { sectionByKey } from '@ofalltradzz/schemas';
 import { useAuth } from '@/lib/auth';
-import { buildExport, deleteAccount, sharePdfExport, shareJsonExport } from '@/lib/privacy';
+import { buildExport, sharePdfExport, shareJsonExport } from '@/lib/privacy';
 import { useAccessLog, useClientGrants, useRevoke } from '@/lib/use-sharing';
-import { Banner, Button, Loading, Text, TextField } from '@/ui/components';
+import { Banner, Button, Loading, Text } from '@/ui/components';
+import { DeleteAccountCard } from '@/ui/delete-account';
 import { Card, Header, Overline, PillButton, formatWhen } from '@/ui/record';
 import { grantSource } from '@/ui/sharing';
 import { fontFiles, useTheme } from '@/ui/theme';
@@ -23,8 +24,6 @@ export default function Privacy() {
   const revoke = useRevoke();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [confirmText, setConfirmText] = useState('');
-  const [showDelete, setShowDelete] = useState(false);
   if (!user || grants.isLoading || log.isLoading) return <Loading />;
 
   const active = (grants.data ?? []).filter((g) => g.isActive);
@@ -82,19 +81,7 @@ export default function Privacy() {
           </View>
         </Card>
 
-        <Card>
-          <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>Delete my account</Text>
-          <Text variant="footnote" tone="secondary" style={{ marginTop: 4 }}>Deletes your record, history, photos, shares and access log for good. Providers lose access at once. Export first if you want a copy.</Text>
-          {showDelete ? (
-            <View style={{ gap: 10, marginTop: 12 }}>
-              <TextField label='Type DELETE to confirm' value={confirmText} onChangeText={setConfirmText} autoCapitalize="characters" autoCorrect={false} />
-              <Button label="Delete everything" disabled={confirmText.trim() !== 'DELETE'} loading={busy === 'delete your account'}
-                onPress={() => run('delete your account', async () => { await deleteAccount(user); router.replace('/sign-in'); })} />
-            </View>
-          ) : (
-            <View style={{ marginTop: 12, flexDirection: 'row' }}><PillButton label="Delete my account" onPress={() => setShowDelete(true)} /></View>
-          )}
-        </Card>
+        <DeleteAccountCard user={user} />
         <Text variant="footnote" tone="secondary">We never sell your beauty record. Our staff cannot open it without your permission.</Text>
       </ScrollView>
     </SafeAreaView>
