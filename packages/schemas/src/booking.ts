@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { recordSectionKeys } from './record.js';
+import { zonedTime } from './timezone.js';
 
 const categories = recordSectionKeys.filter((k) => k !== 'sensitivities') as Exclude<(typeof recordSectionKeys)[number], 'sensitivities'>[];
 
@@ -74,7 +75,7 @@ export function parsePrice(input: string): number | null | undefined {
 export type Busy = { start: Date; end: Date };
 
 /**
- * Open start times, every 15 minutes, inside weekly hours (device local time),
+ * Open start times, every 15 minutes, inside weekly hours in the business time zone,
  * skipping busy ranges (which already include buffers), the minimum notice and
  * anything past the booking window. Mirrors public.bookable_slots for demo mode.
  */
@@ -83,8 +84,10 @@ export function generateSlots(o: {
   durationMinutes: number;
   bufferMinutes: number;
   busy: Busy[];
+  /** First calendar day to look at, in the business time zone (see dayInZone). */
   from: Date;
   days: number;
+  timeZone: string;
   minNoticeMinutes: number;
   windowDays: number;
   now?: Date;
@@ -98,9 +101,9 @@ export function generateSlots(o: {
     for (const b of o.hours.filter((h) => h.weekday === d.getDay())) {
       const [sh, sm] = b.start.split(':').map(Number) as [number, number];
       const [eh, em] = b.end.split(':').map(Number) as [number, number];
-      const wEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate(), eh, em).getTime();
+      const wEnd = zonedTime(d, eh * 60 + em, o.timeZone).getTime();
       const step = 15 * 60_000;
-      for (let t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), sh, sm).getTime(); t + o.durationMinutes * 60_000 <= wEnd; t += step) {
+      for (let t = zonedTime(d, sh * 60 + sm, o.timeZone).getTime(); t + o.durationMinutes * 60_000 <= wEnd; t += step) {
         const end = t + o.durationMinutes * 60_000;
         const block = end + o.bufferMinutes * 60_000;
         if (t < earliest || t > latest) continue;

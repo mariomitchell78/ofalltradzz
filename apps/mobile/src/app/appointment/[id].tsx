@@ -3,11 +3,12 @@ import { Linking, Platform, ScrollView, View } from 'react-native';
 import { useConfirmAttendance, useVisitDetails, visitErrorMessage } from '@/lib/visit';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { bookingErrorMessage, isUpcoming, statusLabel } from '@/lib/booking';
-import { useAppointmentHistory, useAppointments, useBookingActions, useProviderProfile } from '@/lib/use-booking';
+import { bookingErrorMessage, isUpcoming, statusLabel, type AppointmentStatus } from '@/lib/booking';
+import { useAuth } from '@/lib/auth';
+import { useAppointment, useAppointmentHistory, useBookingActions, useProviderProfile } from '@/lib/use-booking';
 import { Banner, Button, EmptyState, Loading, Text, TextField } from '@/ui/components';
 import { Card, Header, Overline } from '@/ui/record';
-import { formatDay, formatTime, StatusTag } from '@/ui/booking';
+import { formatDay, formatTime, StatusTag, zoneNote } from '@/ui/booking';
 import { fontFiles, useTheme } from '@/ui/theme';
 import { shareAppointmentToCalendar } from '@/lib/calendar-file';
 import { scheduleAppointmentReminders } from '@/lib/reminders';
@@ -25,17 +26,20 @@ import { recordSections, sectionIsFilled } from '@ofalltradzz/schemas';
 export default function AppointmentScreen() {
   const t = useTheme();
   const router = useRouter();
-  const { id, as: asParam, fresh } = useLocalSearchParams<{ id: string; as?: string; fresh?: string }>();
-  const as = asParam === 'provider' ? 'provider' : 'client';
-  const list = useAppointments(as);
-  const history = useAppointmentHistory(id);
+  const { user } = useAuth();
+  const { id, fresh } = useLocalSearchParams<{ id: string; as?: string; fresh?: string }>();
+  const visit = useAppointment(id);
+  const a = visit.data;
+  // Which side you are on comes from the visit, not from the link.
+  const as = a && a.providerId === user?.id ? 'provider' : 'client';
+  const history = useAppointmentHistory(a?.id);
   const actions = useBookingActions();
   const grants = useProviderGrants();
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
-  const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  // `status`: the message is about reaching this status, so it shows only while the visit is in it.
+  const [msg, setMsg] = useState<{ tone: 'success' | 'danger'; text: string; status?: AppointmentStatus } | null>(null);
   const openConv = useOpenConversation();
-  const a = (list.data ?? []).find((x) => x.id === id);
   const profile = useProviderProfile(a?.providerId);
   const details = useVisitDetails(a && a.clientId ? a.id : undefined);
   const confirm = useConfirmAttendance();
@@ -45,12 +49,16 @@ export default function AppointmentScreen() {
   const revoke = useRevoke();
   const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key && e.kind === 'profile' && sectionIsFilled(e.data))).map((s) => s.key);
 
-  if (list.isLoading) return <Loading />;
+  if (visit.isPending) return <Loading />;
   if (!a) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen, padding: 20 }}>
         <Header title="Appointment" />
-        <EmptyState title="Not found" body="This appointment is not available." />
+        {visit.isError ? (
+          <EmptyState title="We could not load this appointment" body="Check your connection and try again. Your booking has not changed." action={{ label: 'Try again', onPress: () => void visit.refetch() }} />
+        ) : (
+          <EmptyState title="This appointment isn't available" body="It may have been removed, or it belongs to another account." action={{ label: 'Go to home', onPress: () => router.replace('/') }} />
+        )}
       </SafeAreaView>
     );
   }
@@ -58,11 +66,14 @@ export default function AppointmentScreen() {
   const upcoming = isUpcoming(a);
   const { forVisit, earlier } = providerAccess(as === 'client' ? myGrants.data ?? [] : [], a.providerId, a.id);
   const dueToFinish = a.status === 'confirmed' && new Date(a.startsAt).getTime() < Date.now() + 24 * 3600_000;
-  const run = async (fn: () => Promise<unknown>, ok: string) => {
+  const zone = zoneNote(a.startsAt, a.timezone);
+  // What a new booking says depends on where it stands now, not on how this screen was opened.
+  const booked = !fresh || !upcoming || as !== 'client' ? null : a.status === 'pending' ? 'Request sent. You will see here when it is confirmed.' : 'You are booked.';
+  const run = async (fn: () => Promise<unknown>, ok: string, status: AppointmentStatus) => {
     setMsg(null);
     try {
       await fn();
-      setMsg({ tone: 'success', text: ok });
+      setMsg({ tone: 'success', text: ok, status });
     } catch (e) {
       setMsg({ tone: 'danger', text: bookingErrorMessage(e) });
     }
@@ -72,18 +83,19 @@ export default function AppointmentScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
         <Header title="Appointment" />
-        {fresh ? <Banner tone="success">{a.status === 'pending' ? 'Request sent. You will see here when it is confirmed.' : 'You are booked.'}</Banner> : null}
+        {booked ? <Banner tone="success">{booked}</Banner> : null}
         <Card>
           <View style={{ gap: 6 }}>
             <StatusTag status={a.status} />
             <Text variant="title2" style={{ fontFamily: fontFiles.display }}>{a.serviceName}</Text>
-            <Text>{formatDay(a.startsAt)}, {formatTime(a.startsAt)} to {formatTime(a.endsAt)}</Text>
+            <Text>{formatDay(a.startsAt, a.timezone)}, {formatTime(a.startsAt, a.timezone)} to {formatTime(a.endsAt, a.timezone)}{zone}</Text>
+            {zone ? <Text variant="footnote" tone="secondary">{formatDay(a.startsAt)}, {formatTime(a.startsAt)} on your clock</Text> : null}
             <Text tone="secondary">{as === 'client' ? `with ${a.providerName}` : a.clientName}</Text>
             {a.clientNote ? <Text variant="footnote" tone="secondary">Note: {a.clientNote}</Text> : null}
             {a.status === 'cancelled' && a.cancelReason ? <Text variant="footnote" tone="secondary">Reason: {a.cancelReason}</Text> : null}
           </View>
         </Card>
-        {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
+        {msg && (!msg.status || msg.status === a.status) ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
         {as === 'provider' && upcoming && details.data?.clientConfirmedAt ? <Banner tone="success">{a.clientName} confirmed they're coming.</Banner> : null}
         {as === 'client' && upcoming && a.status === 'confirmed' ? (
           details.data?.clientConfirmedAt
@@ -95,7 +107,7 @@ export default function AppointmentScreen() {
             <View style={{ gap: 8 }}>
               <Overline>Before you go</Overline>
               {details.data.prepNote ? <Text>{details.data.prepNote}</Text> : null}
-              {a.status === 'pending' ? <Text variant="footnote" tone="secondary">The address shows here once {a.providerName} confirms.</Text> : null}
+              {a.status === 'pending' ? <Text variant="footnote" tone="secondary">The address and arrival tips show here once {a.providerName} confirms.</Text> : null}
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <PillButton label="Take this week's journey photos" onPress={() => router.push('/journey/new')} />
               </View>
@@ -135,16 +147,16 @@ export default function AppointmentScreen() {
             </View>
           </Card>
         ) : null}
-        {as === 'client' && upcoming && details.data?.addressLine ? (
+        {as === 'client' && upcoming && (details.data?.addressLine || details.data?.arrivalNote) ? (
           <Card>
             <View style={{ gap: 8 }}>
               <Overline>Where</Overline>
-              <Text>{details.data.addressLine}</Text>
+              {details.data.addressLine ? <Text>{details.data.addressLine}</Text> : null}
               {details.data.arrivalNote ? <Text variant="footnote" tone="secondary">{details.data.arrivalNote}</Text> : null}
-              <PillButton label="Directions" onPress={() => {
+              {details.data.addressLine ? <PillButton label="Directions" onPress={() => {
                 const q = encodeURIComponent(details.data!.addressLine!);
                 void Linking.openURL(Platform.OS === 'ios' ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
-              }} />
+              }} /> : null}
             </View>
           </Card>
         ) : null}
@@ -162,8 +174,8 @@ export default function AppointmentScreen() {
 
         {as === 'provider' && a.status === 'pending' ? (
           <View style={{ gap: 10 }}>
-            <Button label="Approve request" loading={actions.respond.isPending} onPress={() => run(() => actions.respond.mutateAsync({ id: a.id, accept: true }), 'Approved. The client sees it as confirmed.')} />
-            <Button label="Decline" variant="secondary" onPress={() => run(() => actions.respond.mutateAsync({ id: a.id, accept: false }), 'Declined.')} />
+            <Button label="Approve request" loading={actions.respond.isPending} onPress={() => run(() => actions.respond.mutateAsync({ id: a.id, accept: true }), 'Approved. The client sees it as confirmed.', 'confirmed')} />
+            <Button label="Decline" variant="secondary" onPress={() => run(() => actions.respond.mutateAsync({ id: a.id, accept: false }), 'Declined.', 'declined')} />
           </View>
         ) : null}
 
@@ -171,8 +183,8 @@ export default function AppointmentScreen() {
           <View style={{ gap: 10 }}>
             <Overline>At the visit</Overline>
             <Button label="Check in with their code" onPress={() => router.push('/scan')} />
-            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. You can add a visit note below.')} />
-            <Button label="Mark no-show" variant="secondary" onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'no_show' }), 'Marked as a no-show.')} />
+            <Button label="Mark completed" variant="secondary" loading={actions.finish.isPending} onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'completed' }), 'Marked completed. You can add a visit note below.', 'completed')} />
+            <Button label="Mark no-show" variant="secondary" onPress={() => run(() => actions.finish.mutateAsync({ id: a.id, status: 'no_show' }), 'Marked as a no-show.', 'no_show')} />
           </View>
         ) : null}
 
@@ -198,7 +210,7 @@ export default function AppointmentScreen() {
           <View style={{ gap: 10 }}>
             <Button label="Add to calendar" variant="secondary" onPress={() => shareAppointmentToCalendar({ id: a.id, title: `${a.serviceName} with ${a.providerName}`, start: new Date(a.startsAt), end: new Date(a.endsAt), location: details.data?.addressLine ?? ([profile.data?.city, profile.data?.region].filter(Boolean).join(', ') || null) })} />
             <Button label="Remind me" variant="secondary" onPress={async () => {
-              const r = await scheduleAppointmentReminders(new Date(a.startsAt), a.serviceName, a.providerName);
+              const r = await scheduleAppointmentReminders(new Date(a.startsAt), a.timezone, a.serviceName, a.providerName);
               setMsg({ tone: r === 'scheduled' ? 'success' : 'danger', text: { scheduled: "We'll remind you the evening before and 2 hours before.", denied: 'Allow notifications in Settings to get reminders.', past: 'It is too close to remind you.', unsupported: 'Reminders work in the phone app.' }[r] });
             }} />
           </View>
@@ -215,7 +227,7 @@ export default function AppointmentScreen() {
             <View style={{ gap: 10 }}>
               {as === 'client' ? <Text variant="footnote" tone="secondary">{profile.data?.cancellationPolicy ?? 'No cancellation policy listed.'}</Text> : null}
               <TextField label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={300} />
-              <Button label="Confirm cancellation" loading={actions.cancel.isPending} onPress={() => run(async () => { await actions.cancel.mutateAsync({ id: a.id, reason: reason.trim() || null }); setCancelling(false); }, 'Cancelled.')} />
+              <Button label="Confirm cancellation" loading={actions.cancel.isPending} onPress={() => run(async () => { await actions.cancel.mutateAsync({ id: a.id, reason: reason.trim() || null }); setCancelling(false); }, 'Cancelled.', 'cancelled')} />
               <Button label="Keep appointment" variant="secondary" onPress={() => setCancelling(false)} />
             </View>
           </Card>
@@ -228,7 +240,7 @@ export default function AppointmentScreen() {
         <Overline>History</Overline>
         {(history.data ?? []).map((h, i) => (
           <Text key={i} variant="footnote" tone="secondary">
-            {formatDay(h.at)} {formatTime(h.at)}: {statusLabel[h.status]}{i > 0 ? ` for ${formatDay(h.startsAt)} ${formatTime(h.startsAt)}` : ''}{h.byMe ? ' (you)' : ''}
+            {formatDay(h.at)} {formatTime(h.at)}: {statusLabel[h.status]}{i > 0 ? ` for ${formatDay(h.startsAt, a.timezone)} ${formatTime(h.startsAt, a.timezone)}${zone}` : ''}{h.byMe ? ' (you)' : ''}
           </Text>
         ))}
       </ScrollView>

@@ -1,8 +1,8 @@
-import { File } from 'expo-file-system';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
+import { fileBytes } from './file-bytes';
 import { supabase } from './supabase';
 
 /**
@@ -58,7 +58,7 @@ const supabaseVisit: VisitApi = {
     let path: string | null = null;
     if (l.photoUri) {
       path = `${userId}/${Date.now()}.jpg`;
-      const up = await supabase.storage.from('licenses').upload(path, await new File(l.photoUri).arrayBuffer(), { contentType: 'image/jpeg', upsert: false });
+      const up = await supabase.storage.from('licenses').upload(path, await fileBytes(l.photoUri), { contentType: 'image/jpeg', upsert: false });
       if (up.error) throw up.error;
     }
     check(await supabase.rpc('submit_license', { p_state: l.state, p_type: l.licenseType, p_number: l.licenseNumber, p_photo_path: path, p_insured: l.insured }));
@@ -76,11 +76,11 @@ const demoVisit: VisitApi = {
     const a = b?.appts?.find((x) => x.id === apptId);
     if (!a) throw new Error('not your appointment');
     const v = getV(d);
-    // The address shows only once the booking is confirmed (Rio, 2026-12-13).
+    // The address and arrival note show only while the booking is confirmed (Rio, 2026-12-13).
     const live = a.status === 'confirmed' && Date.parse(a.endsAt) > Date.now() - 86_400_000;
     return {
       addressLine: live ? v.studio[a.providerId]?.addressLine ?? null : null,
-      arrivalNote: v.studio[a.providerId]?.arrivalNote ?? null,
+      arrivalNote: live ? v.studio[a.providerId]?.arrivalNote ?? null : null,
       prepNote: b?.services?.find((s) => s.id === a.serviceId)?.prepNote ?? null,
       clientConfirmedAt: v.confirmed[apptId] ?? null,
     };

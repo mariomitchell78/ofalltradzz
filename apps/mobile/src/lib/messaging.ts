@@ -3,6 +3,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
+import { fileBytes } from './file-bytes';
 import { supabase } from './supabase';
 
 export type Side = 'client' | 'provider';
@@ -70,7 +71,7 @@ const supabaseMessaging: MessagingApi = {
     let photoPath: string | null = null;
     if (m.photoUri) {
       photoPath = `${conversationId}/${uuid()}.jpg`;
-      const body = Platform.OS === 'web' ? await (await fetch(m.photoUri)).arrayBuffer() : await new File(m.photoUri).arrayBuffer();
+      const body = await fileBytes(m.photoUri);
       const up = await supabase.storage.from('message-photos').upload(photoPath, body, { contentType: 'image/jpeg', upsert: false });
       if (up.error) throw new Error(up.error.message);
     }

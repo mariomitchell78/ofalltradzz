@@ -92,15 +92,16 @@
     var h = Math.floor(m / 60), r = m % 60;
     return h && r ? h + ' hr ' + r + ' min' : h ? h + ' hr' : r + ' min';
   }
-  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function when(iso) { return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  // Days and times are the business's, wherever the person looking is. en-CA writes 2027-01-31.
+  function ymd(d, tz) { return d.toLocaleDateString('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }); }
+  function when(iso, tz) { return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: tz, timeZoneName: 'short' }); }
 
   window.addEventListener('hashchange', function () { location.reload(); });
   var handle = decodeURIComponent(location.hash.replace(/^#\/?/, '')).toLowerCase();
   if (!cfg.url || !cfg.key) return message('Booking is not set up yet', 'This page is missing its configuration.');
   if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(handle)) return message('Find your provider', 'Open the booking link your provider shared with you. It looks like /p/#their-name.');
 
-  api('provider_profiles?select=user_id,business_name,bio,city,region,specialties,cancellation_policy,instant_book,verified_at,theme,instagram_handle&is_public=eq.true&handle=eq.' + encodeURIComponent(handle))
+  api('provider_profiles?select=user_id,business_name,bio,city,region,specialties,cancellation_policy,timezone,instant_book,verified_at,theme,instagram_handle&is_public=eq.true&handle=eq.' + encodeURIComponent(handle))
     .then(function (rows) {
       var p = rows[0];
       if (!p) return message('Not taking bookings', 'This provider is not taking bookings right now, or the link has changed.');
@@ -153,11 +154,11 @@
       btn.addEventListener('click', function () {
         btn.disabled = true;
         btn.textContent = 'Finding times…';
-        api('rpc/bookable_slots', { p_service: s.id, p_from: ymd(new Date()), p_days: DAYS, p_ignore: null })
+        api('rpc/bookable_slots', { p_service: s.id, p_from: ymd(new Date(), p.timezone), p_days: DAYS, p_ignore: null })
           .then(function (rows) {
             btn.remove();
             if (!rows.length) return slots.replaceChildren(el('span', { class: 'muted small', text: 'No open times in the next two weeks.' }));
-            slots.replaceChildren.apply(slots, rows.slice(0, 8).map(function (x) { return el('span', { class: 'slot', text: when(x.starts_at) }); }));
+            slots.replaceChildren.apply(slots, rows.slice(0, 8).map(function (x) { return el('span', { class: 'slot', text: when(x.starts_at, p.timezone) }); }));
             if (rows.length > 8) slots.appendChild(el('span', { class: 'muted small', text: '+' + (rows.length - 8) + ' more in the app' }));
           })
           .catch(function () { btn.disabled = false; btn.textContent = 'Try again'; });

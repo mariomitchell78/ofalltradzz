@@ -91,7 +91,7 @@ jobs:
           sleep 1
           mkdir -p e2e-shots
           export E2E_ROUTES="$RUNNER_TEMP/e2e-routes.txt"
-          for t in auth record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign consent; do
+          for t in auth record share journey notes invites booking messaging provider-tools growth testing-kit reputation visit before-after campaign consent trust; do
             echo "::group::$t"
             node -r ./e2e/route-hook.cjs "e2e/$t.web.cjs"
             echo "::endgroup::"

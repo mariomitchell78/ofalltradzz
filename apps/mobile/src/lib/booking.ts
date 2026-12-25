@@ -1,4 +1,4 @@
-import { generateSlots, type HoursBlock, type RecordSectionKey } from '@ofalltradzz/schemas';
+import { deviceTimeZone, generateSlots, type HoursBlock, type RecordSectionKey } from '@ofalltradzz/schemas';
 import type { AppointmentStatus } from '@ofalltradzz/api';
 import { demoDisplayName, isDemo } from './backend';
 import { isQaBuild, SAMPLE_PROVIDER_IDS } from './build-info';
@@ -69,6 +69,8 @@ export type Appointment = {
   cancelReason: string | null;
   cancelledBy: string | null;
   priceCents: number | null;
+  /** The business time zone. Visit days and times are shown in it. */
+  timezone: string;
 };
 export type HistoryItem = { status: AppointmentStatus; startsAt: string; at: string; byMe: boolean; note: string | null };
 export type DirectoryEntry = ProviderProfile & { name: string; serviceCount: number; minPriceCents: number | null };
@@ -81,7 +83,8 @@ export type BookingApi = {
   saveService(providerId: string, s: ServiceDraft): Promise<void>;
   deleteService(providerId: string, id: string): Promise<void>;
   getHours(providerId: string): Promise<HoursBlock[]>;
-  setHours(providerId: string, blocks: HoursBlock[]): Promise<void>;
+  /** Hours belong to a time zone the provider chose, never to the phone they are saved from. */
+  setHours(providerId: string, blocks: HoursBlock[], timezone: string): Promise<void>;
   listTimeOff(providerId: string): Promise<TimeOff[]>;
   addTimeOff(providerId: string, startsAt: string, endsAt: string, note: string | null): Promise<void>;
   removeTimeOff(providerId: string, id: string): Promise<void>;
@@ -94,6 +97,8 @@ export type BookingApi = {
   reschedule(userId: string, id: string, startsAt: string): Promise<void>;
   finish(userId: string, id: string, status: 'completed' | 'no_show'): Promise<void>;
   list(userId: string, as: 'client' | 'provider'): Promise<Appointment[]>;
+  /** One visit. Null when it does not exist or belongs to other people: the database does not say which. */
+  get(userId: string, id: string): Promise<Appointment | null>;
   /** Lifetime totals per client key (provider_client_id, else client_id, else appointment id). */
   clientStats(providerId: string): Promise<Record<string, ClientStats>>;
   history(userId: string, id: string): Promise<HistoryItem[]>;
@@ -136,10 +141,10 @@ const fromService = (r: ServiceRow): Service => ({
   priceMaxCents: r.price_max_cents ?? null, durationVaries: !!r.duration_varies,
 });
 type ApptRow = { id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: string; ends_at: string; status: AppointmentStatus; client_note: string | null; cancel_reason: string | null; cancelled_by: string | null; price_cents?: number | null };
-const fromAppt = (r: ApptRow, providerName = 'Provider'): Appointment => ({
-  id: r.id, providerId: r.provider_id, providerName, clientId: r.client_id, providerClientId: r.provider_client_id, clientName: r.client_name,
+const fromAppt = (r: ApptRow, person?: { provider_name: string; provider_timezone: string }): Appointment => ({
+  id: r.id, providerId: r.provider_id, providerName: person?.provider_name ?? 'Provider', clientId: r.client_id, providerClientId: r.provider_client_id, clientName: r.client_name,
   serviceId: r.service_id, serviceName: r.service_name, startsAt: r.starts_at, endsAt: r.ends_at, status: r.status,
-  clientNote: r.client_note, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by, priceCents: r.price_cents ?? null,
+  clientNote: r.client_note, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by, priceCents: r.price_cents ?? null, timezone: person?.provider_timezone ?? deviceTimeZone(),
 });
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function check<T>(r: { data: T; error: { message: string } | null }): T {
@@ -182,10 +187,8 @@ const supabaseBooking: BookingApi = {
     const rows = check(await supabase.from('availability_rules').select('*').eq('provider_id', providerId).order('weekday').order('start_time')) ?? [];
     return rows.map((r) => ({ weekday: r.weekday, start: r.start_time.slice(0, 5), end: r.end_time.slice(0, 5) }));
   },
-  async setHours(providerId, blocks) {
-    // Hours are entered in this phone's time zone, so store it with them.
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz) check(await supabase.from('provider_profiles').update({ timezone: tz }).eq('user_id', providerId));
+  async setHours(providerId, blocks, timezone) {
+    check(await supabase.from('provider_profiles').update({ timezone }).eq('user_id', providerId));
     check(await supabase.rpc('set_weekly_hours', { p_rules: blocks }));
   },
   async listTimeOff(providerId) {
@@ -245,8 +248,15 @@ const supabaseBooking: BookingApi = {
     for (let i = 0; i < rows.length; i += 1000) {
       people.push(...(check(await supabase.rpc('appointment_people', { p_ids: rows.slice(i, i + 1000).map((r) => r.id) })) ?? []));
     }
-    const names = new Map(people.map((p) => [p.appointment_id, p.provider_name]));
-    return rows.map((r) => fromAppt(r, names.get(r.id)));
+    const byId = new Map(people.map((p) => [p.appointment_id, p]));
+    return rows.map((r) => fromAppt(r, byId.get(r.id)));
+  },
+  async get(_u, id) {
+    const r = await supabase.from('appointments').select('*').eq('id', id).maybeSingle();
+    if (r.error?.code === '22P02') return null; // the link holds something that is not an id
+    const row = check(r) as ApptRow | null;
+    if (!row) return null;
+    return fromAppt(row, (check(await supabase.rpc('appointment_people', { p_ids: [id] })) ?? [])[0]);
   },
   async clientStats() {
     const rows = await fetchAllPages((a, b) => supabase.rpc('provider_client_stats').order('client_key').range(a, b));
@@ -259,13 +269,13 @@ const supabaseBooking: BookingApi = {
 };
 
 // ---------- Demo ----------
-type DemoAppt = Appointment & { blockedUntil: string; createdAt: string; createdBy?: string };
+type DemoAppt = Omit<Appointment, 'timezone'> & { blockedUntil: string; createdAt: string; createdBy?: string };
 type DemoHist = { appointmentId: string; status: AppointmentStatus; startsAt: string; at: string; by: string; note: string | null };
 type DemoBooking = { profiles: Record<string, ProviderProfile>; services: Service[]; hours: Record<string, HoursBlock[]>; timeOff: (TimeOff & { providerId: string })[]; appts: DemoAppt[]; history: DemoHist[] };
 const getB = (d: DemoData) => ((d.booking ??= { profiles: {}, services: [], hours: {}, timeOff: [], appts: [], history: [] }) as DemoBooking);
 const defaultProfile = (userId: string): ProviderProfile => ({
   userId, businessName: null, bio: null, city: null, region: null, specialties: [], cancellationPolicy: null,
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles', instantBook: false,
+  timezone: deviceTimeZone(), instantBook: false,
   minNoticeMinutes: 120, bookingWindowDays: 60, isPublic: false, verified: false, handle: null, startedYear: null,
 });
 const live = (a: DemoAppt) => a.status === 'pending' || a.status === 'confirmed';
@@ -278,11 +288,11 @@ function demoSlots(b: DemoBooking, s: Service, from: Date, days: number, ignore?
     // Time off blocks the service time itself; widen by the buffer so generateSlots' buffer check doesn't skip valid ends.
     ...b.timeOff.filter((t) => t.providerId === s.providerId).map((t) => ({ start: new Date(new Date(t.startsAt).getTime() - s.bufferMinutes * 60_000), end: new Date(t.endsAt) })),
   ];
-  return generateSlots({ hours: b.hours[s.providerId] ?? [], durationMinutes: s.durationMinutes, bufferMinutes: s.bufferMinutes, busy, from, days, minNoticeMinutes: p.minNoticeMinutes, windowDays: p.bookingWindowDays, now });
+  return generateSlots({ hours: b.hours[s.providerId] ?? [], durationMinutes: s.durationMinutes, bufferMinutes: s.bufferMinutes, busy, from, days, timeZone: p.timezone, minNoticeMinutes: p.minNoticeMinutes, windowDays: p.bookingWindowDays, now });
 }
 const withName = async (a: DemoAppt, profiles: Record<string, ProviderProfile>): Promise<Appointment> => {
   const { blockedUntil: _b, createdAt: _c, ...rest } = a;
-  return { ...rest, providerName: profiles[a.providerId]?.businessName ?? (await demoDisplayName(a.providerId)) ?? 'Provider' };
+  return { ...rest, providerName: profiles[a.providerId]?.businessName ?? (await demoDisplayName(a.providerId)) ?? 'Provider', timezone: profiles[a.providerId]?.timezone ?? deviceTimeZone() };
 };
 const err = (m: string) => new Error(m);
 function pushHist(b: DemoBooking, a: DemoAppt, by: string) {
@@ -347,9 +357,11 @@ const demoBooking: BookingApi = {
   async getHours(providerId) {
     return getB(structuredClone(await readDemo())).hours[providerId] ?? [];
   },
-  async setHours(providerId, blocks) {
+  async setHours(providerId, blocks, timezone) {
     await updateDemo((d) => {
-      getB(d).hours[providerId] = blocks;
+      const b = getB(d);
+      b.profiles[providerId] = { ...(b.profiles[providerId] ?? defaultProfile(providerId)), timezone };
+      b.hours[providerId] = blocks;
     });
   },
   async listTimeOff(providerId) {
@@ -497,6 +509,11 @@ const demoBooking: BookingApi = {
     const b = getB(structuredClone(await readDemo()));
     const mine = b.appts.filter((a) => (as === 'client' ? a.clientId === userId : a.providerId === userId)).sort((x, y) => x.startsAt.localeCompare(y.startsAt));
     return Promise.all(mine.map((a) => withName(a, b.profiles)));
+  },
+  async get(userId, id) {
+    const b = getB(structuredClone(await readDemo()));
+    const a = b.appts.find((x) => x.id === id && (x.clientId === userId || x.providerId === userId));
+    return a ? withName(a, b.profiles) : null;
   },
   async clientStats(providerId) {
     const b = getB(structuredClone(await readDemo()));

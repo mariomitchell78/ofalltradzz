@@ -27,8 +27,8 @@ export type Grant = {
   appointmentId?: string | null;
   visit?: { service: string; startsAt: string } | null;
 };
-/** 'revoke' is the client turning access off. The 'revoke_visit_*' actions are automatic. */
-export type AccessAction = 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke' | 'revoke_visit_cancelled' | 'revoke_visit_declined';
+/** 'revoke' is the client turning access off. The 'revoke_visit_*' actions are automatic, and 'revoke_replaced' closed an extra copy of a share. */
+export type AccessAction = 'redeem' | 'share_booking' | 'view_record' | 'view_photos' | 'add_note' | 'revoke' | 'revoke_visit_cancelled' | 'revoke_visit_declined' | 'revoke_replaced';
 export type AccessLogItem = { id: string; grantId: string | null; providerName: string | null; action: AccessAction; sections: RecordSectionKey[]; at: string };
 
 /**

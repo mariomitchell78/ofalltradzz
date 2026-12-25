@@ -9,6 +9,14 @@ export function useConversations() {
   // Live threads update through Realtime; the list refreshes every 30 seconds as a fallback.
   return useQuery({ queryKey: ['conversations', user?.id], enabled: !!user, queryFn: () => messagingApi.list(user!.id), refetchInterval: 30_000 });
 }
+/** One conversation, or null when this account is not part of it. Asks the server, never the cached list, which can miss a new one. */
+export function useConversation(id: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['conversations', user?.id, id], enabled: !!user && !!id, refetchInterval: 30_000,
+    queryFn: async () => (await messagingApi.list(user!.id)).find((c) => c.id === id) ?? null,
+  });
+}
 export function useMessages(conversationId: string | undefined) {
   const { user } = useAuth();
   const qc = useQueryClient();

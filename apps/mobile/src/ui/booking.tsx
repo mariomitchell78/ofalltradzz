@@ -1,13 +1,12 @@
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { statusLabel, type Appointment, type AppointmentStatus } from '@/lib/booking';
+import { formatDay, formatTime, zoneNote } from '@/lib/when';
 import { Text } from './components';
 import { fontFiles, useTheme } from './theme';
 
-export const formatTime = (iso: string | Date) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-export const formatDay = (d: string | Date) => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+export { formatDay, formatTime, zoneNote };
 export const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 export function StatusTag({ status }: { status: AppointmentStatus }) {
@@ -30,16 +29,18 @@ export function AppointmentRow({ a, as }: { a: Appointment; as: 'client' | 'prov
   const t = useTheme();
   const router = useRouter();
   const who = as === 'client' ? a.providerName : a.clientName;
+  const zone = zoneNote(a.startsAt, a.timezone);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${a.serviceName} with ${who}, ${formatDay(a.startsAt)} at ${formatTime(a.startsAt)}, ${statusLabel[a.status]}`}
+      accessibilityLabel={`${a.serviceName} with ${who}, ${formatDay(a.startsAt, a.timezone)} at ${formatTime(a.startsAt, a.timezone)}${zone}, ${statusLabel[a.status]}`}
       onPress={() => router.push({ pathname: '/appointment/[id]', params: { id: a.id, as } })}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 14, padding: 14, borderRadius: 18, backgroundColor: t.colors.surface[2], borderWidth: 1, borderColor: a.status === 'pending' ? 'rgba(245,181,74,0.45)' : t.colors.border.default, opacity: pressed ? 0.85 : 1 })}
     >
       <View style={{ width: 84 }}>
-        <Text variant="callout" style={{ fontFamily: fontFiles.display }}>{formatTime(a.startsAt)}</Text>
-        <Text variant="footnote" tone="secondary">{formatDay(a.startsAt)}</Text>
+        <Text variant="callout" style={{ fontFamily: fontFiles.display }}>{formatTime(a.startsAt, a.timezone)}</Text>
+        {zone ? <Text variant="footnote" tone="secondary">{zone.trim()}</Text> : null}
+        <Text variant="footnote" tone="secondary">{formatDay(a.startsAt, a.timezone)}</Text>
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{a.serviceName}</Text>

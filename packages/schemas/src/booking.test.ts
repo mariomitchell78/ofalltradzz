@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatPrice, formatServicePrice, formatServiceTime, generateSlots, hoursSchema, parsePrice, serviceSchema } from './index.js';
+import { deviceTimeZone, formatDuration, formatPrice, formatServicePrice, formatServiceTime, generateSlots, hoursSchema, parsePrice, serviceSchema } from './index.js';
 
 describe('booking helpers', () => {
   const now = new Date(2026, 11, 14, 8, 0); // Monday 08:00 local
   const hours = [{ weekday: 1, start: '10:00', end: '13:00' }];
 
   it('generates 15-minute starts that fit inside the hours', () => {
-    const s = generateSlots({ hours, durationMinutes: 60, bufferMinutes: 15, busy: [], from: now, days: 1, minNoticeMinutes: 0, windowDays: 30, now });
+    const s = generateSlots({ hours, timeZone: deviceTimeZone(), durationMinutes: 60, bufferMinutes: 15, busy: [], from: now, days: 1, minNoticeMinutes: 0, windowDays: 30, now });
     expect(s).toHaveLength(9);
     expect(s[0]!.start.getHours()).toBe(10);
     expect(s.at(-1)!.start.getHours()).toBe(12);
@@ -14,10 +14,10 @@ describe('booking helpers', () => {
 
   it('skips busy times including the new service buffer, and respects notice and window', () => {
     const busy = [{ start: new Date(2026, 11, 14, 10, 0), end: new Date(2026, 11, 14, 11, 15) }];
-    const s = generateSlots({ hours, durationMinutes: 60, bufferMinutes: 15, busy, from: now, days: 1, minNoticeMinutes: 0, windowDays: 30, now });
+    const s = generateSlots({ hours, timeZone: deviceTimeZone(), durationMinutes: 60, bufferMinutes: 15, busy, from: now, days: 1, minNoticeMinutes: 0, windowDays: 30, now });
     expect(s.map((x) => `${x.start.getHours()}:${x.start.getMinutes()}`)).toEqual(['11:15', '11:30', '11:45', '12:0']);
-    expect(generateSlots({ hours, durationMinutes: 60, bufferMinutes: 0, busy: [], from: now, days: 1, minNoticeMinutes: 180, windowDays: 30, now })).toHaveLength(5);
-    expect(generateSlots({ hours, durationMinutes: 60, bufferMinutes: 0, busy: [], from: new Date(2027, 0, 25), days: 1, minNoticeMinutes: 0, windowDays: 7, now })).toHaveLength(0);
+    expect(generateSlots({ hours, timeZone: deviceTimeZone(), durationMinutes: 60, bufferMinutes: 0, busy: [], from: now, days: 1, minNoticeMinutes: 180, windowDays: 30, now })).toHaveLength(5);
+    expect(generateSlots({ hours, timeZone: deviceTimeZone(), durationMinutes: 60, bufferMinutes: 0, busy: [], from: new Date(2027, 0, 25), days: 1, minNoticeMinutes: 0, windowDays: 7, now })).toHaveLength(0);
   });
 
   it('validates hours and services with friendly messages', () => {

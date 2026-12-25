@@ -11,7 +11,7 @@ import { Card, Header, Overline, PillButton, formatWhen } from '@/ui/record';
 import { grantSource } from '@/ui/sharing';
 import { fontFiles, useTheme } from '@/ui/theme';
 
-const actionLabel = { redeem: 'opened your code', share_booking: 'got your record with your booking', view_record: 'viewed your record', view_photos: 'viewed your progress photos', add_note: 'added a visit note', revoke: 'lost access (you turned it off)', revoke_visit_cancelled: 'lost access automatically (the visit was cancelled)', revoke_visit_declined: 'lost access automatically (the request was declined)' } as const;
+const actionLabel = { redeem: 'opened your code', share_booking: 'got your record with your booking', view_record: 'viewed your record', view_photos: 'viewed your progress photos', add_note: 'added a visit note', revoke: 'lost access (you turned it off)', revoke_visit_cancelled: 'lost access automatically (the visit was cancelled)', revoke_visit_declined: 'lost access automatically (the request was declined)', revoke_replaced: 'had an extra copy of a share closed' } as const;
 
 /** Client privacy center: who has access, every access, revoke, export, delete. */
 export default function Privacy() {

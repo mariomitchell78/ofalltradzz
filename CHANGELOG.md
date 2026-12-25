@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Round 2, Phase 1: trust fixes (2026-12-25)
+- OFT-005: what a visit says about being booked comes from its current status, also after a cancel, decline, move or reload.
+- OFT-006: a visit loads by its own id, with separate loading, unavailable and connection-error screens. Fast repeated taps make one booking.
+- OFT-007: a conversation opens only for its two people. Anyone else sees that it isn't available, with no composer, photo button or menu. Record history says the same.
+- Sharing a record and cancelling the visit at the same moment can no longer leave the provider with access, and one visit holds one share.
+- Arrival tips follow the same rule as the address: only once the visit is confirmed, and not after it is cancelled.
+- Before-and-after pairs are no longer copied to public storage. They are shown through links that last 5 minutes, and withdrawing stops new links at once.
+- Hours have a business time zone, chosen in Studio > Hours. A phone in another zone never changes it. Visit times show on the business clock, with your own time beside it when it differs. The web booking page names the zone.
+- Fixed: photos could not be uploaded from the browser build.
+
 ### Staff dashboard permissions (2026-12-25)
 - OFT-008: the staff dashboard shows only the actions and pages your staff role may use. Verify, Suspend, Give free days, license decisions, flags and settings are for admins. Restricted pages and form submissions are refused on the server as well, and the database still decides.
 - Disposable synthetic reports, feedback, reviews and license requests for testing the dashboard, replaced on demand.

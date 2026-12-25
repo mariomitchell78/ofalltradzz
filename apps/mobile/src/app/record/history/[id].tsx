@@ -1,9 +1,9 @@
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatFieldValue, sectionByKey } from '@ofalltradzz/schemas';
 import { useEntryHistory, useRecord } from '@/lib/use-record';
-import { Loading, Text } from '@/ui/components';
+import { EmptyState, Loading, Text } from '@/ui/components';
 import { Card, Header, formatDate } from '@/ui/record';
 import { fontFiles, useTheme } from '@/ui/theme';
 
@@ -11,25 +11,38 @@ import { fontFiles, useTheme } from '@/ui/theme';
 export default function EntryHistory() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: entries } = useRecord();
-  const { data, isLoading } = useEntryHistory(id);
-  const entry = entries?.find((e) => e.id === id);
-  if (isLoading) return <Loading />;
-  const def = entry ? sectionByKey[entry.section] : null;
+  const router = useRouter();
+  const record = useRecord();
+  const entry = record.data?.find((e) => e.id === id);
+  const history = useEntryHistory(entry?.id);
+  const data = history.data;
+  const failed = record.isError ? record : history.isError ? history : null;
+  if (!failed && (record.isPending || (entry && history.isPending))) return <Loading />;
+  if (failed || !entry || !data?.length) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen, padding: 20 }}>
+        <Header title="History" />
+        {failed ? (
+          <EmptyState title="We could not load this history" body="Check your connection and try again." action={{ label: 'Try again', onPress: () => void failed.refetch() }} />
+        ) : (
+          <EmptyState title="This history isn't available" body="It isn't part of your record. It may have been removed, or it belongs to another account." action={{ label: 'Go to My beauty', onPress: () => router.replace('/my-beauty') }} />
+        )}
+      </SafeAreaView>
+    );
+  }
+  const def = sectionByKey[entry.section];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-        <Header title={def ? `${def.label} history` : 'History'} />
-        {(data ?? []).map((v, i) => {
-          const prev = data?.[i + 1];
-          const lines = def
-            ? def.fields.map((f) => {
-                const now = formatFieldValue(f, v.data[f.key]);
-                const before = prev ? formatFieldValue(f, prev.data[f.key]) : null;
-                return { f, now, changed: !!prev && now !== before, before };
-              }).filter((l) => l.now || l.changed)
-            : [];
+        <Header title={`${def.label} history`} />
+        {data.map((v, i) => {
+          const prev = data[i + 1];
+          const lines = def.fields.map((f) => {
+            const now = formatFieldValue(f, v.data[f.key]);
+            const before = prev ? formatFieldValue(f, prev.data[f.key]) : null;
+            return { f, now, changed: !!prev && now !== before, before };
+          }).filter((l) => l.now || l.changed);
           return (
             <Card key={v.version}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
