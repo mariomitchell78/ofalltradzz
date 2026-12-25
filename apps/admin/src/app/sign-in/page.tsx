@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { Alert, Button, Logo, TextField } from '@/components/ui';
+import { qaCommit } from '@/lib/env';
 import { signIn, type FormState } from '../actions';
 
 export default function AdminSignIn() {
@@ -17,6 +18,7 @@ export default function AdminSignIn() {
         <TextField id="password" name="password" type="password" label="Password" autoComplete="current-password" required />
         <Button type="submit" className="btn-block" disabled={pending}>Continue</Button>
       </form>
+      {qaCommit ? <p className="muted">Test environment. Version qa · {qaCommit}</p> : null}
     </main>
   );
 }

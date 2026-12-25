@@ -1,6 +1,6 @@
 # Creates the five synthetic QA accounts on the hosted TEST project, or gives them new
-# passwords, then signs in to the live QA site with them. Run it by hand to rotate the
-# passwords. They are printed only in encrypted form. Guide: docs/qa-environment.md
+# passwords. Data they already have is kept. Run it by hand. The passwords are printed
+# only in encrypted form. Guide: docs/qa-environment.md
 name: QA accounts (test project)
 
 on:
@@ -16,7 +16,6 @@ concurrency:
 env:
   TURBO_TELEMETRY_DISABLED: 1
   PROJECT_REF: krrspwqgaodqeewmivgr
-  QA_URL: ${{ vars.QA_URL || 'https://ofalltradzz--qa.expo.app' }}
 
 jobs:
   accounts:
@@ -36,15 +35,7 @@ jobs:
         working-directory: apps/mobile
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: QA_CREDENTIALS_FILE="$RUNNER_TEMP/qa-creds.json" node e2e/qa/accounts.mjs
-      - name: Install Chromium for Playwright
-        working-directory: apps/mobile
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Use the live site with every account
-        working-directory: apps/mobile
-        run: |
-          curl -s "$QA_URL/qa-build.json"
-          QA_CREDENTIALS_FILE="$RUNNER_TEMP/qa-creds.json" node e2e/qa/live.cjs
+        run: QA_CREDENTIALS_FILE="$RUNNER_TEMP/qa-creds.json" node e2e/qa/accounts.mjs qa
       - name: Remove the plain credentials
         if: always()
         run: rm -f "$RUNNER_TEMP/qa-creds.json"

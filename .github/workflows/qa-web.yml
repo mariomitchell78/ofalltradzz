@@ -5,7 +5,7 @@ name: QA web environment
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-tlfj73, claude/project-thread-cl9z34] # the two branches come out before merging
     paths: ['apps/mobile/**', 'packages/**', 'pnpm-lock.yaml', '.github/workflows/qa-web.yml']
   workflow_dispatch:
 
@@ -20,10 +20,16 @@ env:
   EXPO_NO_TELEMETRY: 1
   TURBO_TELEMETRY_DISABLED: 1
   PROJECT_REF: krrspwqgaodqeewmivgr
+  # The same build at one address per standing account. A browser keeps one sign-in per
+  # address, so all four can stay signed in side by side. (The free plan allows 5 aliases.)
+  SESSIONS: qa-client-1 qa-client-2 qa-provider-1 qa-provider-2
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.check.outputs.site }}
+      sessions: ${{ steps.check.outputs.sessions }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -68,7 +74,12 @@ jobs:
         run: |
           eas deploy --alias qa --export-dir dist --non-interactive --json > "$RUNNER_TEMP/deploy.json"
           cat "$RUNNER_TEMP/deploy.json"
-      - name: Check the live address
+          id=$(jq -r .identifier "$RUNNER_TEMP/deploy.json")
+          for name in $SESSIONS; do
+            eas deploy:alias --alias "$name" --id "$id" --non-interactive --json | tee "$RUNNER_TEMP/alias-$name.json"
+          done
+      - name: Check the live addresses
+        id: check
         run: |
           set -eo pipefail
           url=$(jq -r '.aliases[] | select(.name == "qa") | .url' "$RUNNER_TEMP/deploy.json")
@@ -82,13 +93,28 @@ jobs:
           scripts() { grep -oE '_expo/static/js/web/[^"]+\.js' "$1" | sort -u || true; }
           want=$(scripts apps/mobile/dist/index.html)
           [ -n "$want" ] || { echo "No scripts in the build"; exit 1; }
-          for i in $(seq 1 8); do
-            curl -s -D "$RUNNER_TEMP/headers.txt" -o "$RUNNER_TEMP/page.html" "$url/sign-in" || true
-            [ "$(scripts "$RUNNER_TEMP/page.html")" = "$want" ] && live=yes && break
-            live=no
-            grep -iE '^(cache-control|cf-cache-status|age):' "$RUNNER_TEMP/headers.txt" || true
-            sleep 10
+          sessions=$(for name in $SESSIONS; do echo "${url/--qa./--$name.}"; done)
+          for u in "$url" $sessions; do
+            for i in $(seq 1 8); do
+              curl -s -D "$RUNNER_TEMP/headers.txt" -o "$RUNNER_TEMP/page.html" "$u/sign-in" || true
+              [ "$(scripts "$RUNNER_TEMP/page.html")" = "$want" ] && live=yes && break
+              live=no
+              grep -iE '^(cache-control|cf-cache-status|age):' "$RUNNER_TEMP/headers.txt" || true
+              sleep 10
+            done
+            [ "$live" = yes ] || { echo "$u still serves an older build"; exit 1; }
+            curl -sf -o /dev/null "$u/record/hair" || { echo "Direct links do not open on $u"; exit 1; }
+            echo "ok $u"
           done
-          [ "$live" = yes ] || { echo "The qa address still serves an older build"; exit 1; }
-          curl -sf -o /dev/null "$url/record/hair" || { echo "Direct links do not open"; exit 1; }
-          { echo "## QA web environment"; echo; echo "$url"; echo; echo "Commit $GITHUB_SHA"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "site=$url" >> "$GITHUB_OUTPUT"
+          echo "sessions=$(echo $sessions | tr ' ' ',')" >> "$GITHUB_OUTPUT"
+          { echo "## QA web environment"; echo; echo "Commit $GITHUB_SHA"; echo; for u in "$url" $sessions; do echo "- $u"; done; } >> "$GITHUB_STEP_SUMMARY"
+
+  live-tests:
+    needs: deploy
+    uses: ./.github/workflows/live-e2e.yml
+    with:
+      site: ${{ needs.deploy.outputs.site }}
+      sessions: ${{ needs.deploy.outputs.sessions }}
+    secrets:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

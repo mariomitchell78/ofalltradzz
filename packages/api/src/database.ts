@@ -120,6 +120,7 @@ export type Database = {
       select_role: { Args: { p_role: AppRole }; Returns: undefined };
       has_app_role: { Args: { p_role: AppRole }; Returns: boolean };
       is_staff: { Args: Record<string, never>; Returns: boolean };
+      is_qa_staff: { Args: Record<string, never>; Returns: boolean };
       admin_grant_role: { Args: { p_user: string; p_role: AppRole; p_reason: string }; Returns: undefined };
       admin_revoke_role: { Args: { p_user: string; p_role: AppRole; p_reason: string }; Returns: undefined };
       save_record_entry: { Args: { p_section: RecordSectionKey; p_data: Json; p_note?: string | null; p_entry_id?: string | null; p_kind?: EntryKind }; Returns: string };
