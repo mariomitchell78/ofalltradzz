@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { RecordSectionKey } from '@ofalltradzz/schemas';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PUBLIC_PHOTO } from './file-bytes';
 import { supabase } from './supabase';
 
 /**
@@ -99,7 +99,7 @@ const supabaseRep: ReputationApi = {
     const id = uuid();
     const path = `${userId}/${id}.jpg`;
     const body = await fileBytes(localUri);
-    const up = await supabase.storage.from('portfolio').upload(path, body, { contentType: 'image/jpeg', upsert: false });
+    const up = await supabase.storage.from('portfolio').upload(path, body, PUBLIC_PHOTO);
     if (up.error) throw up.error;
     const ins = await supabase.from('portfolio_items').insert({ id, provider_id: userId, storage_path: path, caption, category, consent_confirmed: true });
     if (ins.error) {

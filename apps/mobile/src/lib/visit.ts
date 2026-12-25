@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PRIVATE_PHOTO } from './file-bytes';
 import { supabase } from './supabase';
 
 /**
@@ -58,7 +58,7 @@ const supabaseVisit: VisitApi = {
     let path: string | null = null;
     if (l.photoUri) {
       path = `${userId}/${Date.now()}.jpg`;
-      const up = await supabase.storage.from('licenses').upload(path, await fileBytes(l.photoUri), { contentType: 'image/jpeg', upsert: false });
+      const up = await supabase.storage.from('licenses').upload(path, await fileBytes(l.photoUri), PRIVATE_PHOTO);
       if (up.error) throw up.error;
     }
     check(await supabase.rpc('submit_license', { p_state: l.state, p_type: l.licenseType, p_number: l.licenseNumber, p_photo_path: path, p_insured: l.insured }));

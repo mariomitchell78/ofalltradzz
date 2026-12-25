@@ -1,7 +1,5 @@
 // Phase 2 on the real backend: a visit the provider moves, then deleting a client and a provider
 // account from the app. Named zz- so it runs last: it deletes this run's client1 and provider2.
-const { readFileSync } = require('node:fs');
-const { randomUUID } = require('node:crypto');
 module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) => {
   const equal = (what, got, want) => { if (got !== want) throw new Error(`${what}: expected ${want}, got ${got}`); };
   const ok = ({ data, error }) => { if (error) throw error; return data; };
@@ -47,7 +45,6 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
   if (probe.status === 404 && /^http:\/\/localhost[:/]/.test(appUrl)) return console.log('NOT RUN: account deletion, because delete-account is not deployed to the test project yet');
   equal('delete-account without sign-in', probe.status, 401);
 
-  const photo = readFileSync('e2e/fixtures/photo.jpg');
   const status = async (u) => { const r = await fetch(u); await r.arrayBuffer(); return `${r.status} (cache ${r.headers.get('cf-cache-status')})`; };
   const gone = async (what, u) => { const s = await status(u); if (s.startsWith('200')) throw new Error(`${what} still opens: ${s}`); };
   const cannotSignIn = async (who) => { if (await api(who).then(() => true, () => false)) throw new Error(`${who} can still sign in`); };
@@ -59,15 +56,40 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
     await page.getByRole('button', { name: 'Sign in' }).waitFor({ timeout: 60_000 });
   };
 
-  let theirs, opened, unopened, othersRecord;
+  const choose = async (page, button) => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), vis(page.getByRole('button', { name: button })).click()]);
+    await chooser.setFiles('./e2e/fixtures/photo.jpg');
+  };
+
+  let theirs, links, othersRecord;
+  await step('photos added in the app are not kept by the storage cache', async () => {
+    await p.goto(`${appUrl}/journey`);
+    await vis(p.getByRole('button', { name: 'Add progress' })).click();
+    await vis(p.getByRole('button', { name: 'Photo library' })).click();
+    await choose(p, 'Add Front photo');
+    await p.getByRole('button', { name: 'Retake Front photo' }).waitFor();
+    await p.getByLabel('Date').last().fill('12/01/2026');
+    await vis(p.getByRole('button', { name: 'Save', exact: true })).click();
+    const until = async (what, find) => { for (let i = 0; i < 30; i++) { const x = await find(); if (x) return x; await p.waitForTimeout(1000); } throw new Error(`${what} was not saved`); };
+    const progress = await until('the progress photo', async () => ok(await client.from('progress_photos').select('storage_path').eq('client_id', clientId))[0]?.storage_path);
+    const conv = ok(await client.rpc('open_conversation', { p_other: providerId, p_as: 'client' }));
+    await p.goto(`${appUrl}/thread/${conv}`);
+    await choose(p, 'Send a photo');
+    const message = await until('the message photo', async () => ok(await client.from('messages').select('photo_path').eq('conversation_id', conv).not('photo_path', 'is', null))[0]?.photo_path);
+    links = [];
+    for (const [bucket, x] of [['progress-photos', progress], ['message-photos', message]]) {
+      const url = ok(await client.storage.from(bucket).createSignedUrl(x, 3600)).signedUrl;
+      for (let i = 0; i < 3; i++) {
+        const s = await status(url);
+        if (!s.startsWith('200')) throw new Error(`${bucket} did not open before the deletion: ${s}`);
+        if (s.includes('HIT')) throw new Error(`${bucket} came from the cache: ${s}`);
+      }
+      links.push([bucket, url]);
+    }
+  });
   await step('a client deletes their account in the app', async () => {
     theirs = await book(other, 26);
     othersRecord = ok(await other.from('record_entries').select('id').eq('client_id', otherId)).length;
-    const files = client.storage.from('progress-photos');
-    const paths = ['front', 'left'].map((angle) => `${clientId}/${randomUUID()}/${angle}.jpg`);
-    for (const x of paths) ok(await files.upload(x, photo, { contentType: 'image/jpeg' }));
-    [opened, unopened] = await Promise.all(paths.map(async (x) => ok(await files.createSignedUrl(x, 3600)).signedUrl));
-    if (!(await status(opened)).startsWith('200')) throw new Error('the photo did not open before the deletion');
     await p.goto(`${appUrl}/delete-account`);
     await removeAccount(p);
   });
@@ -89,19 +111,22 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
     equal('their record', ok(await other.from('record_entries').select('id').eq('client_id', otherId)).length, othersRecord);
   });
   await step('links to the deleted photos stop working', async () => {
-    await gone('a link nobody opened', unopened);
-    await gone('a link that was opened before', opened);
+    for (const [bucket, url] of links) await gone(`an opened link in ${bucket}`, url);
   });
 
   await step('a provider deletes their account from Studio: business, portfolio and sign-in are gone', async () => {
-    const files = provider.storage.from('portfolio');
-    const paths = ['a', 'b'].map((n) => `${providerId}/${n}-${randomUUID()}.jpg`);
-    for (const x of paths) ok(await files.upload(x, photo, { contentType: 'image/jpeg' }));
-    const [seen, unseen] = paths.map((x) => files.getPublicUrl(x).data.publicUrl);
-    if (!(await status(seen)).startsWith('200')) throw new Error('the portfolio photo did not open before the deletion');
     const q = await open();
     await signIn(q, 'provider2');
     await q.waitForURL('**/pro/today');
+    await q.goto(`${appUrl}/business/portfolio`);
+    await choose(q, 'Choose photo');
+    await q.getByRole('checkbox', { name: /The client agreed/ }).click();
+    await vis(q.getByRole('button', { name: 'Add to portfolio' })).click();
+    await q.getByText('Added to your portfolio.').waitFor();
+    const files = provider.storage.from('portfolio');
+    const [item] = ok(await provider.from('portfolio_items').select('storage_path').eq('provider_id', providerId).like('storage_path', `${providerId}/%`).order('created_at', { ascending: false }).limit(1));
+    const seen = files.getPublicUrl(item.storage_path).data.publicUrl;
+    if (!(await status(seen)).startsWith('200')) throw new Error('the portfolio photo did not open before the deletion');
     await q.goto(`${appUrl}/delete-account`);
     await vis(q.getByText(/It also deletes your business/)).waitFor();
     await removeAccount(q);
@@ -110,7 +135,9 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
     equal('services', ok(await other.from('services').select('id').eq('provider_id', providerId)).length, 0);
     const left = await row(other, theirs.id);
     if (left && left.status !== 'cancelled') throw new Error(`the client's visit is still ${left.status}`);
-    await gone('a portfolio photo nobody opened', unseen);
-    await gone('a portfolio photo that was opened before', seen);
+    // Public photos may stay in the cache for a minute.
+    let last = await status(seen);
+    for (let i = 0; i < 9 && last.startsWith('200'); i++) { await q.waitForTimeout(10_000); last = await status(seen); }
+    if (last.startsWith('200')) throw new Error(`the portfolio photo still opens after 90 seconds: ${last}`);
   });
 };

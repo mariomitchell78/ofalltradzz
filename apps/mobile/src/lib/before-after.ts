@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PRIVATE_PHOTO } from './file-bytes';
 import { getR } from './reputation';
 import { supabase } from './supabase';
 
@@ -56,7 +56,7 @@ const supabaseBA: BAApi = {
     const before = `${providerId}/${stamp}-before.jpg`;
     const after = `${providerId}/${stamp}-after.jpg`;
     for (const [path, uri] of [[before, v.beforeUri], [after, v.afterUri]] as const) {
-      const up = await supabase.storage.from('before-after').upload(path, await fileBytes(uri), { contentType: 'image/jpeg', upsert: false, cacheControl: '300' });
+      const up = await supabase.storage.from('before-after').upload(path, await fileBytes(uri), PRIVATE_PHOTO);
       if (up.error) throw up.error;
     }
     check(await supabase.rpc('request_before_after', { p_client: v.clientId, p_before: before, p_after: after, p_caption: v.caption, p_appointment: v.appointmentId }));

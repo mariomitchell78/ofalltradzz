@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import { isDemo } from './backend';
 import { demoId, readDemo, updateDemo } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PRIVATE_PHOTO } from './file-bytes';
 import { supabase } from './supabase';
 
 export const angles = ['front', 'back', 'left', 'right'] as const;
@@ -57,7 +57,7 @@ const supabaseJourney: JourneyApi = {
     for (const p of e.photos) {
       const path = `${clientId}/${data.id}/${p.angle}.jpg`;
       const body = await fileBytes(p.uri);
-      const up = await supabase.storage.from('progress-photos').upload(path, body, { contentType: 'image/jpeg', upsert: false });
+      const up = await supabase.storage.from('progress-photos').upload(path, body, PRIVATE_PHOTO);
       if (up.error) throw up.error;
       const row = await supabase.from('progress_photos').insert({ entry_id: data.id, client_id: clientId, angle: p.angle, storage_path: path });
       if (row.error) throw row.error;
