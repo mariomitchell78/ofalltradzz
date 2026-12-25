@@ -145,7 +145,7 @@ test('a client deletes their account: sign-in, record, photos and access are gon
   assert.equal((await fn('delete-account', { token: ana.token, body: { confirm: 'DELETE MY ACCOUNT' } })).status, 401, 'the old session is refused');
   assert.equal(sql(`select status from public.appointments where id = '${upcoming}'`), 'cancelled');
   assert.equal(sql(`select client_name || coalesce(client_id::text, '') from public.appointments where id = '${past}'`), 'Deleted client');
-  assert.equal(sql(`select count(*) from public.notification_outbox where user_id = '${pro.id}' and title = 'Appointment cancelled' and sent_at is null`), '1');
+  assert.equal(sql(`select count(*) from public.notification_outbox where user_id = '${pro.id}' and title = 'Appointment cancelled' and data ->> 'id' = '${upcoming}' and sent_at is null`), '1');
   assert.equal(sql('select files_removed || coalesce(user_id::text, \'\') from public.account_deletions'), '125', 'logged without saying who');
   // Nothing anywhere in the public schema still holds the id.
   const tables = sql(`select string_agg(format('select %L where exists (select 1 from public.%I t where to_jsonb(t)::text like %L)', tablename, tablename, '%${ana.id}%'), ' union all ') from pg_tables where schemaname = 'public'`);
