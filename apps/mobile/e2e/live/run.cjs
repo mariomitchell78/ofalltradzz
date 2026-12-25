@@ -63,6 +63,9 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
         });
         p.on('response', (r) => { if (r.url().startsWith(API) && r.status() >= 500) errors.push(`${r.status()} ${new URL(r.url()).pathname}`); });
         // Printed only when a spec fails: files the site did not deliver explain a blank page.
+        // So do calls the backend refused or dropped. Only the path: the rest can hold a token.
+        p.on('response', (r) => { if (r.url().startsWith(API) && r.status() >= 400) lost.push(`${r.request().method()} ${new URL(r.url()).pathname} ${r.status()}`); });
+        p.on('requestfailed', (r) => { if (r.url().startsWith(API)) lost.push(`${r.method()} ${new URL(r.url()).pathname} ${r.failure()?.errorText}`); });
         const file = (r) => new URL(r.url()).pathname.split('/').pop();
         p.on('requestfailed', (r) => { if (r.url().startsWith(own)) lost.push(`${file(r)} ${r.failure()?.errorText}`); });
         p.on('response', (r) => { if (r.url().startsWith(own) && r.status() >= 400) lost.push(`${file(r)} ${r.status()}`); });
@@ -106,7 +109,7 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
       if (current && !current.isClosed()) {
         const text = (await current.locator('body').innerText().catch(() => '')).slice(0, 1500);
         console.log(text || `(no text; loading spinner: ${await current.getByLabel('Loading').count().catch(() => '?')})`);
-        if (lost.length) console.log('files not delivered:\n' + lost.join('\n'));
+        if (lost.length) console.log('files not delivered and calls that failed:\n' + lost.join('\n'));
         await current.screenshot({ path: path.join(shots, `live-${spec}.png`) }).catch(() => undefined);
       }
     }
