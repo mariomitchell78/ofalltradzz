@@ -7,8 +7,6 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | D-01 | High | Push | Alerts are queued but never sent, because the `notify` function isn't deployed | Slice 2, needs the token permission (E1) |
 | D-02 | High | Accounts | Deleting an account from the app fails on the live backend, because `delete-account` isn't deployed | Slice 2, same permission |
 | D-03 | Medium | Jobs | Purge, rebook campaign, reminder digest and photo cleanup have no schedule. The campaign runs only when a provider opens Studio | Slice 2 (pg_cron) |
-| D-04 | Medium | Before and after | Withdrawn pairs leave public image copies in storage under unguessable names | Slice 2 cleanup job |
-| D-06 | Medium | Booking | Hours use the phone's time zone when saved. A provider who travels shifts their hours | After pilot |
 | D-07 | Low | Forms | Record dates and journey dates are typed as YYYY-MM-DD, with no date picker | Slice 5 (accessibility) |
 | D-08 | Low | Hours | One block per day only; no split shifts | After pilot |
 | D-09 | Low | Booking page | "Book in the app" uses `ofalltradzz://`, which Expo Go doesn't open | Store builds (slice 6) |
@@ -69,3 +67,5 @@ OFT-001 to OFT-004 were independently validated as resolved on d94a7c9.
 | P1-04 | High | Saving hours while travelling moved the whole business to the phone's time zone | `setHours` overwrote the stored zone with the phone's. Screens also showed the phone's clock | `timezone.test.ts`, pgTAP 26, `trust.web.cjs`, live |
 | P1-05 | Medium | Record history was blank for an entry that is not yours, or on a failed connection | Neither case was handled | `trust.web.cjs`, live |
 | P1-06 | Medium | Photo uploads failed in the browser build (portfolio, progress photos, before and after, license) | They read the file with a phone-only module | live `trust.spec.cjs` (before and after) |
+
+P1-03 closes D-04 and P1-04 closes D-06, which were open in this log before Round 2.

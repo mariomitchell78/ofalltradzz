@@ -26,7 +26,7 @@ We don't collect your location, contacts, or payment details.
 
 ## How sharing works
 
-You share with a provider by giving them a code or QR code at a visit, or when you book (a switch on the booking screen, which you can turn off). You pick the sections and how long it lasts. A share made with a booking lasts until 12 hours after the visit and ends if the visit is cancelled or declined. Photos are not included. Every time a provider opens your record, it is logged, and you can see that history. You can stop sharing at any time; the provider loses access on their next read.
+You share with a provider by giving them a code or QR code at a visit, or when you book (a switch on the booking screen, which is off until you turn it on). You pick the sections and how long it lasts. A share made with a booking lasts until 12 hours after the visit and ends if the visit is cancelled or declined. Photos are not included. Every time a provider opens your record, it is logged, and you can see that history. You can stop sharing at any time; the provider loses access on their next read.
 
 ## Who processes data for us
 
