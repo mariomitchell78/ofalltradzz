@@ -34,8 +34,8 @@ Status: done for the pilot, 2026-12-12. Scope: the database (Supabase Postgres a
 | T7 | Spam: messages, invites, reports, feedback | Per-user limits in the database | pgTAP 06, 08, 12 |
 | T8 | A client fills a provider's calendar with fake requests (each pending request holds its slot) | **Fixed in this slice.** A client can have 3 waiting requests per provider and send 10 requests a day | pgTAP 17 |
 | T9 | Weak passwords set through the API, skipping the app's 10-character rule | Local config now requires 10. **The hosted project still needs the same setting** (see section 6). | Config only |
-| T10 | Address leaks to people who never booked | Column grants hide the address; only `appointment_details` returns it, and only for an upcoming booking | pgTAP 14 |
-| T11 | Photos published without consent | Before and after photos need the client's approval; withdrawing removes the public copy | pgTAP 15 |
+| T10 | Address leaks to people who never booked | Column grants hide the address and arrival note; only `appointment_details` returns them, and only for a confirmed visit that is ahead or ended less than a day ago | pgTAP 14 and 26 |
+| T11 | Photos published without consent | Before and after photos need the client's approval. Pairs stay in a private bucket and are shown through links that last 5 minutes, which can only be made while the pair is on the portfolio. Withdrawing ends that at once. (Until 2026-12-25 this row was wrong: public copies stayed.) | pgTAP 15 and 26, live `trust.spec.cjs` |
 | T12 | A secret key ends up in the app or the web bundle | `scripts/check-client-secrets.mjs` runs in CI over every bundle | CI |
 | T13 | A compromised third-party GitHub Action steals tokens | **Fixed in this slice.** Third-party actions are pinned to a commit, and Dependabot keeps them current | CI files |
 | T14 | Workflow input injected into a shell | **Fixed in this slice.** The migrations workflow reads its input through an environment variable | Semgrep |

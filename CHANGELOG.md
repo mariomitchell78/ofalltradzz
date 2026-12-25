@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Round 2, Phase 1: trust fixes (2026-12-25)
+- OFT-005: what a visit says about being booked comes from its current status, also after a cancel, decline, move or reload.
+- OFT-006: a visit loads by its own id, with separate loading, unavailable and connection-error screens. Fast repeated taps make one booking.
+- OFT-007: a conversation opens only for its two people. Anyone else sees that it isn't available, with no composer, photo button or menu. Record history says the same.
+- Sharing a record and cancelling the visit at the same moment can no longer leave the provider with access, and one visit holds one share.
+- Arrival tips follow the same rule as the address: only once the visit is confirmed, and not after it is cancelled.
+- Before-and-after pairs are no longer copied to public storage. They are shown through links that last 5 minutes, and withdrawing stops new links at once.
+- Hours have a business time zone, chosen in Studio > Hours. A phone in another zone never changes it. Visit times show on the business clock, with your own time beside it when it differs. The web booking page names the zone.
+- Fixed: photos could not be uploaded from the browser build.
+
 ### Round 1 QA fixes: sharing consent (2026-12-25)
 - OFT-001: booking no longer shares your record unless you turn it on. The switch starts off, names the provider and the visit, and lists what it would share.
 - OFT-002: a visit now says whether your record is shared for that visit, and separately lists access the provider already had, where it came from and when it ends. "Stop sharing for this visit" is on the visit, and Book shows earlier access too.

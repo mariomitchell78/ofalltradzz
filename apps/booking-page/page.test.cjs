@@ -8,11 +8,11 @@ const { chromium } = require('playwright');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bookpage-'));
 fs.copyFileSync(path.join(__dirname, 'index.html'), path.join(dir, 'index.html'));
 fs.writeFileSync(path.join(dir, 'config.js'), 'window.OFT_CONFIG = { url: "https://stub.supabase.test", key: "sb_publishable_test" };');
-const tomorrow = new Date(Date.now() + 86_400_000); tomorrow.setHours(10, 0, 0, 0);
+const start = '2027-01-12T18:00:00.000Z'; // 10:00 AM at the Las Vegas studio, 1:00 PM for this visitor in New York
 
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US', timezoneId: 'America/New_York' });
   const errors = [];
   const seen = [];
   p.on('pageerror', (e) => errors.push(String(e)));
@@ -24,11 +24,11 @@ const tomorrow = new Date(Date.now() + 86_400_000); tomorrow.setHours(10, 0, 0, 
     const json = (x) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
     if (u.pathname.endsWith('/provider_profiles')) {
       return json(u.searchParams.get('handle') === 'eq.crown-studio'
-        ? [{ user_id: 'u1', business_name: 'Crown <b>Studio</b>', bio: 'Silk presses and color.', city: 'Las Vegas', region: 'NV', specialties: ['hair'], cancellation_policy: '24 hours notice.', instant_book: false, verified_at: '2026-12-01T00:00:00Z', theme: 'blue', instagram_handle: 'crown.studio' }]
+        ? [{ user_id: 'u1', business_name: 'Crown <b>Studio</b>', bio: 'Silk presses and color.', city: 'Las Vegas', region: 'NV', specialties: ['hair'], cancellation_policy: '24 hours notice.', timezone: 'America/Los_Angeles', instant_book: false, verified_at: '2026-12-01T00:00:00Z', theme: 'blue', instagram_handle: 'crown.studio' }]
         : []);
     }
     if (u.pathname.endsWith('/services')) return json([{ id: 's1', name: 'Silk press', description: null, duration_minutes: 90, price_cents: 8500, price_from: false, price_max_cents: 20000, duration_varies: true }]);
-    if (u.pathname.endsWith('/rpc/bookable_slots')) return json([{ starts_at: tomorrow.toISOString(), ends_at: new Date(tomorrow.getTime() + 5_400_000).toISOString() }]);
+    if (u.pathname.endsWith('/rpc/bookable_slots')) return json([{ starts_at: start, ends_at: '2027-01-12T19:30:00.000Z' }]);
     return r.fulfill({ status: 404, body: '[]' });
   });
   const url = 'file://' + path.join(dir, 'index.html');
@@ -48,9 +48,10 @@ const tomorrow = new Date(Date.now() + 86_400_000); tomorrow.setHours(10, 0, 0, 
     if (btnColor !== 'rgb(54, 122, 186)') throw new Error('the provider theme should color the Book button, got ' + btnColor);
     await p.getByText('24 hours notice.').waitFor();
   });
-  await check('loads open times on request', async () => {
+  await check('loads open times on request, on the business clock', async () => {
     await p.getByRole('button', { name: 'See open times for Silk press' }).click();
-    await p.locator('.slot').first().waitFor();
+    const shown = await p.locator('.slot').first().innerText();
+    if (!/Tue, Jan 12.*10:00\sAM PST/.test(shown)) throw new Error('shows ' + shown);
   });
   await check('links to the app with the handle', async () => {
     const href = await p.getByRole('link', { name: 'Book in the OFALLTRADZZ app' }).getAttribute('href');

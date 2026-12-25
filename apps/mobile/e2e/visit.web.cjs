@@ -118,7 +118,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
       return 'appt-pending-1';
     });
     await p.goto(`http://localhost:8123/appointment/${pending}`);
-    await p.getByText('The address shows here once Vee Studio confirms.').waitFor();
+    await p.getByText('The address and arrival tips show here once Vee Studio confirms.').waitFor();
     if (await p.getByText('12 Main St, Suite 4').count()) throw new Error('address shown before the provider confirmed');
     await p.getByRole('button', { name: 'Share my record with this visit' }).click();
     await p.getByText(/^Shared with Vee Studio for this visit: Hair\./).waitFor();

@@ -87,7 +87,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await signIn('rue@example.com');
     await tab('Inbox');
     await vis(p.getByText('Kai Studio')).click();
-    await p.getByText('Hi rue, ready for your next fade?').waitFor();
+    await p.getByText('Hi rue, ready for your next fade?').last().waitFor();
   });
 
   if (errors.length) console.log('errors', errors);

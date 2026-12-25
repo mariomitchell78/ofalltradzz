@@ -7,8 +7,6 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | D-01 | High | Push | Alerts are queued but never sent, because the `notify` function isn't deployed | Slice 2, needs the token permission (E1) |
 | D-02 | High | Accounts | Deleting an account from the app fails on the live backend, because `delete-account` isn't deployed | Slice 2, same permission |
 | D-03 | Medium | Jobs | Purge, rebook campaign, reminder digest and photo cleanup have no schedule. The campaign runs only when a provider opens Studio | Slice 2 (pg_cron) |
-| D-04 | Medium | Before and after | Withdrawn pairs leave public image copies in storage under unguessable names | Slice 2 cleanup job |
-| D-06 | Medium | Booking | Hours use the phone's time zone when saved. A provider who travels shifts their hours | After pilot |
 | D-07 | Low | Forms | Record dates and journey dates are typed as YYYY-MM-DD, with no date picker | Slice 5 (accessibility) |
 | D-08 | Low | Hours | One block per day only; no split shifts | After pilot |
 | D-09 | Low | Booking page | "Book in the app" uses `ofalltradzz://`, which Expo Go doesn't open | Store builds (slice 6) |
@@ -53,3 +51,21 @@ Open items found by tests, reviews and earlier phases. Critical and high items b
 | OFT-004 | Medium | Sharing controls had no announced state | React Native Web ignores `accessibilityState` and `accessibilityHint`; the pills set nothing else | `consent.web.cjs`, `a11y.web.cjs` |
 
 The same checks also run on the hosted test backend in `apps/mobile/e2e/live/sharing-consent.spec.cjs`.
+
+## Round 2 (build d94a7c9), fixed 2026-12-25, waiting for independent validation
+
+OFT-001 to OFT-004 were independently validated as resolved on d94a7c9.
+
+| ID | Severity | What | Root cause | Regression tests |
+| --- | --- | --- | --- | --- |
+| OFT-005 | Medium | "You are booked" stayed after a visit was cancelled | The banner came from the address (`fresh=1`), and said "booked" for every status except pending | `trust.web.cjs`, live `trust.spec.cjs` |
+| OFT-006 | Medium | "Not found" flashed after booking | The screen looked for the visit in a cached list that was loaded before the booking existed. It now loads the visit by its id, with separate loading, unavailable and connection-error states | `trust.web.cjs`, live `trust.spec.cjs` (3-second delay, failed connection) |
+| OFT-007 | Low | Someone outside a conversation saw an empty one with a composer | The screen never checked that the conversation was in the account's list | `trust.web.cjs`, live `trust.spec.cjs` |
+| P1-01 | High | Record access could outlive a cancelled visit when both happened at once | `share_record_for_booking` read the visit without locking it. The same gap let two taps make two shares | `races.sh`, pgTAP 26, live |
+| P1-02 | High | Arrival notes were sent to the client for every booking status | `appointment_details` applied the status rule to the address only | pgTAP 26, live |
+| P1-03 | High | Withdrawn before-and-after photos stayed at public addresses | Publishing copied the pair to the public bucket, and withdrawing removed only the database row | pgTAP 26, `races.sh`, live |
+| P1-04 | High | Saving hours while travelling moved the whole business to the phone's time zone | `setHours` overwrote the stored zone with the phone's. Screens also showed the phone's clock | `timezone.test.ts`, pgTAP 26, `trust.web.cjs`, live |
+| P1-05 | Medium | Record history was blank for an entry that is not yours, or on a failed connection | Neither case was handled | `trust.web.cjs`, live |
+| P1-06 | Medium | Photo uploads failed in the browser build (portfolio, progress photos, before and after, license) | They read the file with a phone-only module | live `trust.spec.cjs` (before and after) |
+
+P1-03 closes D-04 and P1-04 closes D-06, which were open in this log before Round 2.

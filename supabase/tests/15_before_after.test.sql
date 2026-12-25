@@ -50,7 +50,7 @@ reset role;
 insert into ids select 'req', id from public.before_after_requests;
 select tests.login((select id from ids where name = 'pro'));
 select throws_like($$insert into public.portfolio_items (id, provider_id, storage_path, before_path, request_id, consent_confirmed)
-  values ('44444444-4444-4444-8444-444444444444', auth.uid(), auth.uid() || '/44444444-4444-4444-8444-444444444444.jpg', auth.uid() || '/44444444-4444-4444-8444-444444444444-before.jpg', (select id from ids where name = 'req'), true)$$,
+  values ('44444444-4444-4444-8444-444444444444', auth.uid(), auth.uid() || '/a.jpg', auth.uid() || '/b.jpg', (select id from ids where name = 'req'), true)$$,
   'not_approved%', 'nothing goes public before the client says yes');
 
 -- ---------- Client decides ----------
@@ -65,7 +65,7 @@ select throws_ok($$select public.decide_before_after((select id from ids where n
 
 select tests.login((select id from ids where name = 'pro'));
 select lives_ok($$insert into public.portfolio_items (id, provider_id, storage_path, before_path, request_id, consent_confirmed, caption)
-  values ('44444444-4444-4444-8444-444444444444', auth.uid(), auth.uid() || '/44444444-4444-4444-8444-444444444444.jpg', auth.uid() || '/44444444-4444-4444-8444-444444444444-before.jpg', (select id from ids where name = 'req'), true, 'Retwist glow-up')$$,
+  values ('44444444-4444-4444-8444-444444444444', auth.uid(), auth.uid() || '/a.jpg', auth.uid() || '/b.jpg', (select id from ids where name = 'req'), true, 'Retwist glow-up')$$,
   'after approval the provider publishes the pair');
 set local role anon;
 select is((select count(*)::int from public.portfolio_items where before_path is not null), 1, 'the pair is public');

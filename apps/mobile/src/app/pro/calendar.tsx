@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useAppointments, useServices, useTimeOff } from '@/lib/use-booking';
+import { dayInZone, timeZoneLabel, zonedTime } from '@ofalltradzz/schemas';
+import { useAppointments, useBusinessTimeZone, useServices, useTimeOff } from '@/lib/use-booking';
 import { useWaitlist } from '@/lib/use-pro-tools';
 import { Button, Text } from '@/ui/components';
 import { Card, Chip, Overline } from '@/ui/record';
-import { addDays, AppointmentRow, DayStrip, formatDay, formatTime, sameDay, startOfDay } from '@/ui/booking';
+import { addDays, AppointmentRow, DayStrip, formatDay, formatTime, sameDay, zoneNote } from '@/ui/booking';
 import { formatYmd } from '@/ui/pro';
 import { fontFiles, useTheme } from '@/ui/theme';
 
@@ -18,16 +19,19 @@ export default function Calendar() {
   const timeOff = useTimeOff();
   const waitlist = useWaitlist('provider');
   const services = useServices(undefined, true);
-  const today = useMemo(() => startOfDay(new Date()), []);
+  const { timeZone } = useBusinessTimeZone();
+  const today = useMemo(() => dayInZone(new Date(), timeZone), [timeZone]);
   const days = useMemo(() => Array.from({ length: 28 }, (_, i) => addDays(today, i)), [today]);
   const [view, setView] = useState<'day' | 'week'>('day');
-  const [day, setDay] = useState(today);
-  const [weekStart, setWeekStart] = useState(today);
+  const [pickedDay, setDay] = useState<Date | null>(null);
+  const [pickedWeek, setWeekStart] = useState<Date | null>(null);
+  const day = pickedDay ?? today;
+  const weekStart = pickedWeek ?? today;
   const all = appts.data ?? [];
   const live = all.filter((a) => a.status !== 'declined' && a.status !== 'cancelled');
-  const onDay = all.filter((a) => sameDay(new Date(a.startsAt), day));
+  const onDay = all.filter((a) => sameDay(dayInZone(a.startsAt, timeZone), day));
   const pending = all.filter((a) => a.status === 'pending' && new Date(a.startsAt).getTime() > Date.now());
-  const blockedOn = (d: Date) => (timeOff.data ?? []).filter((o) => new Date(o.startsAt) < addDays(d, 1) && new Date(o.endsAt) > d);
+  const blockedOn = (d: Date) => (timeOff.data ?? []).filter((o) => new Date(o.startsAt) < zonedTime(addDays(d, 1), 0, timeZone) && new Date(o.endsAt) > zonedTime(d, 0, timeZone));
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const svcName = (id: string) => (services.data ?? []).find((s) => s.id === id)?.name ?? 'Service';
 
@@ -35,6 +39,7 @@ export default function Calendar() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg.screen }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Text variant="title1" accessibilityRole="header">Calendar</Text>
+        {zoneNote(new Date(), timeZone) ? <Text variant="footnote" tone="secondary">Times are in {timeZoneLabel(timeZone)} time, where you work.</Text> : null}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Chip label="Day" selected={view === 'day'} onPress={() => setView('day')} />
           <Chip label="Week" selected={view === 'week'} onPress={() => setView('week')} />
@@ -49,9 +54,9 @@ export default function Calendar() {
 
         {view === 'day' ? (
           <>
-            <DayStrip days={days} selected={day} onSelect={setDay} marks={(d) => live.some((a) => sameDay(new Date(a.startsAt), d))} />
+            <DayStrip days={days} selected={day} onSelect={setDay} marks={(d) => live.some((a) => sameDay(dayInZone(a.startsAt, timeZone), d))} />
             <Overline>{sameDay(day, today) ? 'Today' : formatDay(day)}</Overline>
-            {blockedOn(day).map((o) => <Text key={o.id} variant="footnote" tone="secondary">Blocked {formatTime(o.startsAt)} to {formatTime(o.endsAt)}{o.note ? ` · ${o.note}` : ''}</Text>)}
+            {blockedOn(day).map((o) => <Text key={o.id} variant="footnote" tone="secondary">Blocked {formatTime(o.startsAt, timeZone)} to {formatTime(o.endsAt, timeZone)}{o.note ? ` · ${o.note}` : ''}</Text>)}
             {onDay.length === 0 ? <Text tone="secondary">Nothing booked this day.</Text> : null}
             <View style={{ gap: 10 }}>{onDay.map((a) => <AppointmentRow key={a.id} a={a} as="provider" />)}</View>
           </>
@@ -63,7 +68,7 @@ export default function Calendar() {
               <Chip label="Later ›" selected={false} onPress={() => setWeekStart(addDays(weekStart, 7))} />
             </View>
             {week.map((d) => {
-              const items = live.filter((a) => sameDay(new Date(a.startsAt), d));
+              const items = live.filter((a) => sameDay(dayInZone(a.startsAt, timeZone), d));
               const blocked = blockedOn(d);
               return (
                 <Pressable key={d.toISOString()} accessibilityRole="button" accessibilityHint="Opens this day" onPress={() => { setDay(d); setView('day'); }}>
@@ -73,8 +78,8 @@ export default function Calendar() {
                         <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{sameDay(d, today) ? 'Today' : formatDay(d)}</Text>
                         <Text variant="footnote" tone="secondary">{items.length ? `${items.length} booked` : 'Free'}</Text>
                       </View>
-                      {items.map((a) => <Text key={a.id} variant="footnote">{formatTime(a.startsAt)} {a.clientName} · {a.serviceName}{a.status === 'pending' ? ' (request)' : ''}</Text>)}
-                      {blocked.map((o) => <Text key={o.id} variant="footnote" tone="secondary">Blocked {formatTime(o.startsAt)} to {formatTime(o.endsAt)}{o.note ? ` · ${o.note}` : ''}</Text>)}
+                      {items.map((a) => <Text key={a.id} variant="footnote">{formatTime(a.startsAt, timeZone)} {a.clientName} · {a.serviceName}{a.status === 'pending' ? ' (request)' : ''}</Text>)}
+                      {blocked.map((o) => <Text key={o.id} variant="footnote" tone="secondary">Blocked {formatTime(o.startsAt, timeZone)} to {formatTime(o.endsAt, timeZone)}{o.note ? ` · ${o.note}` : ''}</Text>)}
                     </View>
                   </Card>
                 </Pressable>
