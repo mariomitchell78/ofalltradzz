@@ -30,7 +30,7 @@ Every defect since external QA began, in one place. **Independent** is ChatGPT's
 | P2-08 | High | A phone kept getting alerts after sign-out | Fixed, on the QA backend. No automated test | PR 23, `1299cb1` | Needs a phone |
 | P2-09 | Medium | Reminders fired after a visit was moved or cancelled | Fixed, on the QA backend | PR 23, `1299cb1` | Needs a phone |
 | P2-10 | Medium | A client was never asked about a new time | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
-| P2-11 | High | A photo link that had been opened kept working for up to an hour after the photo was deleted | Fixed for new uploads | The cache fix PR | Waiting |
+| P2-11 | High | A photo link that had been opened kept working for up to an hour after the photo was deleted | Fixed for new uploads | PR 25 | Waiting |
 
 ## Open items from our own tests
 
