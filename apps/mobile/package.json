@@ -42,7 +42,7 @@
     "@types/react": "~19.3.0",
     "axe-core": "4.14.1",
     "playwright": "1.63.0",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "scripts": {
     "start": "expo start",
