@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Round 2, Phase 2: account deletion and notifications (2026-12-25)
+- Account deletion removes every photo from storage (all five photo folders, any number of files), cancels upcoming visits and tells the other person, and takes the person's name and notes off past visits. Providers can delete their account too, from Studio.
+- Before-and-after photos a client declines or withdraws are deleted within the hour.
+- A notification is sent once, even when two runs overlap. Failures are retried up to five times, a little later each time, and delivery receipts are checked.
+- Notifications no longer name the service. Signing out stops them on that phone.
+- Visit reminders come from the server, so a moved or cancelled visit no longer leaves an old reminder behind.
+- When a provider moves a visit, the client is asked whether the new time works, and the provider sees the answer. The visit stays booked meanwhile.
+- Launch checks (admin) shows stuck notifications, photos waiting to be removed and unfinished deletions.
+
 ### Round 2, Phase 1: trust fixes (2026-12-25)
 - OFT-005: what a visit says about being booked comes from its current status, also after a cancel, decline, move or reload.
 - OFT-006: a visit loads by its own id, with separate loading, unavailable and connection-error screens. Fast repeated taps make one booking.

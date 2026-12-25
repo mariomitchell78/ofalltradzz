@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { backend, isDemo } from '@/lib/backend';
 import { useAnalyticsOptOut, useSetAnalyticsOptOut, useSuspension } from '@/lib/use-growth';
+import { disablePush } from '@/lib/push';
 import { appVersion, useTestingEnabled } from '@/lib/testing';
 import { Banner, Button, Text, SwitchRow } from './components';
 import { useTheme } from './theme';
@@ -56,7 +57,8 @@ export function AccountCard({ current }: { current: 'client' | 'provider' }) {
       <SwitchRow label="Share usage stats" detail="Which screens are used, counted by us only. Never your record, names or messages."
         value={optOut.data === false} disabled={optOut.isLoading || setOptOut.isPending} onValueChange={(on) => setOptOut.mutate(!on)} />
       <Button variant="secondary" label="Report a problem" onPress={() => router.push({ pathname: '/feedback', params: { from: current === 'client' ? '/home' : '/pro/studio' } })} />
-      <Button variant="secondary" label="Sign out" onPress={() => backend.signOut().then(() => router.replace('/sign-in'))} />
+      {current === 'provider' ? <Button variant="secondary" label="Delete my account" onPress={() => router.push('/delete-account')} /> : null}
+      <Button variant="secondary" label="Sign out" onPress={() => disablePush().then(() => backend.signOut()).then(() => router.replace('/sign-in'))} />
       <Text variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>Version {appVersion()}</Text>
     </View>
   );

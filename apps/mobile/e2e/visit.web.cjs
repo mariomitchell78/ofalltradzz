@@ -144,6 +144,49 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByText("dee confirmed they're coming.").waitFor();
   });
 
+  const movedVisit = () => p.evaluate((id) => JSON.parse(localStorage.getItem('ofalltradzz-demo-data.v1.json')).booking.appts.find((a) => a.id === id), apptId);
+  await step('the provider moves the visit, and it waits for the client to answer', async () => {
+    const before = await movedVisit();
+    await vis(p.getByRole('button', { name: 'Move to another time' })).click();
+    const time = vis(p.getByRole('button', { name: /^\d{1,2}:\d{2}\s?(AM|PM)$/ }));
+    const days = p.getByRole('button', { name: /^\w{3} \d{1,2}, \w+/ }).filter({ visible: true });
+    await days.first().waitFor();
+    for (let i = 1; i < await days.count() && !(await time.count()); i++) { await days.nth(i).click(); await p.waitForTimeout(150); }
+    await time.click();
+    await vis(p.getByRole('button', { name: 'Move appointment' })).click();
+    await p.getByText('dee has not said yet whether the new time works.', { exact: false }).filter({ visible: true }).first().waitFor();
+    const after = await movedVisit();
+    if (after.status !== 'confirmed' || after.movedFrom !== before.startsAt || after.startsAt === before.startsAt) throw new Error(JSON.stringify(after));
+  });
+  await step('the client is asked about the new time, and says yes', async () => {
+    await p.goto('http://localhost:8123/');
+    await signOut('Studio');
+    await signIn('dee@example.com');
+    await p.goto(`http://localhost:8123/appointment/${apptId}`);
+    await p.getByText(/^Vee Studio moved this visit from .* to .*\. Does that work for you\?$/).waitFor();
+    if (await p.getByRole('button', { name: "I'll be there" }).count()) throw new Error('two questions at once');
+    await shot(p, 'r2-new-time');
+    await p.getByRole('button', { name: 'Yes, that works' }).click();
+    await p.getByText('Vee Studio will see that the new time works.').waitFor();
+    await p.getByRole('button', { name: "I'll be there" }).waitFor();
+    if ((await movedVisit()).movedFrom) throw new Error('still waiting');
+  });
+  await step('a provider can delete their account too', async () => {
+    await p.goto('http://localhost:8123/');
+    await signOut('Home');
+    await signIn('vee@example.com');
+    await tab('Studio');
+    await vis(p.getByRole('button', { name: 'Delete my account' })).click();
+    await p.getByText(/It also deletes your business/).waitFor();
+    await shot(p, 'r2-delete-account');
+    await vis(p.getByRole('button', { name: 'Delete my account' })).click();
+    if (await p.getByRole('button', { name: 'Delete everything' }).isEnabled()) throw new Error('can delete without typing DELETE');
+    await p.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await p.getByRole('button', { name: 'Delete everything' }).click();
+    await p.getByRole('button', { name: 'Sign in' }).waitFor();
+    if (await movedVisit()) throw new Error('the business is still there');
+  });
+
   if (errors.length) console.log('errors', errors);
   await b.close();
 })();

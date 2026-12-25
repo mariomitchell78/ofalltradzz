@@ -47,7 +47,7 @@ export type Database = {
       >;
       availability_rules: Table<{ id: string; provider_id: string; weekday: number; start_time: string; end_time: string }, never, never>;
       time_off: Table<{ id: string; provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note: string | null }, { provider_id: string; starts_at: Timestamp; ends_at: Timestamp; note?: string | null }, never>;
-      appointments: Table<{ id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: Timestamp; ends_at: Timestamp; blocked_until: Timestamp; status: AppointmentStatus; client_note: string | null; created_by: string | null; cancelled_by: string | null; cancel_reason: string | null; price_cents: number | null; client_confirmed_at: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
+      appointments: Table<{ id: string; provider_id: string; client_id: string | null; provider_client_id: string | null; client_name: string; service_id: string | null; service_name: string; starts_at: Timestamp; ends_at: Timestamp; blocked_until: Timestamp; status: AppointmentStatus; client_note: string | null; created_by: string | null; cancelled_by: string | null; cancel_reason: string | null; price_cents: number | null; client_confirmed_at: Timestamp | null; moved_from: Timestamp | null; created_at: Timestamp; updated_at: Timestamp }, never, never>;
       appointment_status_history: Table<{ id: number; appointment_id: string; status: AppointmentStatus; starts_at: Timestamp; changed_by: string | null; note: string | null; created_at: Timestamp }, never, never>;
       conversations: Table<{ id: string; client_id: string; provider_id: string; created_at: Timestamp; last_message_at: Timestamp | null }, never, never>;
       messages: Table<{ id: string; conversation_id: string; sender_id: string | null; kind: 'text' | 'appointment' | 'photo'; body: string | null; appointment_id: string | null; photo_path: string | null; created_at: Timestamp }, never, never>;
@@ -210,6 +210,7 @@ export type Database = {
       appointment_details: { Args: { p_appointment: string }; Returns: { address_line: string | null; arrival_note: string | null; prep_note: string | null; client_confirmed_at: Timestamp | null; record_shared: boolean }[] };
       my_studio_details: { Args: Record<string, never>; Returns: { address_line: string | null; arrival_note: string | null }[] };
       confirm_attendance: { Args: { p_appointment: string }; Returns: undefined };
+      accept_new_time: { Args: { p_appointment: string; p_starts_at: string }; Returns: undefined };
       request_before_after: { Args: { p_client: string; p_before: string; p_after: string; p_caption?: string | null; p_appointment?: string | null }; Returns: string };
       decide_before_after: { Args: { p_id: string; p_approve: boolean }; Returns: undefined };
       before_after_people: { Args: { p_ids: string[] }; Returns: { id: string; provider_name: string; client_name: string }[] };

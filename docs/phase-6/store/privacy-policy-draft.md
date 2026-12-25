@@ -41,7 +41,7 @@ Support staff can see account details (like your email) to help you, and every s
 
 ## Keeping and deleting data
 
-- Delete your account in the app (My Beauty > Privacy > Delete my account). Your record, photos and account are deleted. [Retention period for backups: X days.]
+- Delete your account in the app (clients: My Beauty > Privacy; providers: Studio). Your record, photos, messages and account are deleted, and upcoming visits are cancelled. Past visits stay in a provider's calendar without your name. [What a provider may keep: see data-retention.md, needs legal approval.] [Retention period for backups: X days.]
 - Download a copy of everything as a PDF or a file in the same place.
 - Expired share codes are removed automatically.
 

@@ -69,3 +69,20 @@ OFT-001 to OFT-004 were independently validated as resolved on d94a7c9.
 | P1-06 | Medium | Photo uploads failed in the browser build (portfolio, progress photos, before and after, license) | They read the file with a phone-only module | live `trust.spec.cjs` (before and after) |
 
 P1-03 closes D-04 and P1-04 closes D-06, which were open in this log before Round 2.
+
+## Phase 2 (2026-12-25), built and not deployed yet
+
+The code for D-01, D-02 and D-03 is ready. They stay open until the functions run on the test project.
+
+| ID | Severity | What | Root cause | Regression tests |
+| --- | --- | --- | --- | --- |
+| P2-01 | High | Deletion left license, portfolio and before-and-after photos in storage, and any photos past the first 1,000 | The function read two tables, one page each. It now lists files from storage until none are left | pgTAP 27, `functions.test.mjs` |
+| P2-02 | High | A deleted client's upcoming visits stayed booked, and a deleted provider's clients were not told | Nothing cancelled them | pgTAP 27, `races.sh`, `functions.test.mjs` |
+| P2-03 | Medium | A deleted client's name and note stayed on past visits | They are copied onto the visit | pgTAP 27 |
+| P2-04 | Medium | Someone who had been staff could not be deleted | The audit log refused the change to its author column | pgTAP 27 |
+| P2-05 | Medium | Providers had no way to delete their account | The button was only in the client's Privacy screen | `visit.web.cjs` |
+| P2-06 | High | Two overlapping runs could send the same alert twice | A claimed alert was not reserved | pgTAP 27, `races.sh`, `functions.test.mjs` |
+| P2-07 | High | Alerts named the service on the lock screen | The text included it | pgTAP 11 and 27, `functions.test.mjs` |
+| P2-08 | High | After signing out, a phone kept getting that person's alerts | The phone was never unregistered | None yet: needs a real phone |
+| P2-09 | Medium | "Remind me" reminders still fired after a visit was moved or cancelled | They were stored on the phone | pgTAP 27 |
+| P2-10 | Medium | A provider could move a visit, and the client was never asked | There was no answer to give | pgTAP 27, `visit.web.cjs` |

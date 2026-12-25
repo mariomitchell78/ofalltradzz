@@ -47,7 +47,7 @@ select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'
       and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  array['analytics_events', 'client_errors', 'notification_outbox', 'qa_accounts', 'share_redeem_attempts', 'test_seed_rows'],
+  array['account_deletions', 'analytics_events', 'client_errors', 'notification_outbox', 'push_receipts', 'qa_accounts', 'share_redeem_attempts', 'test_seed_rows'],
   'only the known internal tables have no policies');
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
