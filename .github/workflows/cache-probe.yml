@@ -1,0 +1,35 @@
+name: Temporary storage cache probe
+on:
+  pull_request:
+    paths: ['.github/workflows/cache-probe.yml', 'apps/mobile/e2e/qa/cache-probe.mjs']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      E2E_RUN_ID: ${{ github.run_id }}
+      QA_CREDENTIALS_FILE: ${{ github.workspace }}/../e2e-creds.json
+      PROJECT_REF: krrspwqgaodqeewmivgr
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.6.0
+      - run: pnpm install --frozen-lockfile
+      - run: node e2e/qa/accounts.mjs e2e
+      - run: node e2e/qa/cache-probe.mjs
+      - if: always()
+        run: node e2e/qa/accounts.mjs e2e-cleanup; rm -f "$QA_CREDENTIALS_FILE"
