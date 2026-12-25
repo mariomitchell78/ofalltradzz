@@ -31,9 +31,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Manrope_500Medium, Manrope_700Bold, SpaceGrotesk_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ Manrope_500Medium, Manrope_700Bold, SpaceGrotesk_600SemiBold });
   const t = useTheme();
-  if (!fontsLoaded) return <Loading />;
+  // If a font can't be fetched, carry on in the system font instead of loading forever.
+  if (!fontsLoaded && !fontError) return <Loading />;
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

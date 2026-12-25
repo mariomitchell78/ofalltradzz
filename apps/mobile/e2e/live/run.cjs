@@ -21,7 +21,7 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   let failed = 0, apiCalls = 0;
   for (const spec of specs) {
-    const errors = [], contexts = [];
+    const errors = [], contexts = [], lost = [];
     let current;
     const kit = {
       creds, appUrl, sessionUrls, tag: creds.tag,
@@ -49,6 +49,10 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
           else if (/^https?:/.test(u) && new URL(u).origin !== own) errors.push(`unexpected host ${new URL(u).host}`);
         });
         p.on('response', (r) => { if (r.url().startsWith(API) && r.status() >= 500) errors.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+        // Printed only when a spec fails: files the site did not deliver explain a blank page.
+        const file = (r) => new URL(r.url()).pathname.split('/').pop();
+        p.on('requestfailed', (r) => { if (r.url().startsWith(own)) lost.push(`${file(r)} ${r.failure()?.errorText}`); });
+        p.on('response', (r) => { if (r.url().startsWith(own) && r.status() >= 400) lost.push(`${file(r)} ${r.status()}`); });
         await p.goto(url);
         return (current = p);
       },
@@ -87,7 +91,9 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
       failed++;
       console.log('FAIL', e.step ?? spec, String(e).split('\n').slice(0, 12).join('\n'));
       if (current && !current.isClosed()) {
-        console.log((await current.locator('body').innerText().catch(() => '')).slice(0, 1500));
+        const text = (await current.locator('body').innerText().catch(() => '')).slice(0, 1500);
+        console.log(text || `(no text; loading spinner: ${await current.getByLabel('Loading').count().catch(() => '?')})`);
+        if (lost.length) console.log('files not delivered:\n' + lost.join('\n'));
         await current.screenshot({ path: path.join(shots, `live-${spec}.png`) }).catch(() => undefined);
       }
     }
