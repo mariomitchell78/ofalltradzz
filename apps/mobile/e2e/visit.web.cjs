@@ -90,7 +90,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.goto(`http://localhost:8123/appointment/${apptId}`);
     await p.getByText('Before you go').waitFor();
     await p.getByText('Come with a clean shave line.').waitFor();
-    await p.getByText('Your record is not shared with Vee Studio.').waitFor();
+    await p.getByText(/^Not shared for this visit\./).waitFor();
     await p.getByText('12 Main St, Suite 4').waitFor();
     await p.getByText('Ring bell 4').waitFor();
     await vis(p.getByRole('button', { name: 'Directions' })).waitFor();
@@ -121,7 +121,7 @@ const shot = async (p, n) => { await p.waitForTimeout(600); await p.screenshot({
     await p.getByText('The address shows here once Vee Studio confirms.').waitFor();
     if (await p.getByText('12 Main St, Suite 4').count()) throw new Error('address shown before the provider confirmed');
     await p.getByRole('button', { name: 'Share my record with this visit' }).click();
-    await p.getByText('Your record is shared with Vee Studio. You can stop it any time in Share.').waitFor();
+    await p.getByText(/^Shared with Vee Studio for this visit: Hair\./).waitFor();
     await p.getByRole('button', { name: 'Cancel appointment' }).click();
     await p.getByRole('button', { name: 'Confirm cancellation' }).click();
     await p.getByText('Cancelled.').waitFor();

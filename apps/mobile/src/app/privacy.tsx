@@ -8,9 +8,10 @@ import { buildExport, deleteAccount, sharePdfExport, shareJsonExport } from '@/l
 import { useAccessLog, useClientGrants, useRevoke } from '@/lib/use-sharing';
 import { Banner, Button, Loading, Text, TextField } from '@/ui/components';
 import { Card, Header, Overline, PillButton, formatWhen } from '@/ui/record';
+import { grantSource } from '@/ui/sharing';
 import { fontFiles, useTheme } from '@/ui/theme';
 
-const actionLabel = { redeem: 'opened your code', share_booking: 'got your record with your booking', view_record: 'viewed your record', view_photos: 'viewed your progress photos', add_note: 'added a visit note', revoke: 'lost access (you turned it off)' } as const;
+const actionLabel = { redeem: 'opened your code', share_booking: 'got your record with your booking', view_record: 'viewed your record', view_photos: 'viewed your progress photos', add_note: 'added a visit note', revoke: 'lost access (you turned it off)', revoke_visit_cancelled: 'lost access automatically (the visit was cancelled)', revoke_visit_declined: 'lost access automatically (the request was declined)' } as const;
 
 /** Client privacy center: who has access, every access, revoke, export, delete. */
 export default function Privacy() {
@@ -46,10 +47,11 @@ export default function Privacy() {
         {active.map((g) => (
           <Card key={g.id}>
             <Text variant="callout" style={{ fontFamily: fontFiles.bold }}>{g.otherName ?? 'Provider'}</Text>
-            <Text variant="footnote" tone="secondary" style={{ marginTop: 2 }}>{g.sections.map((s) => sectionByKey[s].label).join(', ')}{g.includePhotos ? ' · with photos' : ''}</Text>
+            <Text variant="footnote" tone="secondary" style={{ marginTop: 2 }}>{grantSource(g)}</Text>
+            <Text variant="footnote" tone="secondary">{g.sections.map((s) => sectionByKey[s].label).join(', ')}{g.includePhotos ? ' · with photos' : ''}</Text>
             <Text variant="footnote" tone="secondary">{g.expiresAt ? `Until ${formatWhen(g.expiresAt)}` : 'Until you turn it off'} · viewed {g.viewCount ?? 0} time{g.viewCount === 1 ? '' : 's'}{g.lastViewedAt ? `, last ${formatWhen(g.lastViewedAt)}` : ''}</Text>
             <View style={{ marginTop: 10, flexDirection: 'row' }}>
-              <PillButton label={revoke.isPending && revoke.variables === g.id ? 'Turning off…' : 'Turn off access'} onPress={() => revoke.mutate(g.id)} />
+              <PillButton label={revoke.isPending && revoke.variables === g.id ? 'Turning off…' : 'Turn off access'} accessibilityLabel={`${revoke.isPending && revoke.variables === g.id ? 'Turning off…' : 'Turn off access'} for ${g.otherName ?? 'this provider'}, ${grantSource(g).replace("Shared", "shared")}`} onPress={() => revoke.mutate(g.id)} />
             </View>
           </Card>
         ))}
@@ -60,7 +62,7 @@ export default function Privacy() {
         <View style={{ gap: 2 }}>
           {(log.data ?? []).slice(0, 50).map((l) => (
             <View key={l.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: l.action === 'revoke' ? t.colors.text.tertiary : t.colors.accent.fill }} />
+              <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: l.action.startsWith('revoke') ? t.colors.text.tertiary : t.colors.accent.fill }} />
               <View style={{ flex: 1 }}>
                 <Text variant="callout">{l.providerName ?? 'A provider'} {actionLabel[l.action]}</Text>
                 <Text variant="footnote" tone="secondary">{formatWhen(l.at)}{l.sections.length ? ` · ${l.sections.map((s) => sectionByKey[s].label).join(', ')}` : ''}</Text>

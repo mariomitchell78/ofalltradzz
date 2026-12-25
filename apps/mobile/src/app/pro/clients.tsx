@@ -125,7 +125,7 @@ export default function Clients() {
         {past.map((g) => (
           <View key={g.id} style={{ padding: 14, borderRadius: 16, borderWidth: 1, borderColor: t.colors.border.subtle }}>
             <Text variant="callout">{g.otherName ?? 'Client'}</Text>
-            <Text variant="footnote" tone="secondary">{g.revokedAt ? `Turned off by the client ${formatDate(g.revokedAt)}` : `Expired ${g.expiresAt ? formatWhen(g.expiresAt) : ''}`}</Text>
+            <Text variant="footnote" tone="secondary">{g.revokedAt ? `Access ended ${formatDate(g.revokedAt)}` : `Expired ${g.expiresAt ? formatWhen(g.expiresAt) : ''}`}</Text>
           </View>
         ))}
       </ScrollView>

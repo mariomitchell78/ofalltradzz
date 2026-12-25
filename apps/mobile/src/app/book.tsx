@@ -6,11 +6,13 @@ import { formatServicePrice, formatServiceTime, recordSections, sectionIsFilled 
 import { bookingErrorMessage } from '@/lib/booking';
 import { useBookingActions, useProviderProfile, useServices, useSlots } from '@/lib/use-booking';
 import { useRecord } from '@/lib/use-record';
-import { useShareForBooking } from '@/lib/use-sharing';
+import { providerAccess } from '@/lib/sharing';
+import { useClientGrants, useShareForBooking } from '@/lib/use-sharing';
 import { reportError } from '@/lib/errors';
 import { Banner, Button, SwitchRow, Text, TextField } from '@/ui/components';
 import { Card, Chip, Header, Overline } from '@/ui/record';
 import { addDays, DayStrip, formatDay, formatTime, sameDay, startOfDay } from '@/ui/booking';
+import { EarlierAccess } from '@/ui/sharing';
 import { fontFiles, useTheme } from '@/ui/theme';
 
 const DAYS = 14;
@@ -34,11 +36,12 @@ export default function Book() {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { request, reschedule: move } = useBookingActions();
-  // "The record goes with you" (Rio, 2026-12-13): on by default, the client's choice.
+  // Sharing is off until the client turns it on for this booking (Rio, 2026-12-25, OFT-001).
   const record = useRecord();
   const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key && e.kind === 'profile' && sectionIsFilled(e.data)));
-  const [shareRecord, setShareRecord] = useState(true);
+  const [shareRecord, setShareRecord] = useState(false);
   const shareForBooking = useShareForBooking();
+  const { earlier } = providerAccess(useClientGrants().data ?? [], provider);
   const daySlots = (slots.data ?? []).filter((s) => sameDay(new Date(s.start), day));
   const firstOpen = (slots.data ?? [])[0];
 
@@ -92,13 +95,14 @@ export default function Book() {
         <Text variant="footnote" tone="secondary">{profile.data?.cancellationPolicy ?? 'No policy listed. Let the provider know as early as you can if you need to cancel.'}</Text>
         {!reschedule && filled.length > 0 ? (
           <SwitchRow
-            label={`Share my record with ${profile.data?.businessName ?? 'this provider'}`}
-            detail={`${filled.map((s) => s.label).join(', ')}. Until 12 hours after the visit, and it stops if the visit is cancelled. Photos stay private. You can turn it off any time in Share.`}
+            label={`Share my record with ${profile.data?.businessName ?? 'this provider'} for this visit`}
+            detail={`Off unless you turn it on. Shares ${filled.map((s) => s.label).join(', ')} until 12 hours after the visit, and stops if the visit is cancelled or declined. Photos stay private. You can turn it off any time in Privacy.`}
             value={shareRecord}
             onValueChange={setShareRecord}
           />
         ) : null}
         {!reschedule && record.isSuccess && filled.length === 0 ? <Text variant="footnote" tone="secondary">Your beauty record is empty, so nothing is shared with this booking. Add to it in My beauty and share it from the visit.</Text> : null}
+        {!reschedule && earlier.length > 0 ? <EarlierAccess name={profile.data?.businessName ?? 'This provider'} grants={earlier} note="This booking doesn't change that." /> : null}
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <Button
           label={reschedule ? 'Move appointment' : profile.data?.instantBook ? 'Book appointment' : 'Request appointment'}

@@ -83,17 +83,17 @@ export default function Share() {
         <Text tone="secondary">Choose what your provider can see. They only see these sections, and only for as long as you choose.</Text>
         <View style={{ gap: 8 }}>
           <Overline>Sections</Overline>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View role="group" accessibilityLabel="Sections to share" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {recordSections.map((s) => (
-              <Chip key={s.key} label={filled.has(s.key) ? s.label : `${s.label} (empty)`} selected={sections.includes(s.key)} onPress={() => toggle(s.key)} tone={s.flagged ? 'warning' : 'accent'} />
+              <Chip key={s.key} role="checkbox" label={filled.has(s.key) ? s.label : `${s.label} (empty)`} selected={sections.includes(s.key)} onPress={() => toggle(s.key)} tone={s.flagged ? 'warning' : 'accent'} />
             ))}
           </View>
           {!sections.includes('sensitivities') ? <Banner tone="warning">We recommend sharing sensitivities so your provider can keep you safe.</Banner> : null}
         </View>
         <View style={{ gap: 8 }}>
           <Overline>For how long</Overline>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {(Object.keys(durationLabel) as ShareDuration[]).map((d) => <Chip key={d} label={durationLabel[d]} selected={duration === d} onPress={() => setDuration(d)} />)}
+          <View role="radiogroup" accessibilityLabel="How long to share" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {(Object.keys(durationLabel) as ShareDuration[]).map((d) => <Chip key={d} role="radio" label={durationLabel[d]} selected={duration === d} onPress={() => setDuration(d)} />)}
           </View>
         </View>
         <Card>

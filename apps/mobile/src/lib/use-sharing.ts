@@ -7,13 +7,13 @@ export function useIssueCode() {
   const { user } = useAuth();
   return useMutation({ mutationFn: (v: { sections: RecordSectionKey[]; includePhotos: boolean; duration: ShareDuration }) => sharingApi.issue(user!.id, v.sections, v.includePhotos, v.duration) });
 }
-/** Send the record along with a booking ("the record goes with you"). */
+/** Share the record for one booking. Call it only after the client chose to. */
 export function useShareForBooking() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { booking: BookingRef; sections: RecordSectionKey[]; includePhotos?: boolean }) => sharingApi.shareForBooking(user!.id, v.booking, v.sections, v.includePhotos ?? false),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['grants'] }); qc.invalidateQueries({ queryKey: ['access-log'] }); qc.invalidateQueries({ queryKey: ['visit-details'] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['grants'] }); qc.invalidateQueries({ queryKey: ['access-log'] }); },
   });
 }
 export function useRedeem() {

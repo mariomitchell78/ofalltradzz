@@ -15,7 +15,9 @@ import { messagingErrorMessage } from '@/lib/messaging';
 import { useOpenConversation } from '@/lib/use-messaging';
 import { RebookCard } from '@/ui/rebook';
 import { PillButton } from '@/ui/record';
-import { useProviderGrants, useShareForBooking } from '@/lib/use-sharing';
+import { providerAccess } from '@/lib/sharing';
+import { useClientGrants, useProviderGrants, useRevoke, useShareForBooking } from '@/lib/use-sharing';
+import { EarlierAccess, sectionNames } from '@/ui/sharing';
 import { useRecord } from '@/lib/use-record';
 import { recordSections, sectionIsFilled } from '@ofalltradzz/schemas';
 
@@ -39,6 +41,8 @@ export default function AppointmentScreen() {
   const confirm = useConfirmAttendance();
   const record = useRecord();
   const shareForBooking = useShareForBooking();
+  const myGrants = useClientGrants();
+  const revoke = useRevoke();
   const filled = recordSections.filter((s) => (record.data ?? []).some((e) => e.section === s.key && e.kind === 'profile' && sectionIsFilled(e.data))).map((s) => s.key);
 
   if (list.isLoading) return <Loading />;
@@ -52,6 +56,7 @@ export default function AppointmentScreen() {
   }
 
   const upcoming = isUpcoming(a);
+  const { forVisit, earlier } = providerAccess(as === 'client' ? myGrants.data ?? [] : [], a.providerId, a.id);
   const dueToFinish = a.status === 'confirmed' && new Date(a.startsAt).getTime() < Date.now() + 24 * 3600_000;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setMsg(null);
@@ -90,18 +95,43 @@ export default function AppointmentScreen() {
             <View style={{ gap: 8 }}>
               <Overline>Before you go</Overline>
               {details.data.prepNote ? <Text>{details.data.prepNote}</Text> : null}
-              <Text tone={details.data.recordShared ? 'primary' : 'secondary'}>{details.data.recordShared ? `Your record is shared with ${a.providerName}. You can stop it any time in Share.` : `Your record is not shared with ${a.providerName}.`}</Text>
               {a.status === 'pending' ? <Text variant="footnote" tone="secondary">The address shows here once {a.providerName} confirms.</Text> : null}
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                {!details.data.recordShared && filled.length > 0 ? (
-                  <PillButton
-                    label="Share my record with this visit"
-                    onPress={() => void shareForBooking.mutateAsync({ booking: { id: a.id, providerId: a.providerId, endsAt: a.endsAt }, sections: filled }).then(() => setMsg(null)).catch((e) => setMsg({ tone: 'danger', text: e instanceof Error ? e.message : 'Could not share your record' }))}
-                  />
-                ) : null}
-                {!details.data.recordShared ? <PillButton label="Choose what to share" onPress={() => router.push('/share')} /> : null}
                 <PillButton label="Take this week's journey photos" onPress={() => router.push('/journey/new')} />
               </View>
+            </View>
+          </Card>
+        ) : null}
+        {as === 'client' && upcoming ? (
+          <Card>
+            <View style={{ gap: 8 }}>
+              <Overline>Your record and this visit</Overline>
+              {myGrants.isError ? <Text tone="secondary">We could not check what is shared. See Privacy for who has access.</Text> : null}
+              {myGrants.isSuccess ? (
+                <Text accessibilityLiveRegion="polite" tone={forVisit ? 'primary' : 'secondary'}>
+                  {forVisit
+                    ? `Shared with ${a.providerName} for this visit: ${sectionNames(forVisit)}. It ends 12 hours after the visit, or sooner if the visit is cancelled or declined.`
+                    : `Not shared for this visit.${filled.length > 0 ? ` You can share ${recordSections.filter((s) => filled.includes(s.key)).map((s) => s.label).join(', ')}, without photos.` : ''}`}
+                </Text>
+              ) : null}
+              {earlier.length > 0 ? <EarlierAccess name={a.providerName} grants={earlier} note="Cancelling this visit won't end it." /> : null}
+              {myGrants.isSuccess ? (
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  {forVisit ? (
+                    <PillButton
+                      label={revoke.isPending ? 'Stopping…' : 'Stop sharing for this visit'}
+                      onPress={() => { if (!revoke.isPending) void revoke.mutateAsync(forVisit.id).then(() => setMsg(null)).catch(() => setMsg({ tone: 'danger', text: 'We could not stop sharing. Please try again.' })); }}
+                    />
+                  ) : null}
+                  {!forVisit && filled.length > 0 ? (
+                    <PillButton
+                      label="Share my record with this visit"
+                      onPress={() => void shareForBooking.mutateAsync({ booking: { id: a.id, providerId: a.providerId, endsAt: a.endsAt }, sections: filled }).then(() => setMsg(null)).catch((e) => setMsg({ tone: 'danger', text: e instanceof Error ? e.message : 'Could not share your record' }))}
+                    />
+                  ) : null}
+                  {!forVisit && earlier.length === 0 ? <PillButton label="Choose what to share" onPress={() => router.push('/share')} /> : null}
+                </View>
+              ) : null}
             </View>
           </Card>
         ) : null}
