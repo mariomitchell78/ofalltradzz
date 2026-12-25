@@ -30,6 +30,7 @@ module.exports = async ({ step, open, api, creds, totp, tag, context }) => {
       await p.getByRole('button', { name: 'Verify' }).click();
       const opened = await p.getByRole('heading', { name: 'QA access' }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
       if (opened) break;
+      if (!(await p.getByLabel('6-digit code').count())) throw new Error('signed in, but without the QA limits: is 20261225000200_qa_staff_scope applied to the test project?');
       if (i === 3) throw new Error('the code was not accepted');
       await p.waitForTimeout(10_000); // a code works once, so wait for the next one
     }

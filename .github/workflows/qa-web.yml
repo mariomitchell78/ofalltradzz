@@ -5,7 +5,7 @@ name: QA web environment
 
 on:
   push:
-    branches: [main, claude/project-thread-tlfj73, claude/project-thread-cl9z34] # the two branches come out before merging
+    branches: [main, claude/project-thread-cl9z34] # the thread branch comes out before merging
     paths: ['apps/mobile/**', 'packages/**', 'pnpm-lock.yaml', '.github/workflows/qa-web.yml']
   workflow_dispatch:
 

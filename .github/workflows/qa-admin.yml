@@ -62,6 +62,9 @@ jobs:
           case "$key" in sb_secret_*) echo "Refusing a secret key"; exit 1;; esac
           echo "::add-mask::$key"
           unset SUPABASE_ACCESS_TOKEN
+          # Never host the dashboard before the database limits the QA login to synthetic accounts.
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "apikey: $key" -H 'Content-Type: application/json' -d '{}' "https://$PROJECT_REF.supabase.co/rest/v1/rpc/is_qa_staff")
+          case "$status" in 200|401|403) ;; *) echo "20261225000200_qa_staff_scope isn't on the test project (HTTP $status)"; exit 1;; esac
           export NEXT_PUBLIC_SUPABASE_URL="https://$PROJECT_REF.supabase.co" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$key" NEXT_PUBLIC_QA_COMMIT="$GITHUB_SHA"
           api() { curl -sf -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" -H 'Content-Type: application/json' "$@"; }
           site=$(api "https://api.netlify.com/api/v1/sites?name=$SITE_NAME&filter=all" | jq -r --arg n "$SITE_NAME" '[.[] | select(.name == $n)][0].id // empty')
