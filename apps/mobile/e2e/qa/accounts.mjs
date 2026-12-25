@@ -49,8 +49,20 @@ function runSql(sql) {
 
 if (mode === 'e2e-cleanup') {
   // This run's accounts, and any that an interrupted run left behind.
-  runSql(`delete from auth.users where email like 'e2e-%@ofalltradzz.invalid'
-    and (email like 'e2e-${E2E_RUN_ID}-%' or created_at < now() - interval '3 hours');`);
+  // One at a time: deleting both sides of a booking in one statement breaks its foreign keys.
+  runSql(`do $e2e$
+declare r record;
+begin
+  for r in select id from auth.users where email like 'e2e-%@ofalltradzz.invalid'
+    and (email like 'e2e-${E2E_RUN_ID}-%' or created_at < now() - interval '3 hours') order by email desc
+  loop
+    -- These rows would outlive the account, with the name removed.
+    delete from public.feedback where user_id = r.id;
+    delete from public.reports where reporter_id = r.id or reported_id = r.id;
+    delete from public.client_errors where user_id = r.id;
+    delete from auth.users where id = r.id;
+  end loop;
+end $e2e$;`);
   console.log('ok   throwaway accounts deleted');
   process.exit(0);
 }

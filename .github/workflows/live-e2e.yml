@@ -18,6 +18,10 @@ on:
         description: The four per-account addresses of that site, comma separated
         type: string
         default: ''
+      admin:
+        description: Test this deployed QA dashboard instead of building it here
+        type: string
+        default: ''
     secrets:
       SUPABASE_ACCESS_TOKEN:
         required: true
@@ -71,11 +75,22 @@ jobs:
           pnpm exec expo export --platform web --output-dir "$RUNNER_TEMP/web"
           for port in 8123 8131 8132 8133 8134; do nohup node e2e/serve.cjs "$RUNNER_TEMP/web" $port > /dev/null 2>&1 & done
           sleep 1
+      - name: Build and serve the admin dashboard
+        if: inputs.admin == ''
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          export NEXT_PUBLIC_SUPABASE_URL="https://$PROJECT_REF.supabase.co"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -r .publicKey "$RUNNER_TEMP/e2e-creds.json")"
+          pnpm --filter @ofalltradzz/admin build
+          nohup pnpm --filter @ofalltradzz/admin start > "$RUNNER_TEMP/admin.log" 2>&1 &
+          for i in $(seq 1 20); do curl -sf -o /dev/null http://localhost:3001/sign-in && break; sleep 1; done
       - name: Run the live tests
         working-directory: apps/mobile
         env:
           QA_CREDENTIALS_FILE: ${{ runner.temp }}/e2e-creds.json
           APP_URL: ${{ inputs.site || 'http://localhost:8123' }}
+          ADMIN_URL: ${{ inputs.admin || 'http://localhost:3001' }}
           SESSION_URLS: ${{ inputs.sessions || 'http://localhost:8131,http://localhost:8132,http://localhost:8133,http://localhost:8134' }}
         run: node e2e/live/run.cjs
       - name: Delete this run's accounts

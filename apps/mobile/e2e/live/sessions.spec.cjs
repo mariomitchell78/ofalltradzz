@@ -28,6 +28,13 @@ module.exports = async ({ step, open, signIn, on, context, creds, sessionUrls, a
   await step('a message from client 2 reaches provider 1 while both are open', async () => {
     const [c2, p1] = [await api('client2'), await api('provider1')];
     const { data: me } = await p1.auth.getUser();
+    // Messaging opens once two people have a booking together.
+    const { data: [service] } = await c2.from('services').select('id').eq('provider_id', me.user.id).limit(1);
+    const from = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10);
+    const slots = await c2.rpc('bookable_slots', { p_service: service.id, p_from: from, p_days: 3 });
+    if (slots.error) throw slots.error;
+    const booked = await c2.rpc('request_booking', { p_service: service.id, p_starts_at: slots.data[0].starts_at, p_note: null });
+    if (booked.error) throw booked.error;
     const { data: conv, error } = await c2.rpc('open_conversation', { p_other: me.user.id, p_as: 'client' });
     if (error) throw error;
     const text = `Hello from ${tag}`;

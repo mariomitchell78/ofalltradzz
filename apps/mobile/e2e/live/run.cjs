@@ -76,7 +76,7 @@ const specs = fs.readdirSync(__dirname).filter((f) => f.endsWith('.spec.cjs') &&
       on(p) { return (current = p); },
       async step(name, fn) {
         try { await fn(); console.log('ok  ', name); }
-        catch (e) { e.step = name; throw e; }
+        catch (e) { throw Object.assign(e instanceof Error ? e : new Error(e?.message ?? JSON.stringify(e)), { step: name }); }
       },
     };
     console.log(`\n# ${spec}`);
