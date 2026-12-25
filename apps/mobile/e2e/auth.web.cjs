@@ -41,6 +41,19 @@ const { chromium } = require('playwright');
     await other.close();
   });
 
+  // Refuses the first requests for matching files the way a host that limits requests does.
+  const openLimited = async (glob, times) => {
+    const other = await (await b.newContext()).newPage();
+    let left = times;
+    await other.route(glob, (r) => (left-- > 0 ? r.fulfill({ status: 429, body: '' }) : r.continue()));
+    await other.goto('http://localhost:8123/sign-in');
+    await other.getByText('Welcome back').waitFor();
+    if (left > 0) throw new Error(`only ${times - left} requests were refused`);
+    await other.close();
+  };
+  await step('a screen opens although the host refused its script twice', () => openLimited('**/sign-in-*.js', 2));
+  await step('the app opens although the host refused its main script', () => openLimited('**/__common-*.js', 1));
+
   console.log('errors', JSON.stringify(errors));
   await b.close();
   if (errors.length) process.exit(1);

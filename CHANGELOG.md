@@ -7,6 +7,7 @@
 - New live tests drive the real web build against the hosted Supabase test project, using throwaway accounts that are deleted afterwards.
 - The QA admin account sees synthetic accounts only, enforced in the database. A workflow can host the admin dashboard once a Netlify token is added.
 - Fixed: if a font file failed to load, the app stayed on a loading spinner forever. It now opens in the system font.
+- Fixed: on the web, a screen stayed blank or showed "Something went wrong" when the host refused one of its script files (Expo Hosting limits requests, HTTP 429). The app now asks again, a little later each time.
 
 ### Browser QA environment (2026-12-24)
 - The app is published as a website for testing, connected to the Supabase test project, with demo mode and the testing kit off. It shows the commit it was built from. Synthetic client, provider and restricted admin accounts are made by a manual workflow. Guide: docs/qa-environment.md.
