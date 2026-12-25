@@ -1,10 +1,25 @@
-# Creates the five synthetic QA accounts on the hosted TEST project, or gives them new
-# passwords. Data they already have is kept. Run it by hand. The passwords are printed
-# only in encrypted form. Guide: docs/qa-environment.md
+# Run by hand, on the hosted TEST project. One of:
+# - disposable accounts: two clients and two providers (qa-disposable-*) for testing account
+#   deletion. Run it again to bring back the deleted ones. The standing accounts aren't touched.
+# - admin test data: a fresh set of disposable reports, feedback, reviews and license requests
+#   for testing the staff dashboard. Touches only the qa-seed-* accounts.
+# - new passwords: creates the five synthetic QA accounts, or gives them new passwords. Data
+#   they already have is kept. The passwords are printed only in encrypted form.
+# Guide: docs/qa-environment.md
 name: QA accounts (test project)
 
 on:
   workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [admin test data, disposable accounts, new passwords]
+        default: admin test data
+      public_key:
+        description: Encrypt the passwords to this RSA public key (PEM in base64) instead of the one in the repo
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -31,11 +46,23 @@ jobs:
         with:
           version: 3.6.0
       - run: pnpm install --frozen-lockfile
-      - name: Create or reset the accounts
+      - name: Fresh admin test data
+        if: inputs.task == 'admin test data'
         working-directory: apps/mobile
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: QA_CREDENTIALS_FILE="$RUNNER_TEMP/qa-creds.json" node e2e/qa/accounts.mjs qa
+        run: QA_CREDENTIALS_FILE="$RUNNER_TEMP/seed" node e2e/qa/accounts.mjs admin-seed
+      - name: Create or reset the accounts
+        if: inputs.task != 'admin test data'
+        working-directory: apps/mobile
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          QA_CREDENTIALS_FILE: ${{ runner.temp }}/qa-creds.json
+          PUBLIC_KEY: ${{ inputs.public_key }}
+          MODE: ${{ inputs.task == 'disposable accounts' && 'disposable' || 'qa' }}
+        run: |
+          export CREDENTIALS_PUBLIC_KEY="$(printf %s "$PUBLIC_KEY" | base64 -d)"
+          node e2e/qa/accounts.mjs "$MODE"
       - name: Remove the plain credentials
         if: always()
         run: rm -f "$RUNNER_TEMP/qa-creds.json"

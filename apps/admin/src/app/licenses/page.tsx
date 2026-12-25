@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { Button, Card, Logo } from '@/components/ui';
+import { staffRole } from '@/lib/access';
+import { can } from '@/lib/permissions';
 import { createClient } from '@/lib/supabase/server';
 import { reviewLicense } from '../actions';
 
@@ -13,6 +15,7 @@ export const dynamic = 'force-dynamic';
 export default async function Licenses({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status = 'pending' } = await searchParams;
   const filter = ['pending', 'approved', 'rejected'].includes(status) ? status : null;
+  const review = can(await staffRole(), 'licenses.review');
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('admin_list_license_submissions', { p_status: filter });
   const paths = (data ?? []).map((r) => r.photo_path).filter((p): p is string => !!p);
@@ -25,7 +28,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
         <Link className="btn btn-secondary" href="/">Back</Link>
       </div>
       <h1>License checks</h1>
-      <p className="muted">Check the number with the state board&apos;s license lookup before approving. Photos are private and links expire after 10 minutes.</p>
+      <p className="muted">Check the number with the state board&apos;s license lookup before approving. Photos are private and links expire after 10 minutes.{review ? null : ' Your role can view license checks. Approving and rejecting is for admins.'}</p>
       <nav className="row" aria-label="Filter by status">
         {['pending', 'approved', 'rejected'].map((s) => (
           <Link key={s} className={`btn ${filter === s ? 'btn-primary' : 'btn-secondary'}`} href={`/licenses?status=${s}`}>{s[0]!.toUpperCase() + s.slice(1)}</Link>
@@ -42,9 +45,9 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
                   <td>{new Date(r.created_at).toLocaleString()}</td>
                   <td>{r.business_name ?? r.display_name ?? 'Provider'}{r.verified ? <><br /><span className="muted">Verified</span></> : null}</td>
                   <td>{r.license_type}<br />{r.state} · {r.license_number}{r.insured ? <><br /><span className="muted">Says insured</span></> : null}</td>
-                  <td>{url(r.photo_path) ? <a href={url(r.photo_path)!} target="_blank" rel="noreferrer">Open photo</a> : <span className="muted">None</span>}</td>
+                  <td>{url(r.photo_path) ? <a href={url(r.photo_path)!} target="_blank" rel="noreferrer">Open photo</a> : <span className="muted">{r.photo_path ? 'Not shown for your role' : 'None'}</span>}</td>
                   <td>
-                    {r.status !== 'pending' ? <p>{r.status}{r.staff_note ? `: ${r.staff_note}` : ''}</p> : (
+                    {r.status !== 'pending' || !review ? <p>{r.status}{r.staff_note ? `: ${r.staff_note}` : ''}</p> : (
                       <div className="stack">
                         {[true, false].map((approve) => (
                           <form key={String(approve)} action={reviewLicense} className="row" style={{ alignItems: 'center' }}>

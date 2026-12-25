@@ -3,6 +3,10 @@
  *
  *   node accounts.mjs qa            the five standing QA accounts (qa-accounts.yml, by hand).
  *                                   Gives them new passwords. Data they already have is kept.
+ *   node accounts.mjs admin-seed    fresh disposable reports, feedback, reviews and license requests for
+ *                                   testing the staff dashboard (supabase/qa/admin_seed.sql)
+ *   node accounts.mjs disposable    two clients and two providers (qa-disposable-*) for testing account
+ *                                   deletion by hand. Makes the missing ones again; new passwords.
  *   node accounts.mjs e2e           throwaway accounts for one automated run (live-e2e.yml)
  *   node accounts.mjs e2e-cleanup   deletes that run's throwaway accounts and everything in them
  *
@@ -24,8 +28,8 @@ import { createClient } from '@supabase/supabase-js';
 const TEST_PROJECT = 'krrspwqgaodqeewmivgr';
 const { SUPABASE_ACCESS_TOKEN, PROJECT_REF, QA_CREDENTIALS_FILE, E2E_RUN_ID } = process.env;
 const mode = process.argv[2];
-if (!['qa', 'e2e', 'e2e-cleanup'].includes(mode)) throw new Error('usage: accounts.mjs qa|e2e|e2e-cleanup');
-const isE2e = mode !== 'qa';
+if (!['qa', 'disposable', 'admin-seed', 'e2e', 'e2e-cleanup'].includes(mode)) throw new Error('usage: accounts.mjs qa|disposable|admin-seed|e2e|e2e-cleanup');
+const isE2e = mode.startsWith('e2e');
 if (isE2e && !/^[0-9]{1,20}$/.test(E2E_RUN_ID ?? '')) throw new Error('E2E_RUN_ID must be a number');
 if (PROJECT_REF !== TEST_PROJECT) throw new Error('QA accounts belong on the test project only.');
 if (!SUPABASE_ACCESS_TOKEN || !QA_CREDENTIALS_FILE) throw new Error('SUPABASE_ACCESS_TOKEN and QA_CREDENTIALS_FILE are required.');
@@ -45,6 +49,12 @@ function runSql(sql) {
   } finally {
     rmSync(file, { force: true });
   }
+}
+
+if (mode === 'admin-seed') {
+  runSql(readFileSync(new URL('../../../../supabase/qa/admin_seed.sql', import.meta.url), 'utf8'));
+  console.log('ok   fresh data for testing the staff dashboard');
+  process.exit(0);
 }
 
 if (mode === 'e2e-cleanup') {
@@ -81,15 +91,16 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSes
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newPassword = () => Array.from({ length: 20 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 
-const prefix = isE2e ? `e2e-${E2E_RUN_ID}` : 'qa';
-const tag = isE2e ? `E2E ${E2E_RUN_ID}` : 'QA'; // the run number keeps parallel runs apart in Discover
+const disposable = mode === 'disposable';
+const prefix = isE2e ? `e2e-${E2E_RUN_ID}` : disposable ? 'qa-disposable' : 'qa';
+const tag = isE2e ? `E2E ${E2E_RUN_ID}` : disposable ? 'QA Disposable' : 'QA'; // the run number keeps parallel runs apart in Discover
 const ACCOUNTS = [
   { key: 'client1', email: `${prefix}-client-1@ofalltradzz.invalid`, name: `Avery Client (${tag})`, role: 'client' },
   { key: 'client2', email: `${prefix}-client-2@ofalltradzz.invalid`, name: `Jordan Client (${tag})`, role: 'client' },
   { key: 'provider1', email: `${prefix}-provider-1@ofalltradzz.invalid`, name: `Morgan Provider (${tag})`, role: 'provider' },
   { key: 'provider2', email: `${prefix}-provider-2@ofalltradzz.invalid`, name: `Riley Provider (${tag})`, role: 'provider' },
   { key: 'admin', email: `${prefix}-admin@ofalltradzz.invalid`, name: `${tag} Admin`, role: 'support' },
-];
+].filter((a) => !disposable || a.role !== 'support');
 
 const out = {};
 for (const a of ACCOUNTS) {
@@ -178,7 +189,7 @@ for (const [key, p] of Object.entries(PROVIDERS)) {
 }
 
 // ---------- restricted admin: support role, second factor required ----------
-{
+if (out.admin) {
   const { client, id } = out.admin;
   const roles = ok(await client.from('user_roles').select('role').eq('user_id', id), 'read admin roles').map((r) => r.role);
   if (roles.join() !== 'support') throw new Error(`QA admin should hold only support, has: ${roles.join()}`);
@@ -215,7 +226,7 @@ if (!isE2e) {
   const aes = randomBytes(32), iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', aes, iv);
   const body = Buffer.concat([cipher.update(JSON.stringify(creds)), cipher.final()]);
-  const wrapped = publicEncrypt({ key: readFileSync(new URL('./credentials-public-key.txt', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, aes);
+  const wrapped = publicEncrypt({ key: process.env.CREDENTIALS_PUBLIC_KEY || readFileSync(new URL('./credentials-public-key.txt', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, aes);
   console.log(`QA_CREDENTIALS_ENCRYPTED ${[wrapped, iv, cipher.getAuthTag(), body].map((b) => b.toString('base64url')).join('.')}`);
 }
 

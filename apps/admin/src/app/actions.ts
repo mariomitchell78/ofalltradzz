@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { featureFlagUpdateSchema, settingKey, signInSchema } from '@ofalltradzz/schemas';
+import { requirePermission } from '@/lib/access';
 import { createClient } from '@/lib/supabase/server';
 
 export type FormState = { error?: string; message?: string; qr?: string; factorId?: string };
@@ -36,6 +37,7 @@ export async function verifyTotp(_: FormState, form: FormData): Promise<FormStat
 
 /** Flags change only with a reason. The database checks the role and writes the audit log. */
 export async function setFlag(form: FormData) {
+  await requirePermission('config.edit');
   const parsed = featureFlagUpdateSchema.safeParse({
     key: form.get('key'),
     enabled: form.get('enabled') === 'true',
@@ -50,6 +52,7 @@ export async function setFlag(form: FormData) {
 
 /** Settings keep their JSON type (number stays number). Reason required and audited. */
 export async function setSetting(form: FormData) {
+  await requirePermission('config.edit');
   const key = String(form.get('key') ?? '');
   const raw = String(form.get('value') ?? '').trim();
   const reason = String(form.get('reason') ?? '').trim();
@@ -63,6 +66,7 @@ export async function setSetting(form: FormData) {
 
 /** Suspend or restore an account. Admin only, reason required, audited in the database. */
 export async function setSuspended(form: FormData) {
+  await requirePermission('users.suspend');
   const id = String(form.get('id') ?? '');
   const suspend = form.get('suspend') === 'true';
   const reason = String(form.get('reason') ?? '').trim();
@@ -74,6 +78,7 @@ export async function setSuspended(form: FormData) {
 
 /** Give free Pro or Studio days (a pilot partner, a support make-good). No billing. */
 export async function grantPlan(form: FormData) {
+  await requirePermission('users.grantPlan');
   const id = String(form.get('id') ?? '');
   const plan = form.get('plan') === 'studio' ? 'studio' : 'pro';
   const days = Number(form.get('days') ?? 0);
@@ -86,6 +91,7 @@ export async function grantPlan(form: FormData) {
 
 /** Mark a tester's problem report as new, seen or fixed. Staff only (checked by the database). */
 export async function setFeedbackStatus(form: FormData) {
+  await requirePermission('feedback.handle');
   const id = String(form.get('id') ?? '');
   const raw = String(form.get('status') ?? '');
   const status = raw === 'new' || raw === 'seen' || raw === 'fixed' ? raw : null;
@@ -97,6 +103,7 @@ export async function setFeedbackStatus(form: FormData) {
 
 /** Hide or show a review, with a reason. Staff only; audited by the database. */
 export async function setReviewHidden(form: FormData) {
+  await requirePermission('reviews.handle');
   const id = String(form.get('id') ?? '');
   const hide = form.get('hide') === 'true';
   const reason = String(form.get('reason') ?? '').trim();
@@ -108,6 +115,7 @@ export async function setReviewHidden(form: FormData) {
 
 /** Approve or reject a license submission. Admins only; approval sets the verified badge. */
 export async function reviewLicense(form: FormData) {
+  await requirePermission('licenses.review');
   const id = String(form.get('id') ?? '');
   const approve = form.get('approve') === 'true';
   const note = String(form.get('note') ?? '').trim();
@@ -126,6 +134,7 @@ export async function signOut() {
 
 /** Staff resolve a report. The database checks the role, requires a note and writes the audit log. */
 export async function resolveReport(form: FormData) {
+  await requirePermission('reports.handle');
   const id = String(form.get('id') ?? '');
   const status = form.get('status') === 'actioned' ? 'actioned' : 'dismissed';
   const note = String(form.get('note') ?? '').trim();
@@ -137,6 +146,7 @@ export async function resolveReport(form: FormData) {
 
 /** Admins mark a provider verified (or remove it). The database checks the role and audits it. */
 export async function setVerified(form: FormData) {
+  await requirePermission('providers.verify');
   const id = String(form.get('id') ?? '');
   const verified = form.get('verified') === 'true';
   const reason = String(form.get('reason') ?? '').trim();
