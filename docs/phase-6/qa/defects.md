@@ -30,7 +30,7 @@ Every defect since external QA began, in one place. **Independent** is ChatGPT's
 | P2-08 | High | A phone kept getting alerts after sign-out | Fixed, on the QA backend. No automated test | PR 23, `1299cb1` | Needs a phone |
 | P2-09 | Medium | Reminders fired after a visit was moved or cancelled | Fixed, on the QA backend | PR 23, `1299cb1` | Needs a phone |
 | P2-10 | Medium | A client was never asked about a new time | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
-| P2-11 | High | A photo link that had been opened kept working for up to an hour after the photo was deleted | Fixed for new uploads | PR 25 | Waiting |
+| P2-11 | High | A photo link that had been opened kept working after the photo was deleted, until the link expired (5 or 10 minutes in the app) | Fixed for new uploads | PR 25 | Waiting |
 
 ## Open items from our own tests
 
@@ -128,6 +128,6 @@ The functions and their schedule run on the test project since 2026-12-25, which
 | P2-08 | High | After signing out, a phone kept getting that person's alerts | The phone was never unregistered | None yet: needs a real phone |
 | P2-09 | Medium | "Remind me" reminders still fired after a visit was moved or cancelled | They were stored on the phone | pgTAP 27 |
 | P2-10 | Medium | A provider could move a visit, and the client was never asked | There was no answer to give | pgTAP 27, `visit.web.cjs` |
-| P2-11 | High | An opened photo link outlived the photo, a withdrawal and its own expiry | Supabase's edge servers keep a file for an hour by default and serve it without asking storage. Only paid plans clear that copy on deletion. Found by the live test on the deployed site: one of three runs passed, because its request missed the cache | live `zz-phase-2.spec.cjs`, which uploads in the app and checks that private photos are never served from the cache |
+| P2-11 | High | An opened photo link outlived the photo until the link expired | Supabase's edge servers keep a file for an hour by default and serve it without asking storage. They ignore `0` and `no-store`, so private photos now use 1 second. Only paid plans clear that copy on deletion. Found by the live test on the deployed site: one of three runs passed, because its request missed the cache | live `zz-phase-2.spec.cjs`, which uploads in the app, opens the links, and opens them again after the deletion |
 
-P2-11 applies to photos uploaded from this build on. Ones already on the test project keep the old rule: up to an hour after they are opened.
+The P2-11 fix applies to photos uploaded from this build on. Known limit: someone who fetched a private photo with their own sign-in token, which the app never does, can fetch it again from the cache with that same token. They had already seen the photo, and a token lasts an hour.

@@ -80,9 +80,10 @@ module.exports = async ({ step, enter, open, signIn, api, creds, tag, appUrl }) 
     for (const [bucket, x] of [['progress-photos', progress], ['message-photos', message]]) {
       const url = ok(await client.storage.from(bucket).createSignedUrl(x, 3600)).signedUrl;
       for (let i = 0; i < 3; i++) {
+        if (i) await p.waitForTimeout(2500); // they may be kept for 1 second
         const s = await status(url);
         if (!s.startsWith('200')) throw new Error(`${bucket} did not open before the deletion: ${s}`);
-        if (s.includes('HIT')) throw new Error(`${bucket} came from the cache: ${s}`);
+        if (i && s.includes('HIT')) throw new Error(`${bucket} came from the cache: ${s}`);
       }
       links.push([bucket, url]);
     }
