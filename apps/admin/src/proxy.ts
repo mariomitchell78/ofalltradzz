@@ -2,12 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@ofalltradzz/api';
 import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from './lib/env';
+import { canOpen, readStaffRole } from './lib/permissions';
 
 const PUBLIC_PATHS = ['/sign-in', '/forbidden'];
 
 /**
- * Admin gate, in order: signed in -> MFA verified (AAL2) -> holds admin or support
- * (or is QA staff, who see synthetic accounts only).
+ * Admin gate, in order: signed in -> MFA verified (AAL2) -> has a staff role -> that role
+ * may open this page (lib/permissions.ts).
  * The UI gate is convenience; Postgres RLS is what actually protects the data.
  */
 export async function proxy(request: NextRequest) {
@@ -41,13 +42,7 @@ export async function proxy(request: NextRequest) {
   if (aal?.currentLevel !== 'aal2') return path === '/mfa' ? response : redirect('/mfa');
   if (path === '/mfa') return redirect('/');
 
-  const { data: isStaff } = await supabase.rpc('is_staff');
-  if (!isStaff) {
-    // Testers' staff login: the database shows it synthetic accounts only (qa_staff_scope migration).
-    const { data: isQaStaff } = await supabase.rpc('is_qa_staff');
-    if (!isQaStaff) return redirect('/forbidden');
-  }
-  return response;
+  return canOpen(await readStaffRole(supabase), path) ? response : redirect('/forbidden');
 }
 
 export const config = {

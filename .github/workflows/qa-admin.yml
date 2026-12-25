@@ -8,7 +8,7 @@ name: QA admin dashboard
 
 on:
   push:
-    branches: [main, claude/project-thread-tlfj73] # the thread branch comes out before merging
+    branches: [main]
     paths: ['apps/admin/**', 'packages/**', 'pnpm-lock.yaml', '.github/workflows/qa-admin.yml']
   workflow_dispatch:
 

@@ -1,0 +1,53 @@
+# What each staff role sees and may do on the admin dashboard, on a local Supabase stack.
+# An admin and a real support account are needed, and a test must never make those on the hosted
+# project. The QA role is also tested there, by live-e2e.yml.
+name: Staff roles (local Supabase stack)
+
+on:
+  pull_request:
+    paths: ['apps/admin/**', 'packages/**', 'supabase/**', 'apps/mobile/e2e/staff/**', 'pnpm-lock.yaml', '.github/workflows/staff-roles.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  roles:
+    name: Dashboard permissions for every staff role
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.6.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=./packages/*
+      - name: Install Chromium for Playwright
+        working-directory: apps/mobile
+        run: pnpm exec playwright install --with-deps chromium
+      - run: supabase start -x studio,imgproxy,realtime,edge-runtime,mailpit,logflare,vector,postgres-meta,supavisor
+      - name: Build and serve the dashboard, then test each role
+        run: |
+          set -eo pipefail
+          eval "$(supabase status -o env | grep -E '^(API_URL|DB_URL|PUBLISHABLE_KEY)=')"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY"
+          pnpm --filter @ofalltradzz/admin build
+          nohup pnpm --filter @ofalltradzz/admin start > "$RUNNER_TEMP/admin.log" 2>&1 &
+          for i in $(seq 1 20); do curl -sf -o /dev/null http://localhost:3001/sign-in && break; sleep 1; done
+          cd apps/mobile
+          ADMIN_URL=http://localhost:3001 SUPABASE_URL="$API_URL" SUPABASE_KEY="$PUBLISHABLE_KEY" DB_URL="$DB_URL" node e2e/staff/roles.cjs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: staff-roles-screenshots
+          path: apps/mobile/e2e-shots

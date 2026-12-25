@@ -49,12 +49,30 @@ Two clients, two providers and one restricted admin, all on `@ofalltradzz.invali
 
 The limit on the QA admin is in the database (`20261225000200_qa_staff_scope.sql`), not only in the dashboard. Accounts listed in `qa_accounts` can't hold the admin or support role for the rest of the platform. After the second factor they get a narrower staff view: people, providers, reports, reviews, license submissions and feedback, for listed synthetic accounts only. Settings, flags, metrics, the audit log and crash reports are refused.
 
+### Who can do what
+
+| | QA support | Support | Admin |
+| --- | --- | --- | --- |
+| People, providers, license requests: view | Synthetic only | Yes | Yes |
+| Reports, reviews, feedback: view and handle | Synthetic only | Yes | Yes |
+| Metrics, app errors, launch checks, flags and settings: view | No | Yes | Yes |
+| Verify a provider, decide a license request | No | No | Yes |
+| Suspend, restore, give free days | No | No | Yes |
+| Change flags and settings, read the audit log | No | No | Yes |
+
+The database enforces this (`supabase/tests/28_staff_permissions.test.sql` calls every staff function as every role). The dashboard leaves out what a role can't use, from `apps/admin/src/lib/permissions.ts`, and refuses its pages and form submissions as well. A new page or `admin_*` function has to be added to both lists, or it is refused or fails the test.
+
+### Disposable test data
+
+Run `qa-accounts.yml` with **admin test data** for a fresh set of reports, feedback, reviews and license requests between `qa-seed-*` accounts. Running it again replaces the set, so testers can hide, resolve and mark everything. Those accounts can't sign in and their provider pages aren't public, so people testing the app don't see them. License requests can be viewed by the QA admin and decided only by an admin.
+
 ## Workflows
 
 - `qa-web.yml` builds and deploys on every app change on `main`, checks that every address reports the right commit, and then runs the live tests against it.
 - `live-e2e.yml` runs the [live tests](../apps/mobile/e2e/live/README.md) against the test project on pull requests, with throwaway accounts that are deleted afterwards.
 - `qa-admin.yml` builds and deploys the QA admin dashboard, then runs the live tests against it.
-- `qa-accounts.yml` is run by hand. It creates the accounts, or gives them new passwords and keeps their data. It prints the new passwords encrypted to `apps/mobile/e2e/qa/credentials-public-key.txt`; replace that file with your own public key to be able to read them.
+- `staff-roles.yml` tests the dashboard as an admin, support, QA support and a client, on a local Supabase stack.
+- `qa-accounts.yml` is run by hand. **Admin test data** replaces the disposable staff dashboard data. **New passwords** creates the accounts, or gives them new passwords and keeps their data. It prints the new passwords encrypted to `apps/mobile/e2e/qa/credentials-public-key.txt`; replace that file with your own public key to be able to read them.
 
 ## What a browser can't test
 
