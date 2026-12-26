@@ -67,4 +67,56 @@ module.exports = async ({ step, open, api, creds, totp, tag, context }) => {
       await p.getByRole('heading', { name: 'Not available for your role' }).waitFor();
     }
   });
+  // The same limits without the dashboard: the QA login calls the hosted database itself. If a limit
+  // is ever missing, only this run's own provider can change; the other ids and keys don't exist.
+  await step('the database refuses the same actions when called directly', async () => {
+    const c = await api('admin');
+    const { data: { user: self } } = await c.auth.getUser();
+    const { data: { user: pro } } = await (await api('provider1')).auth.getUser();
+    const none = '00000000-0000-4000-8000-000000000000';
+    const p_reason = `Refusal test ${tag}`;
+    const restricted = {
+      admin_set_verified: { p_provider: pro.id, p_verified: true, p_reason },
+      admin_review_license: { p_id: none, p_approve: true, p_note: p_reason },
+      admin_suspend_user: { p_user: pro.id, p_reason },
+      admin_restore_user: { p_user: pro.id, p_reason },
+      admin_grant_plan: { p_user: pro.id, p_plan: 'pro', p_days: 30, p_reason },
+      admin_set_setting: { p_key: 'no.such.setting', p_value: 1, p_reason },
+      admin_set_flag: { p_key: 'no_such_flag', p_enabled: true, p_reason },
+      admin_grant_role: { p_user: self.id, p_role: 'admin', p_reason },
+      admin_revoke_role: { p_user: self.id, p_role: 'admin', p_reason },
+      admin_pilot_metrics: { p_days: 30 },
+      admin_survey_summary: {},
+      admin_referral_summary: {},
+      admin_pro_interest: {},
+      admin_list_client_errors: { p_days: 7 },
+      admin_scheduler_status: {},
+      launch_preflight: {},
+    };
+    const allowed = ['admin_list_users', 'admin_list_providers', 'admin_list_reports', 'admin_list_reviews', 'admin_list_license_submissions', 'admin_list_feedback'];
+    // 42501 is the database's "not allowed". Any other answer means the call got past the check.
+    const refuseAll = async (calls, who) => {
+      for (const [fn, args] of calls) {
+        const { error } = await c.rpc(fn, args);
+        if (error?.code !== '42501') throw new Error(`${who}: ${fn} was not refused (${error ? `${error.code} ${error.message}` : 'it ran'})`);
+      }
+      console.log(`     ${who}: ${calls.length} calls refused`);
+    };
+    await refuseAll([...Object.entries(restricted), ...allowed.map((fn) => [fn, {}])], 'password only');
+
+    const { data: factors, error: listError } = await c.auth.mfa.listFactors();
+    if (listError) throw listError;
+    for (let i = 0; ; i++) {
+      const { error } = await c.auth.mfa.challengeAndVerify({ factorId: factors.totp[0].id, code: totp(totpSecret) });
+      if (!error) break;
+      if (i === 3) throw error;
+      await new Promise((r) => setTimeout(r, 10_000)); // a code works once, so wait for the next one
+    }
+    await refuseAll(Object.entries(restricted), 'with the 6-digit code');
+    for (const fn of allowed) {
+      const { error } = await c.rpc(fn, {});
+      if (error) throw new Error(`${fn} should work for the QA role: ${error.message}`);
+    }
+    console.log(`     with the 6-digit code: ${allowed.length} permitted lists work, so the refusals mean something`);
+  });
 };
