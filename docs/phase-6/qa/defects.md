@@ -13,7 +13,7 @@ Every defect since external QA began, in one place. **Independent** is ChatGPT's
 | OFT-005 | Medium | "You are booked" on a cancelled visit | Closed | PR 22, `c8a5bb6` | Pass, Round 3 |
 | OFT-006 | Medium | "Not found" right after booking | Closed | PR 22, `c8a5bb6` | Pass, Round 3, without a slow network. Our live test covers that: every read delayed 3 seconds, and a failed connection |
 | OFT-007 | Low | Conversation screen open to outsiders | Closed | PR 22, `c8a5bb6` | Pass, Round 3 |
-| OFT-008 | Medium | Staff dashboard showed controls the role can't use | Fixed, on the QA dashboard | PR 24, `987dc05` | Waiting |
+| OFT-008 | Medium | Staff dashboard showed controls the role can't use | Fixed, on the QA dashboard. Open until the backend authorization results are accepted | PR 24, merged as `3952ce3` | UI retest: Pass on `3952ce3` (reported by Rio, 2026-12-26). Backend results: waiting |
 | P1-01 | High | Record access could outlive a cancelled visit | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
 | P1-02 | High | Arrival notes sent for every booking status | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
 | P1-03 | High | Withdrawn before-and-after photos stayed public | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
