@@ -3,7 +3,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PHOTO_LINK_SECONDS } from './file-bytes';
 import { supabase } from './supabase';
 
 export type Side = 'client' | 'provider';
@@ -62,7 +62,7 @@ const supabaseMessaging: MessagingApi = {
     const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
     const urls = new Map<string, string>();
     if (paths.length) {
-      const s = await supabase.storage.from('message-photos').createSignedUrls(paths, 600);
+      const s = await supabase.storage.from('message-photos').createSignedUrls(paths, PHOTO_LINK_SECONDS);
       for (const x of s.data ?? []) if (x.path && x.signedUrl) urls.set(x.path, x.signedUrl);
     }
     return rows.map((r) => ({ id: r.id, senderId: r.sender_id, mine: r.sender_id === userId, kind: r.kind as MessageKind, body: r.body, appointmentId: r.appointment_id, photoUrl: r.photo_path ? urls.get(r.photo_path) ?? null : null, createdAt: r.created_at }));

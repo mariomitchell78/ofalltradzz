@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import { isDemo } from './backend';
 import { demoId, readDemo, updateDemo } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PHOTO_LINK_SECONDS } from './file-bytes';
 import { supabase } from './supabase';
 
 export const angles = ['front', 'back', 'left', 'right'] as const;
@@ -31,14 +31,13 @@ export async function preparePhoto(uri: string): Promise<string> {
   return out.uri;
 }
 
-const SIGNED_SECONDS = 300;
 const byDate = (a: JourneyEntry, b: JourneyEntry) => b.takenOn.localeCompare(a.takenOn);
 
 async function signed(rows: { id: string; taken_on: string; length_in: number | null; note: string | null; photos: { angle: Angle; path: string }[] }[]): Promise<JourneyEntry[]> {
   const paths = rows.flatMap((r) => r.photos.map((p) => p.path));
   const urls = new Map<string, string>();
   if (paths.length) {
-    const { data } = await supabase.storage.from('progress-photos').createSignedUrls(paths, SIGNED_SECONDS);
+    const { data } = await supabase.storage.from('progress-photos').createSignedUrls(paths, PHOTO_LINK_SECONDS);
     for (const s of data ?? []) if (s.signedUrl && s.path) urls.set(s.path, s.signedUrl);
   }
   return rows.map((r) => ({ id: r.id, takenOn: r.taken_on, lengthIn: r.length_in, note: r.note, photos: r.photos.filter((p) => urls.has(p.path)).map((p) => ({ angle: p.angle, uri: urls.get(p.path)! })) }));

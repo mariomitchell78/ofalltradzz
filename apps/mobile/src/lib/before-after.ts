@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { demoDisplayName, isDemo } from './backend';
 import { demoId, readDemo, updateDemo, type DemoData } from './demo-db';
-import { fileBytes } from './file-bytes';
+import { fileBytes, PHOTO_LINK_SECONDS } from './file-bytes';
 import { getR } from './reputation';
 import { supabase } from './supabase';
 
@@ -44,7 +44,7 @@ const supabaseBA: BAApi = {
     const people = check(await supabase.rpc('before_after_people', { p_ids: rows.map((r) => r.id) })) ?? [];
     const paths = rows.flatMap((r) => (r.status === 'pending' || r.status === 'approved' ? [r.before_path, r.after_path] : []));
     const urls = new Map<string, string>();
-    if (paths.length) for (const s of (await supabase.storage.from('before-after').createSignedUrls(paths, 300)).data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    if (paths.length) for (const s of (await supabase.storage.from('before-after').createSignedUrls(paths, PHOTO_LINK_SECONDS)).data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
     const published = new Set((check(await supabase.from('portfolio_items').select('request_id').eq('provider_id', userId).not('request_id', 'is', null)) ?? []).map((x) => x.request_id));
     return rows.map((r) => {
       const p = people.find((x) => x.id === r.id);
