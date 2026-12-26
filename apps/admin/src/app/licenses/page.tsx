@@ -19,7 +19,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('admin_list_license_submissions', { p_status: filter });
   const paths = (data ?? []).map((r) => r.photo_path).filter((p): p is string => !!p);
-  const signed = paths.length ? (await supabase.storage.from('licenses').createSignedUrls(paths, 600)).data ?? [] : [];
+  const signed = paths.length ? (await supabase.storage.from('licenses').createSignedUrls(paths, 300)).data ?? [] : [];
   const url = (p: string | null) => (p ? signed.find((s) => s.path === p)?.signedUrl ?? null : null);
   return (
     <main className="shell wide stack">

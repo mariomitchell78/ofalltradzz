@@ -20,16 +20,17 @@ Every defect since external QA began, in one place. **Independent** is ChatGPT's
 | P1-04 | High | Business hours moved with the phone's time zone | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
 | P1-05 | Medium | Record history blank when not yours, or offline | Fixed, on the QA site | PR 22, `c8a5bb6` | Partly: another client's history was refused in Round 3 |
 | P1-06 | Medium | Photo uploads failed in the browser | Fixed, on the QA site | PR 22, `c8a5bb6` | Not tested yet |
-| P2-01 | High | Deletion left photos in storage | Built, not deployed | PR 23 | Waiting for deployment |
-| P2-02 | High | Deleted accounts' upcoming visits stayed booked | Built, not deployed | PR 23 | Waiting for deployment |
-| P2-03 | Medium | Name and note stayed on past visits | Built, not deployed | PR 23 | Waiting for deployment |
-| P2-04 | Medium | Former staff could not be deleted | Built, not deployed | PR 23 | Waiting for deployment |
-| P2-05 | Medium | Providers could not delete their account | Built, not deployed | PR 23 | Waiting for deployment |
-| P2-06 | High | The same alert could be sent twice | Built, not deployed | PR 23 | Needs a phone |
-| P2-07 | High | Alerts named the service on the lock screen | Built, not deployed | PR 23 | Needs a phone |
-| P2-08 | High | A phone kept getting alerts after sign-out | Built, not deployed. No automated test | PR 23 | Needs a phone |
-| P2-09 | Medium | Reminders fired after a visit was moved or cancelled | Built, not deployed | PR 23 | Needs a phone |
-| P2-10 | Medium | A client was never asked about a new time | Built, not deployed | PR 23 | Waiting for deployment |
+| P2-01 | High | Deletion left photos in storage | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
+| P2-02 | High | Deleted accounts' upcoming visits stayed booked | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
+| P2-03 | Medium | Name and note stayed on past visits | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
+| P2-04 | Medium | Former staff could not be deleted | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
+| P2-05 | Medium | Providers could not delete their account | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
+| P2-06 | High | The same alert could be sent twice | Fixed, on the QA backend | PR 23, `1299cb1` | Needs a phone |
+| P2-07 | High | Alerts named the service on the lock screen | Fixed, on the QA backend | PR 23, `1299cb1` | Needs a phone |
+| P2-08 | High | A phone kept getting alerts after sign-out | Fixed, on the QA backend. No automated test | PR 23, `1299cb1` | Needs a phone |
+| P2-09 | Medium | Reminders fired after a visit was moved or cancelled | Fixed, on the QA backend | PR 23, `1299cb1` | Needs a phone |
+| P2-10 | Medium | A client was never asked about a new time | Fixed, on the QA site | PR 23, `1299cb1` | Waiting |
+| P2-11 | High | An opened photo address can keep working after the photo is deleted: private photos for up to 5 minutes, public portfolio photos for longer | Limited, not solved. The full fix needs a paid Supabase plan | PR 25 | Waiting |
 
 ## Open items from our own tests
 
@@ -37,15 +38,15 @@ Found by tests, reviews and earlier phases. Critical and high items block the pi
 
 | ID | Severity | Area | What happens | Plan |
 | --- | --- | --- | --- | --- |
-| D-01 | High | Push | Alerts are queued but never sent, because the `notify` function isn't deployed | Slice 2, needs the token permission (E1) |
-| D-02 | High | Accounts | Deleting an account from the app fails on the live backend, because `delete-account` isn't deployed | Slice 2, same permission |
-| D-03 | Medium | Jobs | Purge, rebook campaign, reminder digest and photo cleanup have no schedule. The campaign runs only when a provider opens Studio | Slice 2 (pg_cron) |
+| D-01 | High | Push | Alerts are queued but never sent, because the `notify` function isn't deployed | Deployed. Open until an alert reaches a real phone |
+| D-02 | High | Accounts | Deleting an account from the app fails on the live backend, because `delete-account` isn't deployed | Closed. Deployed and passing on the test project |
+| D-03 | Medium | Jobs | Purge, rebook campaign, reminder digest and photo cleanup have no schedule. The campaign runs only when a provider opens Studio | Closed. Nine jobs scheduled on the test project |
 | D-07 | Low | Forms | Record dates and journey dates are typed as YYYY-MM-DD, with no date picker | Slice 5 (accessibility) |
 | D-08 | Low | Hours | One block per day only; no split shifts | After pilot |
 | D-09 | Low | Booking page | "Book in the app" uses `ofalltradzz://`, which Expo Go doesn't open | Store builds (slice 6) |
 | D-10 | Low | Demo mode | On the web, demo photos break after a page reload | Won't fix; phones are fine |
 | D-11 | Low | Referrals | Nothing stops one person running two provider accounts to earn trial days | After pilot |
-| D-12 | Low | Push | Expo push receipts aren't checked, only the first ticket | Built in PR 23, not deployed |
+| D-12 | Low | Push | Expo push receipts aren't checked, only the first ticket | Deployed. Open until checked with a real phone |
 | D-13 | Info | Dependencies | 5 moderate advisories in Expo build-time packages | Dependabot, next Expo SDK |
 | D-14 | Info | Settings | Hosted minimum password length is 6; the app requires 10 | Rio, in the Supabase dashboard |
 | D-17 | Low | Design | Light mode follows the phone setting; the design is dark only | Rio's decision |
@@ -111,9 +112,9 @@ OFT-005 to OFT-007 were validated in Round 3 on c8a5bb6. The P1 items were not i
 
 P1-03 closes D-04 and P1-04 closes D-06, which were open in this log before Round 2.
 
-## Phase 2 (2026-12-25), built and not deployed yet
+## Phase 2 (2026-12-25)
 
-The code for D-01, D-02, D-03 and D-12 is ready. They stay open until the functions run on the test project.
+The functions and their schedule run on the test project since 2026-12-25, which closes D-02 and D-03. D-01 and D-12 stay open until an alert has reached a real phone.
 
 | ID | Severity | What | Root cause | Regression tests |
 | --- | --- | --- | --- | --- |
@@ -127,3 +128,6 @@ The code for D-01, D-02, D-03 and D-12 is ready. They stay open until the functi
 | P2-08 | High | After signing out, a phone kept getting that person's alerts | The phone was never unregistered | None yet: needs a real phone |
 | P2-09 | Medium | "Remind me" reminders still fired after a visit was moved or cancelled | They were stored on the phone | pgTAP 27 |
 | P2-10 | Medium | A provider could move a visit, and the client was never asked | There was no answer to give | pgTAP 27, `visit.web.cjs` |
+| P2-11 | High | An opened photo address can outlive the photo | Supabase's edge servers may keep a copy of an opened file, and only [paid plans clear it on deletion](https://supabase.com/docs/guides/storage/cdn/smart-cdn). No upload setting prevents it reliably: with a cache time of 1 second, 4 of 15 opened links still worked after the file was removed. An expired link was always refused, so every private photo link now lasts 5 minutes at most (messages and licenses had 10) | live `zz-phase-2.spec.cjs` |
+
+P2-11 stays open. A public portfolio address has no expiry, so on the free plan it can keep working for about as long as the edge keeps its copy, which Supabase documents as an hour by default. Also, someone who fetched a private photo with their own sign-in token, which the app never does, can fetch it again with that same token while it lasts.
