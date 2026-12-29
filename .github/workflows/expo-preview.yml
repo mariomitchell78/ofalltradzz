@@ -49,7 +49,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
         if: env.HAS_EXPO_TOKEN == 'true'
         with:
           eas-version: latest
@@ -112,7 +112,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
         if: env.HAS_TOKENS == 'true'
         with:
           eas-version: latest
